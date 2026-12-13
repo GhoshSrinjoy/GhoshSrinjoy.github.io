@@ -1,6 +1,7 @@
 """Generate a dependency-free, GitHub Pages-compatible static portfolio."""
 from html import escape
 from pathlib import Path
+import json
 import math
 import random
 import re
@@ -26,7 +27,16 @@ THEMES = [('aurora', 'Aurora'), ('ember', 'Ember'), ('acid', 'Acid')]
 
 # Repositories shown under "Selected work" on the home page, in archive order.
 FEATURED = ['linkedin-job-mcp', 'DeepseekOCR', 'Web_search_mcp']
-# The live address. Only the 404 page needs it: GitHub serves that page at whatever URL was missing.
+# Section page intros, reused as each page's meta description.
+INTRO_TEXT = {
+    'Projects': 'Open-source tools, intelligent agents, and experiments that made it out of the notebook.',
+    'Spaces': 'Eight ways to explore machine learning. Change a parameter, follow a pattern, and see the idea come to life.',
+    'Articles': 'Practical writing on machine learning, data, and engineering. Mathematics meets things you can actually try.',
+    'Contact': 'Research ideas, engineering challenges, or a conversation about what comes next.',
+}
+# The live address. Canonical links, the sitemap and robots.txt are built from it, so search engines
+# credit this host rather than the mirror. The 404 page also uses it as its base, because GitHub
+# serves that page at whatever URL was missing.
 SITE_URL = 'https://ghoshsrinjoy.github.io/'
 
 def icon(name, size=24):
@@ -158,8 +168,23 @@ def section_head(number, label, title, link=''):
 def page_intro(number, label, title, text):
     return f'<section class="container page-intro"><span class="eyebrow" data-reveal><b>{number}</b>{label}</span><h1 data-split>{split_words(title)}</h1><p data-reveal>{text}</p></section>'
 
-def page(title, active, content, depth=0, description=None):
+def person_schema():
+    data={'@context':'https://schema.org','@graph':[
+        {'@type':'WebSite','name':PROFILE['name'],'url':SITE_URL},
+        {'@type':'Person','name':PROFILE['name'],'url':SITE_URL,'jobTitle':PROFILE['role'],
+         'address':{'@type':'PostalAddress','addressLocality':'Nuremberg','addressCountry':'DE'},
+         'sameAs':[PROFILE['github'],PROFILE['linkedin']]}]}
+    return '<script type="application/ld+json">'+json.dumps(data,ensure_ascii=False).replace('</','<\\/')+'</script>'
+
+def page(title, active, content, depth=0, description=None, path=None, full_title=None, head=''):
+    """path is the page's URL relative to SITE_URL ('' for home); None marks a page search engines should skip."""
     pre='../'*depth
+    full_title=full_title or f'{title} | Srinjoy Ghosh'
+    if path is None:
+        seo='<meta name="robots" content="noindex">'
+    else:
+        url=SITE_URL+path
+        seo=f'<link rel="canonical" href="{E(url)}"><meta property="og:url" content="{E(url)}">'
     links=[('Home','index.html'),('Projects','projects/index.html'),('Spaces','spaces/index.html'),('Articles','articles/index.html'),('Contact','contact/index.html')]
     nav=''.join(f'<a href="{pre+url}"'+(' aria-current="page"' if active==name else '')+f' style="--i:{i}">{name}</a>' for i,(name,url) in enumerate(links))
     themes=''.join(f'<button type="button" data-theme-set="{key}" aria-pressed="{str(key=="aurora").lower()}" aria-label="{label} accent theme" title="{label}"></button>' for key,label in THEMES)
@@ -167,8 +192,9 @@ def page(title, active, content, depth=0, description=None):
     brand=f'<a class="brand" href="{pre}index.html" aria-label="Srinjoy Ghosh home"><span class="brand-mark" aria-hidden="true">SG</span><span class="brand-name">Srinjoy Ghosh</span></a>'
     return f'''<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="theme-color" content="#05060b"><title>{E(title)} | Srinjoy Ghosh</title>
-<meta name="description" content="{E(description)}"><meta property="og:title" content="{E(title)} | Srinjoy Ghosh"><meta property="og:description" content="{E(description)}"><meta property="og:type" content="website">
+<meta name="theme-color" content="#05060b"><title>{E(full_title)}</title>
+<meta name="description" content="{E(description)}"><meta property="og:title" content="{E(full_title)}"><meta property="og:description" content="{E(description)}"><meta property="og:type" content="website"><meta property="og:site_name" content="Srinjoy Ghosh"><meta name="twitter:card" content="summary">
+{seo}{head}
 <script>{HEAD_SCRIPT}</script>
 <link rel="icon" type="image/svg+xml" href="{pre}assets/favicon.svg"><link rel="preload" href="{pre}assets/fonts/geist.woff2" as="font" type="font/woff2" crossorigin><link rel="stylesheet" href="{pre}assets/styles.css"><script defer src="{pre}assets/fx.js"></script><script defer src="{pre}assets/main.js"></script></head>
 <body><a class="skip-link" href="#main">Skip to content</a>
@@ -225,22 +251,22 @@ def projects():
     counts['All']=len(PROJECTS)
     filters=''.join(f'<button class="filter-button" type="button" data-filter="{c}" aria-pressed="{str(c=="All").lower()}">{c}<span>{counts[c]}</span></button>' for c in categories)
     cards=''.join(project_card(p,i+1) for i,p in enumerate(PROJECTS))
-    intro=page_intro('01','Project archive','Built to <em>do.</em>','Open-source tools, intelligent agents, and experiments that made it out of the notebook.')
+    intro=page_intro('01','Project archive','Built to <em>do.</em>',INTRO_TEXT['Projects'])
     return f'''{intro}<section class="container archive-section"><div class="project-toolbar" data-reveal><div class="filters" role="group" aria-label="Filter projects by category">{filters}</div><label class="search-field">{icon('search',18)}<input id="project-search" type="search" placeholder="Search projects…" aria-label="Search projects"></label></div><div class="results-line mono"><span id="result-count" role="status" aria-live="polite">{len(PROJECTS)} projects</span><span>Code / Experiments / Tools</span></div><div class="project-grid">{cards}</div><div class="empty-state surface" id="empty-state" hidden><h2>No matching projects.</h2><p>Try another keyword or clear the filters.</p>{button('Clear filters','','secondary','arrow-right',' id="clear-filters"')}</div></section>'''
 
 def spaces():
     cards=''.join(lab_card(l,i+1,'../') for i,l in enumerate(LABS))+lab_card(EXTERNAL_LAB,len(LABS)+1,'../',True)
-    intro=page_intro('02','The playground','Learn by <em>doing.</em>','Eight ways to explore machine learning. Change a parameter, follow a pattern, and see the idea come to life.')
+    intro=page_intro('02','The playground','Learn by <em>doing.</em>',INTRO_TEXT['Spaces'])
     return f'''{intro}<section class="container archive-section"><div class="results-line mono"><span>{len(LABS):02} local labs + 01 external demo</span><span>No setup. Just explore.</span></div><div class="lab-grid">{cards}</div></section>'''
 
 def articles():
     cards=''.join(f'''<article class="article-feature surface" data-spotlight data-reveal><div class="article-art">{diagram(a['visual'])}<span class="mono">Field notes / {i+1:02}</span></div><div class="article-feature-copy"><span class="category-label">{a['category']} / {a['format']}</span><h2>{a['title']}</h2><p class="article-subtitle">{a['subtitle']}</p><p>{a['description']}</p>{button('Read '+('on Medium' if i==0 else 'and explore'),a['url'],'secondary','arrow',' target="_blank" rel="noopener noreferrer"')}</div></article>''' for i,a in enumerate(ARTICLES))
-    intro=page_intro('03','Field notes','Ideas, <em>unpacked.</em>','Practical writing on machine learning, data, and engineering. Mathematics meets things you can actually try.')
+    intro=page_intro('03','Field notes','Ideas, <em>unpacked.</em>',INTRO_TEXT['Articles'])
     return f'''{intro}<section class="container archive-section article-features">{cards}</section>'''
 
 def contact():
     email=PROFILE['email']
-    intro=page_intro('04','Open a channel','Let’s <em>connect.</em>','Research ideas, engineering challenges, or a conversation about what comes next.')
+    intro=page_intro('04','Open a channel','Let’s <em>connect.</em>',INTRO_TEXT['Contact'])
     channels=f'''<div class="contact-channels"><a href="{PROFILE['linkedin']}" target="_blank" rel="noopener noreferrer"><span class="mono">01</span><div><strong>LinkedIn</strong><span>Professional connections</span></div><span class="arrow-circle">{icon('arrow',18)}</span></a><a href="{PROFILE['github']}" target="_blank" rel="noopener noreferrer"><span class="mono">02</span><div><strong>GitHub</strong><span>Explore my code</span></div><span class="arrow-circle">{icon('arrow',18)}</span></a><a href="tel:+4915560812680"><span class="mono">03</span><div><strong>{PROFILE['phone']}</strong><span>Phone</span></div><span class="arrow-circle">{icon('arrow',18)}</span></a></div>'''
     return f'''{intro}<section class="container contact-grid archive-section"><div class="contact-main" data-reveal><span class="eyebrow">Direct line</span><h2>Good things start<br>with a <em>conversation.</em></h2><a class="email-link" href="mailto:{email}"><span>{email}</span>{icon('arrow',26)}</a><div class="contact-buttons">{button('Write an email','mailto:'+email,'primary','mail')}{button('Copy address','','secondary','copy',f' id="copy-email" data-email="{email}"')}</div><p class="copy-status" id="copy-status" role="status" aria-live="polite"></p>{channels}</div><aside class="contact-profile surface" data-spotlight data-tilt data-reveal><div class="profile-glyph" aria-hidden="true">SG</div><span class="eyebrow">The person behind the code</span><h2>Srinjoy Ghosh</h2><p class="profile-role">AI &amp; ML Engineer</p><p>Over five years building intelligent systems. Creator of RICHES, a multimodal, cross-lingual RAG system.</p><div class="location-card">{icon('location',24)}<div><span class="category-label">Based in</span><strong>Nuremberg, Germany</strong><span class="local-time mono" data-local-time></span></div></div></aside></section>'''
 
@@ -253,18 +279,33 @@ def lab_page(lab, i):
     launch=button('Launch playground','','primary','play',f' data-launch-lab="../../labs/{slug}.html"')
     return f'''<section class="container lab-intro"><a class="back-link mono" href="../index.html">{icon('arrow-left',15)}All spaces</a><span class="eyebrow" data-reveal><b>{i+1:02}</b>{lab['kind']}</span><h1 data-split>{split_words(lab['title']+'<em>.</em>')}</h1><p data-reveal>{lab['description']}</p></section><section class="container lab-section"><div class="lab-shell surface"><div class="lab-shell-bar"><span class="mono"><span class="status-dot"></span>Interactive workspace</span><a href="../../labs/{slug}.html" target="_blank" rel="noopener" class="mono">Open full window {icon('arrow',15)}</a></div><div class="lab-launch" data-lab-placeholder><div class="lab-launch-visual" style="view-transition-name:lab-{slug}">{diagram(lab['visual'])}</div><div><span class="eyebrow">Your experiment starts here</span><h2>Ready to <em>explore?</em></h2>{launch}<p>Runs in your browser.</p></div></div><iframe class="lab-frame" title="{lab['title']} interactive playground" data-lab-frame data-height="{lab['height']}" style="height:{lab['height']}px" hidden sandbox="allow-scripts allow-downloads"></iframe><noscript><p><a href="../../labs/{slug}.html">Open the playground in a full window.</a></p></noscript></div>{notice}<div class="lab-guide"><div class="surface" data-spotlight data-reveal><span class="eyebrow">Quick start</span><h2>Get hands-on.</h2><p>{lab['controls']}</p></div><div class="surface" data-spotlight data-reveal><span class="eyebrow">What to look for</span><ul>{concepts}</ul></div></div>{extra}<div class="next-lab"><a class="text-link" href="../index.html">{icon('arrow-left',18)}All experiments</a><a class="text-link" href="../{nextlab['slug']}/index.html">Next: {nextlab['short']}{icon('arrow',18)}</a></div></section>'''
 
+def sitemap(paths):
+    urls=''.join(f'<url><loc>{E(SITE_URL+p)}</loc></url>\n' for p in paths)
+    return f'<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n{urls}</urlset>\n'
+
 def build():
-    write(Path('index.html'),page('AI/ML Engineer & Researcher','Home',home()))
+    paths=[]
+    def publish(path,html):
+        # Directory URLs ('projects/') are what GitHub Pages serves for index.html, and what
+        # the canonical links and the sitemap both name.
+        write(Path(path)/'index.html',html);paths.append(path)
+    home_description=f"{PROFILE['name']}, AI/ML engineer and researcher in {PROFILE['location']}. {PROFILE['intro']}"
+    publish('',page('AI/ML Engineer & Researcher','Home',home(),0,home_description,'',
+                    f"{PROFILE['name']} | {PROFILE['role']}",person_schema()))
     for name,renderer in [('Projects',projects),('Spaces',spaces),('Articles',articles),('Contact',contact)]:
-        write(Path(name.lower())/'index.html',page(name,name,renderer(),1))
+        path=name.lower()+'/'
+        publish(path,page(name,name,renderer(),1,INTRO_TEXT[name],path))
     for i,lab in enumerate(LABS):
-        write(Path('spaces')/lab['slug']/'index.html',page(lab['title'],'Spaces',lab_page(lab,i),2,lab['description']))
+        path=f"spaces/{lab['slug']}/"
+        publish(path,page(lab['title'],'Spaces',lab_page(lab,i),2,lab['description'],path))
     lost=page_intro('404','Signal lost','Page not <em>found.</em>','This page has moved or doesn’t exist.')
     lost=lost.replace('</section>',button('Back to home','index.html','primary','arrow-right')+'</section>')
     missing=page('Page not found','',lost)
     write(Path('404.html'),missing.replace('<head>', f'<head><base href="{SITE_URL}">', 1))
+    write(Path('sitemap.xml'),sitemap(paths))
+    write(Path('robots.txt'),f'User-agent: *\nAllow: /\n\nSitemap: {SITE_URL}sitemap.xml\n')
     (ROOT/'.nojekyll').touch()
-    print('Generated 12 portfolio pages and the 404 page.')
+    print(f'Generated {len(paths)} portfolio pages, the 404 page, sitemap.xml and robots.txt.')
 
 if __name__=='__main__':
     build()

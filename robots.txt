@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://ghoshsrinjoy.github.io/sitemap.xml

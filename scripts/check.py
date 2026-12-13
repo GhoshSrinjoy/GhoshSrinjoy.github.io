@@ -41,6 +41,8 @@ def check_js(code,label):
 documents={}
 for file in ROOT.rglob('*.html'):
     if '.git' in file.parts:continue
+    # Search Console verification files are one line of plain text, not pages.
+    if re.fullmatch(r'google[0-9a-f]+\.html',file.name):continue
     doc=Document();doc.feed(file.read_text(encoding='utf-8'));documents[file]=doc
     if not doc.has_title:errors.append(str(file.relative_to(ROOT))+': missing title')
     if not doc.has_lang:errors.append(str(file.relative_to(ROOT))+': missing document language')
