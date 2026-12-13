@@ -291,8 +291,15 @@ def lab_page(lab, i):
     launch=button('Launch playground','','primary','play',f' data-launch-lab="../../labs/{slug}.html"')
     return f'''<section class="container lab-intro"><a class="back-link mono" href="../">{icon('arrow-left',15)}All spaces</a><span class="eyebrow" data-reveal><b>{i+1:02}</b>{lab['kind']}</span><h1 data-split>{split_words(lab['title']+'<em>.</em>')}</h1><p data-reveal>{lab['description']}</p></section><section class="container lab-section"><div class="lab-shell surface"><div class="lab-shell-bar"><span class="mono"><span class="status-dot"></span>Interactive workspace</span><a href="../../labs/{slug}.html" target="_blank" rel="noopener" class="mono">Open full window {icon('arrow',15)}</a></div><div class="lab-launch" data-lab-placeholder><div class="lab-launch-visual" style="view-transition-name:lab-{slug}">{diagram(lab['visual'])}</div><div><span class="eyebrow">Your experiment starts here</span><h2>Ready to <em>explore?</em></h2>{launch}<p>Runs in your browser.</p></div></div><iframe class="lab-frame" title="{lab['title']} interactive playground" data-lab-frame data-height="{lab['height']}" style="height:{lab['height']}px" hidden sandbox="allow-scripts allow-downloads"></iframe><noscript><p><a href="../../labs/{slug}.html">Open the playground in a full window.</a></p></noscript></div>{notice}<div class="lab-guide"><div class="surface" data-spotlight data-reveal><span class="eyebrow">Quick start</span><h2>Get hands-on.</h2><p>{lab['controls']}</p></div><div class="surface" data-spotlight data-reveal><span class="eyebrow">What to look for</span><ul>{concepts}</ul></div></div>{extra}<div class="next-lab"><a class="text-link" href="../">{icon('arrow-left',18)}All experiments</a><a class="text-link" href="../{nextlab['slug']}/">Next: {nextlab['short']}{icon('arrow',18)}</a></div></section>'''
 
+def other_repo_pages():
+    # Pages on this host that other repositories publish (project web apps, articles, the external
+    # lab). This repo does not build them, but the sitemap at the host root may list them, and the
+    # portfolio links to them, so Google should get them in the same list.
+    urls=[p['demo'] for p in PROJECTS if p.get('demo')]+[a['url'] for a in ARTICLES]+[EXTERNAL_LAB['url']]
+    return [u[len(SITE_URL):] for u in urls if u.startswith(SITE_URL)]
+
 def sitemap(paths):
-    urls=''.join(f'<url><loc>{E(SITE_URL+p)}</loc></url>\n' for p in paths)
+    urls=''.join(f'<url><loc>{E(SITE_URL+p)}</loc></url>\n' for p in dict.fromkeys(paths))
     return f'<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n{urls}</urlset>\n'
 
 def build():
@@ -314,7 +321,7 @@ def build():
     lost=lost.replace('</section>',button('Back to home','./','primary','arrow-right')+'</section>')
     missing=page('Page not found','',lost)
     write(Path('404.html'),missing.replace('<head>', f'<head><base href="{SITE_URL}">', 1))
-    write(Path('sitemap.xml'),sitemap(paths))
+    write(Path('sitemap.xml'),sitemap(paths+other_repo_pages()))
     write(Path('robots.txt'),f'User-agent: *\nAllow: /\n\nSitemap: {SITE_URL}sitemap.xml\n')
     (ROOT/'.nojekyll').touch()
     print(f'Generated {len(paths)} portfolio pages, the 404 page, sitemap.xml and robots.txt.')
