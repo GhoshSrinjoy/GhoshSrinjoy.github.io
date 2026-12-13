@@ -38,6 +38,13 @@ INTRO_TEXT = {
 # credit this host rather than the mirror. The 404 page also uses it as its base, because GitHub
 # serves that page at whatever URL was missing.
 SITE_URL = 'https://ghoshsrinjoy.github.io/'
+# Google Analytics web stream for SITE_URL (a G- measurement ID, not the numeric property ID).
+GA_MEASUREMENT_ID = 'G-VJ1ZCYY7J7'
+GA_TAG = (
+    f'<script async src="https://www.googletagmanager.com/gtag/js?id={GA_MEASUREMENT_ID}"></script>'
+    "<script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments);}"
+    f"gtag('js',new Date());gtag('config','{GA_MEASUREMENT_ID}');</script>"
+)
 
 def icon(name, size=24):
     paths = {
@@ -195,6 +202,7 @@ def page(title, active, content, depth=0, description=None, path=None, full_titl
 <meta name="theme-color" content="#05060b"><title>{E(full_title)}</title>
 <meta name="description" content="{E(description)}"><meta property="og:title" content="{E(full_title)}"><meta property="og:description" content="{E(description)}"><meta property="og:type" content="website"><meta property="og:site_name" content="Srinjoy Ghosh"><meta name="twitter:card" content="summary">
 {seo}{head}
+{GA_TAG}
 <script>{HEAD_SCRIPT}</script>
 <link rel="icon" type="image/svg+xml" href="{pre}assets/favicon.svg"><link rel="preload" href="{pre}assets/fonts/geist.woff2" as="font" type="font/woff2" crossorigin><link rel="stylesheet" href="{pre}assets/styles.css"><script defer src="{pre}assets/fx.js"></script><script defer src="{pre}assets/main.js"></script></head>
 <body><a class="skip-link" href="#main">Skip to content</a>
