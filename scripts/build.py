@@ -40,6 +40,8 @@ INTRO_TEXT = {
 SITE_URL = 'https://ghoshsrinjoy.github.io/'
 # Google Analytics web stream for SITE_URL (a G- measurement ID, not the numeric property ID).
 GA_MEASUREMENT_ID = 'G-VJ1ZCYY7J7'
+# Link preview image (1200x630) shown when a page is shared; social sites need an absolute URL.
+OG_IMAGE = SITE_URL+'assets/og-image.png'
 GA_TAG = (
     f'<script async src="https://www.googletagmanager.com/gtag/js?id={GA_MEASUREMENT_ID}"></script>'
     "<script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments);}"
@@ -163,7 +165,7 @@ def project_card(p, i, compact=False):
     </article>'''
 
 def lab_card(lab, i, prefix, ext=False):
-    href=lab['url'] if ext else prefix+'spaces/'+lab['slug']+'/index.html'
+    href=lab['url'] if ext else prefix+'spaces/'+lab['slug']+'/'
     attrs=' target="_blank" rel="noopener noreferrer"' if ext else ''
     name='lab-external' if ext else 'lab-'+lab['slug']
     action='Open external demo' if ext else 'Launch playground'
@@ -186,21 +188,23 @@ def person_schema():
 def page(title, active, content, depth=0, description=None, path=None, full_title=None, head=''):
     """path is the page's URL relative to SITE_URL ('' for home); None marks a page search engines should skip."""
     pre='../'*depth
+    # Links name folders ('projects/'), the address the canonical links and sitemap use, not their index.html.
+    home=pre or './'
     full_title=full_title or f'{title} | Srinjoy Ghosh'
     if path is None:
         seo='<meta name="robots" content="noindex">'
     else:
         url=SITE_URL+path
         seo=f'<link rel="canonical" href="{E(url)}"><meta property="og:url" content="{E(url)}">'
-    links=[('Home','index.html'),('Projects','projects/index.html'),('Spaces','spaces/index.html'),('Articles','articles/index.html'),('Contact','contact/index.html')]
-    nav=''.join(f'<a href="{pre+url}"'+(' aria-current="page"' if active==name else '')+f' style="--i:{i}">{name}</a>' for i,(name,url) in enumerate(links))
+    links=[('Home',''),('Projects','projects/'),('Spaces','spaces/'),('Articles','articles/'),('Contact','contact/')]
+    nav=''.join(f'<a href="{pre+url or home}"'+(' aria-current="page"' if active==name else '')+f' style="--i:{i}">{name}</a>' for i,(name,url) in enumerate(links))
     themes=''.join(f'<button type="button" data-theme-set="{key}" aria-pressed="{str(key=="aurora").lower()}" aria-label="{label} accent theme" title="{label}"></button>' for key,label in THEMES)
     description=description or PROFILE['intro']
-    brand=f'<a class="brand" href="{pre}index.html" aria-label="Srinjoy Ghosh home"><span class="brand-mark" aria-hidden="true">SG</span><span class="brand-name">Srinjoy Ghosh</span></a>'
+    brand=f'<a class="brand" href="{home}" aria-label="Srinjoy Ghosh home"><span class="brand-mark" aria-hidden="true">SG</span><span class="brand-name">Srinjoy Ghosh</span></a>'
     return f'''<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#05060b"><title>{E(full_title)}</title>
-<meta name="description" content="{E(description)}"><meta property="og:title" content="{E(full_title)}"><meta property="og:description" content="{E(description)}"><meta property="og:type" content="website"><meta property="og:site_name" content="Srinjoy Ghosh"><meta name="twitter:card" content="summary">
+<meta name="description" content="{E(description)}"><meta property="og:title" content="{E(full_title)}"><meta property="og:description" content="{E(description)}"><meta property="og:type" content="website"><meta property="og:site_name" content="Srinjoy Ghosh"><meta property="og:image" content="{E(OG_IMAGE)}"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta property="og:image:alt" content="Srinjoy Ghosh, AI/ML Engineer and Researcher"><meta name="twitter:card" content="summary_large_image">
 {seo}{head}
 {GA_TAG}
 <script>{HEAD_SCRIPT}</script>
@@ -212,7 +216,7 @@ def page(title, active, content, depth=0, description=None, path=None, full_titl
 <nav id="primary-nav" aria-label="Main navigation">{nav}</nav>
 <div class="header-tools"><button class="theme-cycle" type="button" data-theme-cycle aria-label="Switch accent theme" title="Switch accent theme"><i></i></button>{external(PROFILE['github'],'GitHub','header-github')}<button class="menu-button" type="button" aria-expanded="false" aria-controls="primary-nav"><span>Menu</span>{icon('menu',18)}</button></div></div></header>
 <main id="main" tabindex="-1">{content}</main>
-<footer class="site-footer"><div class="container footer-top"><div><a class="brand" href="{pre}index.html"><span class="brand-mark" aria-hidden="true">SG</span><span class="brand-name">Srinjoy Ghosh</span></a><p class="footer-tagline">Keep <em>building.</em></p></div><div class="footer-links">{external(PROFILE['github'],'GitHub')}{external(PROFILE['linkedin'],'LinkedIn')}<a class="text-link" href="mailto:{PROFILE['email']}">Email{icon('arrow',18)}</a></div></div>
+<footer class="site-footer"><div class="container footer-top"><div><a class="brand" href="{home}"><span class="brand-mark" aria-hidden="true">SG</span><span class="brand-name">Srinjoy Ghosh</span></a><p class="footer-tagline">Keep <em>building.</em></p></div><div class="footer-links">{external(PROFILE['github'],'GitHub')}{external(PROFILE['linkedin'],'LinkedIn')}<a class="text-link" href="mailto:{PROFILE['email']}">Email{icon('arrow',18)}</a></div></div>
 <div class="footer-wordmark" aria-hidden="true">Srinjoy Ghosh</div>
 <div class="container footer-bottom"><span>© <span data-year>2026</span> Srinjoy Ghosh</span><span class="footer-location"><span class="status-dot"></span>Nuremberg, Germany<span class="local-time" data-local-time></span></span><div class="theme-switch" role="group" aria-label="Accent theme">{themes}</div><button class="motion-toggle" aria-pressed="false" type="button">Pause animations</button><a href="#main" class="back-top">Back to top {icon('arrow-up',14)}</a></div></footer>
 </body></html>'''
@@ -237,21 +241,21 @@ def home():
     <div class="container hero-inner"><p class="hero-badge"><span class="status-dot"></span>AI/ML Engineer &amp; Researcher<span class="hero-place"><i aria-hidden="true"></i>Nuremberg, Germany</span></p>
     <h1 class="hero-title" aria-label="Srinjoy Ghosh" data-weight-field><span class="hero-line" aria-hidden="true">{split_chars('Srinjoy')}</span><span class="hero-line" aria-hidden="true">{split_chars('Ghosh',7)}<span class="ch hero-period" style="--i:12"></span></span></h1>
     <p class="hero-statement">Engineering intelligence.<br><em>From idea to real-world impact.</em></p><p class="hero-description">{PROFILE['intro']}</p>
-    <div class="hero-actions">{button('Explore projects','projects/index.html')}{button('Enter the lab','spaces/index.html','secondary','arrow-right')}</div></div>
+    <div class="hero-actions">{button('Explore projects','projects/')}{button('Enter the lab','spaces/','secondary','arrow-right')}</div></div>
     <div class="container hero-foot"><span class="scroll-cue mono"><span class="scroll-cue-line"></span>Scroll</span><button class="cloud-label mono" type="button" data-cloud-next hidden><span data-cloud-name>Embedding space</span><span class="cloud-hint">Click to morph</span></button></div></section>
     <div class="marquee" aria-hidden="true" data-marquee><div class="marquee-track">{marquee}{marquee}</div></div>
-    <section class="section container">{section_head('01','Selected work','Ideas, built into <em>systems.</em>', '<a class="text-link" href="projects/index.html" data-reveal>All '+str(len(PROJECTS))+' projects'+icon('arrow',18)+'</a>')}<div class="project-grid">{selected}</div></section>
+    <section class="section container">{section_head('01','Selected work','Ideas, built into <em>systems.</em>', '<a class="text-link" href="projects/" data-reveal>All '+str(len(PROJECTS))+' projects'+icon('arrow',18)+'</a>')}<div class="project-grid">{selected}</div></section>
     <section class="section container">{section_head('02','The engineer','Curiosity in. <em>Intelligence out.</em>')}<div class="bento">
-      <article class="bento-item bento-bio surface" data-spotlight data-reveal><p class="lead">{E(PROFILE['bio'])}</p><p>{PROFILE['now']}</p><a class="text-link" href="contact/index.html">Let’s connect{icon('arrow',18)}</a></article>
+      <article class="bento-item bento-bio surface" data-spotlight data-reveal><p class="lead">{E(PROFILE['bio'])}</p><p>{PROFILE['now']}</p><a class="text-link" href="contact/">Let’s connect{icon('arrow',18)}</a></article>
       <div class="bento-item bento-stat surface" data-spotlight data-reveal><strong><span data-count="{len(PROJECTS)}">{len(PROJECTS)}</span></strong><span>Open-source projects</span></div>
       <div class="bento-item bento-stat surface" data-spotlight data-reveal><strong><span data-count="{demos}">{demos:02}</span></strong><span>Interactive demos</span></div>
       <div class="bento-item bento-stat surface" data-spotlight data-reveal><strong><span data-count="5">05</span><i>+</i></strong><span>Years of experience</span></div>
       <div class="bento-item bento-place surface" data-spotlight data-reveal>{icon('location',22)}<span class="category-label">Based in</span><strong>Nuremberg, Germany</strong><span class="local-time mono" data-local-time></span></div>
       <div class="bento-item bento-focus surface" data-spotlight data-reveal><span class="category-label">Focus areas</span><div class="expertise-tags"><span>Agent systems</span><span>Multimodal RAG</span><span>Model optimization</span><span>Applied ML</span></div><p class="bento-signature">Agents. Models. <em>Real-world systems.</em></p></div>
     </div></section>
-    <section class="section container">{section_head('03','Experimental spaces','Less theory. <em>More tinkering.</em>', '<a class="text-link" href="spaces/index.html" data-reveal>Explore all spaces'+icon('arrow',18)+'</a>')}<p class="section-intro" data-reveal>Draw, adjust, run, repeat. Get a feel for the algorithms behind intelligent systems.</p><div class="lab-grid">{labcards}</div></section>
+    <section class="section container">{section_head('03','Experimental spaces','Less theory. <em>More tinkering.</em>', '<a class="text-link" href="spaces/" data-reveal>Explore all spaces'+icon('arrow',18)+'</a>')}<p class="section-intro" data-reveal>Draw, adjust, run, repeat. Get a feel for the algorithms behind intelligent systems.</p><div class="lab-grid">{labcards}</div></section>
     <section class="section container">{section_head('04','Field notes','Making complex things <em>click.</em>')}<div class="article-list">{article_rows}</div></section>
-    <section class="container"><div class="contact-cta surface" data-spotlight data-reveal><div class="cta-orb" aria-hidden="true"></div><span class="eyebrow">Have something in mind?</span><h2 data-split>{split_words('Let’s build <em>what’s next.</em>')}</h2>{button('Get in touch','contact/index.html')}</div></section>'''
+    <section class="container"><div class="contact-cta surface" data-spotlight data-reveal><div class="cta-orb" aria-hidden="true"></div><span class="eyebrow">Have something in mind?</span><h2 data-split>{split_words('Let’s build <em>what’s next.</em>')}</h2>{button('Get in touch','contact/')}</div></section>'''
 
 def projects():
     categories=['All','AI agents','ML systems','Developer tools','Data tools']
@@ -285,7 +289,7 @@ def lab_page(lab, i):
     nextlab=LABS[(i+1)%len(LABS)]
     concepts=''.join('<li>'+E(c)+'</li>' for c in lab['concepts'])
     launch=button('Launch playground','','primary','play',f' data-launch-lab="../../labs/{slug}.html"')
-    return f'''<section class="container lab-intro"><a class="back-link mono" href="../index.html">{icon('arrow-left',15)}All spaces</a><span class="eyebrow" data-reveal><b>{i+1:02}</b>{lab['kind']}</span><h1 data-split>{split_words(lab['title']+'<em>.</em>')}</h1><p data-reveal>{lab['description']}</p></section><section class="container lab-section"><div class="lab-shell surface"><div class="lab-shell-bar"><span class="mono"><span class="status-dot"></span>Interactive workspace</span><a href="../../labs/{slug}.html" target="_blank" rel="noopener" class="mono">Open full window {icon('arrow',15)}</a></div><div class="lab-launch" data-lab-placeholder><div class="lab-launch-visual" style="view-transition-name:lab-{slug}">{diagram(lab['visual'])}</div><div><span class="eyebrow">Your experiment starts here</span><h2>Ready to <em>explore?</em></h2>{launch}<p>Runs in your browser.</p></div></div><iframe class="lab-frame" title="{lab['title']} interactive playground" data-lab-frame data-height="{lab['height']}" style="height:{lab['height']}px" hidden sandbox="allow-scripts allow-downloads"></iframe><noscript><p><a href="../../labs/{slug}.html">Open the playground in a full window.</a></p></noscript></div>{notice}<div class="lab-guide"><div class="surface" data-spotlight data-reveal><span class="eyebrow">Quick start</span><h2>Get hands-on.</h2><p>{lab['controls']}</p></div><div class="surface" data-spotlight data-reveal><span class="eyebrow">What to look for</span><ul>{concepts}</ul></div></div>{extra}<div class="next-lab"><a class="text-link" href="../index.html">{icon('arrow-left',18)}All experiments</a><a class="text-link" href="../{nextlab['slug']}/index.html">Next: {nextlab['short']}{icon('arrow',18)}</a></div></section>'''
+    return f'''<section class="container lab-intro"><a class="back-link mono" href="../">{icon('arrow-left',15)}All spaces</a><span class="eyebrow" data-reveal><b>{i+1:02}</b>{lab['kind']}</span><h1 data-split>{split_words(lab['title']+'<em>.</em>')}</h1><p data-reveal>{lab['description']}</p></section><section class="container lab-section"><div class="lab-shell surface"><div class="lab-shell-bar"><span class="mono"><span class="status-dot"></span>Interactive workspace</span><a href="../../labs/{slug}.html" target="_blank" rel="noopener" class="mono">Open full window {icon('arrow',15)}</a></div><div class="lab-launch" data-lab-placeholder><div class="lab-launch-visual" style="view-transition-name:lab-{slug}">{diagram(lab['visual'])}</div><div><span class="eyebrow">Your experiment starts here</span><h2>Ready to <em>explore?</em></h2>{launch}<p>Runs in your browser.</p></div></div><iframe class="lab-frame" title="{lab['title']} interactive playground" data-lab-frame data-height="{lab['height']}" style="height:{lab['height']}px" hidden sandbox="allow-scripts allow-downloads"></iframe><noscript><p><a href="../../labs/{slug}.html">Open the playground in a full window.</a></p></noscript></div>{notice}<div class="lab-guide"><div class="surface" data-spotlight data-reveal><span class="eyebrow">Quick start</span><h2>Get hands-on.</h2><p>{lab['controls']}</p></div><div class="surface" data-spotlight data-reveal><span class="eyebrow">What to look for</span><ul>{concepts}</ul></div></div>{extra}<div class="next-lab"><a class="text-link" href="../">{icon('arrow-left',18)}All experiments</a><a class="text-link" href="../{nextlab['slug']}/">Next: {nextlab['short']}{icon('arrow',18)}</a></div></section>'''
 
 def sitemap(paths):
     urls=''.join(f'<url><loc>{E(SITE_URL+p)}</loc></url>\n' for p in paths)
@@ -307,7 +311,7 @@ def build():
         path=f"spaces/{lab['slug']}/"
         publish(path,page(lab['title'],'Spaces',lab_page(lab,i),2,lab['description'],path))
     lost=page_intro('404','Signal lost','Page not <em>found.</em>','This page has moved or doesn’t exist.')
-    lost=lost.replace('</section>',button('Back to home','index.html','primary','arrow-right')+'</section>')
+    lost=lost.replace('</section>',button('Back to home','./','primary','arrow-right')+'</section>')
     missing=page('Page not found','',lost)
     write(Path('404.html'),missing.replace('<head>', f'<head><base href="{SITE_URL}">', 1))
     write(Path('sitemap.xml'),sitemap(paths))

@@ -44,7 +44,9 @@ BRIDGE=r'''
 (() => {
   const currentPath = __PATH__;
   function localPath(raw) {
-    return new URL(raw, 'https://portfolio.preview/' + currentPath).pathname.slice(1);
+    // Pages link to folders ('projects/'); the routes are keyed by their index.html.
+    const path = new URL(raw, 'https://portfolio.preview/' + currentPath).pathname.slice(1);
+    return path === '' || path.endsWith('/') ? path + 'index.html' : path;
   }
   document.addEventListener('click', event => {
     const launch = event.target.closest('[data-launch-lab]');

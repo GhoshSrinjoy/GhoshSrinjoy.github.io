@@ -15,6 +15,7 @@ Every playground in `labs/` is a standalone HTML document built on two shared fi
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">   <!-- search lands on spaces/<slug>/, not the bare lab -->
 <title>… playground | Srinjoy Ghosh</title>
 <link rel="icon" type="image/svg+xml" href="../assets/favicon.svg">
 <link rel="stylesheet" href="../assets/lab.css">
