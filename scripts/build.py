@@ -177,13 +177,26 @@ def section_head(number, label, title, link=''):
 def page_intro(number, label, title, text):
     return f'<section class="container page-intro"><span class="eyebrow" data-reveal><b>{number}</b>{label}</span><h1 data-split>{split_words(title)}</h1><p data-reveal>{text}</p></section>'
 
+def json_ld(graph):
+    data={'@context':'https://schema.org','@graph':graph}
+    return '<script type="application/ld+json">'+json.dumps(data,ensure_ascii=False).replace('</','<\\/')+'</script>'
+
 def person_schema():
-    data={'@context':'https://schema.org','@graph':[
+    return json_ld([
         {'@type':'WebSite','name':PROFILE['name'],'url':SITE_URL},
         {'@type':'Person','name':PROFILE['name'],'url':SITE_URL,'jobTitle':PROFILE['role'],
          'address':{'@type':'PostalAddress','addressLocality':'Nuremberg','addressCountry':'DE'},
-         'sameAs':[PROFILE['github'],PROFILE['linkedin']]}]}
-    return '<script type="application/ld+json">'+json.dumps(data,ensure_ascii=False).replace('</','<\\/')+'</script>'
+         'sameAs':[PROFILE['github'],PROFILE['linkedin']]}])
+
+def page_schema(name, description, path, trail):
+    """Structured data for a page below the home page: what it is, whose site it belongs to, and
+    its breadcrumb. trail lists (name, path) from the section down to this page; Home goes in front."""
+    crumbs=[{'@type':'ListItem','position':i+1,'name':n,'item':SITE_URL+p} for i,(n,p) in enumerate([('Home','')]+trail)]
+    return json_ld([
+        {'@type':'WebPage','name':name,'url':SITE_URL+path,'description':description,
+         'isPartOf':{'@type':'WebSite','name':PROFILE['name'],'url':SITE_URL},
+         'author':{'@type':'Person','name':PROFILE['name'],'url':SITE_URL}},
+        {'@type':'BreadcrumbList','itemListElement':crumbs}])
 
 def page(title, active, content, depth=0, description=None, path=None, full_title=None, head=''):
     """path is the page's URL relative to SITE_URL ('' for home); None marks a page search engines should skip."""
@@ -313,10 +326,12 @@ def build():
                     f"{PROFILE['name']} | {PROFILE['role']}",person_schema()))
     for name,renderer in [('Projects',projects),('Spaces',spaces),('Articles',articles),('Contact',contact)]:
         path=name.lower()+'/'
-        publish(path,page(name,name,renderer(),1,INTRO_TEXT[name],path))
+        publish(path,page(name,name,renderer(),1,INTRO_TEXT[name],path,
+                          head=page_schema(name,INTRO_TEXT[name],path,[(name,path)])))
     for i,lab in enumerate(LABS):
         path=f"spaces/{lab['slug']}/"
-        publish(path,page(lab['title'],'Spaces',lab_page(lab,i),2,lab['description'],path))
+        publish(path,page(lab['title'],'Spaces',lab_page(lab,i),2,lab['description'],path,
+                          head=page_schema(lab['title'],lab['description'],path,[('Spaces','spaces/'),(lab['title'],path)])))
     lost=page_intro('404','Signal lost','Page not <em>found.</em>','This page has moved or doesn’t exist.')
     lost=lost.replace('</section>',button('Back to home','./','primary','arrow-right')+'</section>')
     missing=page('Page not found','',lost)
