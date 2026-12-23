@@ -2,7 +2,7 @@
    Lab kit: the shared interface for every playground in labs/.
    Pair with lab-bridge.js (window.SGLab). Labs keep only plot-specific rules
    in their own <style>; everything else comes from here.
-   1 Tokens  2 Base  3 Shell  4 Panels  5 Controls  6 Data display  7 Responsive
+   1 Tokens  2 Base  3 Shell  4 Panels  5 Controls  6 Data display  7 Studio  8 Responsive
    ========================================================================== */
 
 @font-face{font-family:Geist;src:url('fonts/geist.woff2') format('woff2');font-weight:100 900;font-display:swap}
@@ -197,14 +197,140 @@ tbody tr:hover td{background:rgba(255,255,255,.03)}
 .lab-tip .tip-row i{flex:none;width:9px;height:9px;border-radius:50%;background:var(--c)}
 .lab-tip .tip-muted{color:var(--muted)}
 
-/* 7 Responsive ------------------------------------------------------------ */
+/* 7 Studio ---------------------------------------------------------------- */
+/* One window: scenes on the left, the stage in the middle, an inspector on the right and a timeline below,
+   divided by hairlines. --room is the height the page can offer (lab-bridge.js), so the window fits the screen. */
+.is-embedded body:has(.studio){padding:0}
+html:not(.is-embedded) body:has(.studio){padding:clamp(10px,2vw,28px)}
+.lab:has(.studio){max-width:1560px}
+.lab:has(.studio) .lab-head{align-items:center;margin-bottom:16px}
+.lab:has(.studio) .lab-head h1{font-size:clamp(20px,2.2vw,28px);letter-spacing:-.035em}
+.studio{--dock:140px;--rail:154px;--inspector:316px;--stage:clamp(320px,calc(var(--room,720px) - var(--dock) - 58px),680px);display:grid;grid-template:"rail stage inspector" var(--stage) "rail note inspector" minmax(58px,auto) "dock dock inspector" minmax(var(--dock),auto) / var(--rail) minmax(0,1fr) var(--inspector);overflow:hidden;font-size:13.5px;background:rgba(7,8,14,.55)}
+.studio.no-rail{grid-template-columns:minmax(0,1fr) var(--inspector);grid-template-areas:"stage inspector" "note inspector" "dock inspector"}
+html:not(.is-embedded) .studio{border-radius:var(--radius);box-shadow:0 0 0 1px var(--line),0 40px 120px -50px #000}
+
+.rail{grid-area:rail;display:grid;align-content:start;gap:2px;min-height:0;padding:8px;overflow:auto;border-right:1px solid var(--line);scrollbar-width:thin}
+.scene{display:grid;grid-template-columns:50px minmax(0,1fr);align-items:center;gap:10px;min-height:46px;padding:4px;border:0;border-radius:10px;font-size:13px;line-height:1.2;text-align:left;color:var(--muted);background:none;transition:background .25s,color .25s}
+.scene>canvas,.scene>svg{width:50px;height:38px;border-radius:7px;background:var(--plot);box-shadow:inset 0 0 0 1px var(--line)}
+.scene:hover{color:var(--ink);background:rgba(255,255,255,.045)}
+.scene[aria-pressed=true]{color:var(--ink);background:rgba(255,255,255,.1)}
+.scene[aria-pressed=true]>canvas,.scene[aria-pressed=true]>svg{box-shadow:0 0 0 1.5px var(--a3)}
+
+.stage{grid-area:stage;position:relative;min-width:0;overflow:hidden;background:radial-gradient(ellipse 62% 58% at 50% 46%,color-mix(in srgb,var(--a2) 9%,transparent),transparent 78%),var(--plot)}
+.stage>canvas{position:absolute;inset:0;width:100%;height:100%}
+.stage>canvas:focus-visible{outline-offset:-3px}
+.hud{position:absolute;z-index:2;display:flex;flex-wrap:wrap;align-items:flex-start;gap:8px;pointer-events:none}
+.hud>*{pointer-events:auto}
+.hud-top{top:12px;left:12px;right:12px;justify-content:space-between}
+.hud-side{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:8px;margin-left:auto}
+.hud-bottom{right:14px;bottom:12px;justify-content:flex-end;pointer-events:none}
+.pill{display:inline-flex;align-items:center;gap:6px;min-height:34px;padding:0 12px;border-radius:11px;font-size:13px;color:var(--muted);background:rgba(13,15,25,.74);box-shadow:inset 0 0 0 1px var(--line);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px)}
+button.pill{border:0;font-weight:500;transition:color .2s}
+button.pill:hover{color:var(--ink)}
+/* What to notice in this scene, and one-click changes that show it. */
+.note{grid-area:note;display:flex;align-items:center;gap:10px 18px;min-width:0;padding:9px 14px 9px 16px;border-top:1px solid var(--line);line-height:1.5;color:var(--muted)}
+.note>p{flex:1 1 300px;max-width:78ch}
+.note strong{font-weight:550;color:var(--ink)}
+.note[data-state=error]>p::before{content:'!';display:inline-grid;place-items:center;width:16px;height:16px;margin-right:8px;border-radius:50%;font:700 11px/1 var(--sans);color:#05060b;background:var(--warning)}
+.tries{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:6px;margin-left:auto}
+.try{min-height:30px;padding:0 12px;border:0;border-radius:999px;font-size:12.5px;font-weight:500;color:var(--ink);background:rgba(255,255,255,.08);box-shadow:inset 0 0 0 1px var(--line-strong);transition:background .25s}
+.try:hover{background:rgba(255,255,255,.16)}
+.key{display:grid;gap:5px;width:132px;font-size:11.5px;color:var(--muted)}
+.key .scale-bar{height:6px}
+/* Standing up it needs little width, so it fits beside a map. */
+.key-tall{justify-items:end;width:auto}
+.key-tall .scale-bar{width:6px;height:74px;margin-right:2px}
+
+.inspector{grid-area:inspector;min-width:0;height:0;min-height:100%;overflow:auto;border-left:1px solid var(--line);scrollbar-width:thin}
+.sect{display:grid;gap:10px;padding:14px 16px}
+.sect+.sect{border-top:1px solid var(--line)}
+.sect-head{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:22px}
+.sect h2,.sect summary{font-size:13px;font-weight:550;line-height:1.3;letter-spacing:-.005em;color:var(--ink)}
+.sect details>summary{display:flex;align-items:center;justify-content:space-between;list-style:none;cursor:pointer}
+.sect details>summary::-webkit-details-marker{display:none}
+.sect details>summary::after{content:'';width:7px;height:7px;margin-right:4px;border:solid var(--muted);border-width:0 1.5px 1.5px 0;transform:rotate(45deg);transition:transform .25s}
+.sect details[open]>summary::after{transform:translateY(3px) rotate(225deg)}
+.sect details>:not(summary){margin-top:10px}
+.quiet{padding:0;border:0;font-size:12.5px;color:var(--muted);background:none;transition:color .2s}
+.quiet:hover{color:var(--ink);text-decoration:underline;text-underline-offset:3px}
+/* A slider on one line: name, track, value. */
+.dial{display:grid;grid-template-columns:minmax(0,108px) minmax(0,1fr) 46px;align-items:center;gap:10px;min-height:28px;font-size:13px;color:var(--muted)}
+.dial>output{font-size:13px;text-align:right;color:var(--ink);font-variant-numeric:tabular-nums}
+.pair{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:32px;font-size:13px;color:var(--muted)}
+.studio .seg{flex-wrap:nowrap;padding:3px;border-radius:11px}
+.studio .seg>button{min-height:28px;padding:0 12px;border-radius:8px;font-size:12.5px}
+.studio .pill.seg{padding:3px;gap:2px}
+.studio select,.studio input[type=number],.studio input[type=text]{min-height:32px;padding:4px 10px;border-radius:9px;font-size:13px}
+.studio select{padding-right:30px;background-position:right 11px center}
+.studio .check{gap:9px;font-size:13px;color:var(--muted)}
+.studio .check input{width:30px;height:18px}
+.studio .check input::after{width:12px;height:12px}
+.studio .check input:checked::after{transform:translateX(12px)}
+.studio input[type=range]{height:20px}
+.studio input[type=range]::-webkit-slider-runnable-track{height:3px}
+.studio input[type=range]::-moz-range-track,.studio input[type=range]::-moz-range-progress{height:3px}
+.studio input[type=range]::-webkit-slider-thumb{width:14px;height:14px;margin-top:-5.5px;box-shadow:0 0 0 3px #0c0e17,0 1px 6px rgba(0,0,0,.6)}
+.studio input[type=range]::-moz-range-thumb{width:14px;height:14px;box-shadow:0 0 0 3px #0c0e17}
+.studio input[type=range]:hover::-webkit-slider-thumb,.studio input[type=range]:active::-webkit-slider-thumb{box-shadow:0 0 0 3px #0c0e17,0 0 0 8px color-mix(in srgb,var(--a2) 26%,transparent)}
+.figures{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px 16px;margin:0}
+.figures dt{font-size:12px;color:var(--muted)}
+.figures dd{margin:1px 0 0;font-size:19px;font-weight:550;line-height:1.2;letter-spacing:-.02em;color:var(--ink)}
+.figures dd small{font-size:12.5px;font-weight:450;letter-spacing:0;color:var(--muted)}
+
+.dock{grid-area:dock;display:grid;grid-template-columns:auto minmax(0,1fr);min-width:0;border-top:1px solid var(--line)}
+.dock:not(:has(.transport)){grid-template-columns:minmax(0,1fr)}
+.transport{display:grid;align-content:center;justify-items:center;gap:9px;width:var(--rail);padding:10px 8px;border-right:1px solid var(--line)}
+.transport-row{display:flex;align-items:center;justify-content:center;gap:4px}
+.transport-text{min-height:18px;font-size:12.5px;text-align:center;color:var(--muted);font-variant-numeric:tabular-nums}
+.tool{display:grid;place-items:center;min-width:32px;height:32px;padding:0 6px;border:0;border-radius:9px;font-size:12.5px;font-weight:500;color:var(--muted);background:none;transition:background .2s,color .2s}
+.tool:hover{color:var(--ink);background:rgba(255,255,255,.08)}
+.tool:disabled{opacity:.35;cursor:default;background:none}
+.tool svg{width:16px;height:16px}
+.tool[aria-pressed=true]{color:var(--ink);background:rgba(255,255,255,.1)}
+.tool-main{width:46px;height:46px;margin:0 2px;border-radius:50%;color:#05060b;background:var(--ink)}
+.tool-main:hover{color:#05060b;background:#fff;box-shadow:0 0 0 5px rgba(255,255,255,.1)}
+.tool-main svg{width:20px;height:20px}
+.strip{position:relative;min-width:0;min-height:130px}
+.strip>canvas{position:absolute;inset:0;width:100%;height:100%}
+.strip-title{position:absolute;z-index:1;top:8px;left:14px;font-size:12px;color:var(--muted);pointer-events:none}
+.strip-tools{position:absolute;z-index:1;top:5px;right:10px;display:flex;gap:4px}
+/* A small text button that switches or cycles something. */
+.chip-btn{min-height:22px;padding:0 9px;border:0;border-radius:7px;font-size:12px;font-weight:500;line-height:1;color:var(--muted);background:none;transition:background .2s,color .2s}
+.chip-btn:hover{color:var(--ink);background:rgba(255,255,255,.1)}
+.chip-btn[aria-pressed=true]{color:var(--ink);background:rgba(255,255,255,.1)}
+.transport-text .chip-btn{margin-left:6px;background:rgba(255,255,255,.07)}
+.sr{position:absolute;width:1px;height:1px;margin:-1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+
+/* The rail becomes a strip above the stage once three columns get tight. */
+@media(max-width:1080px){
+  .studio{grid-template:"rail rail" auto "stage inspector" var(--stage) "note inspector" auto "dock inspector" minmax(var(--dock),auto) / minmax(0,1fr) var(--inspector)}
+  .studio.no-rail{grid-template:"stage inspector" var(--stage) "note inspector" auto "dock inspector" minmax(var(--dock),auto) / minmax(0,1fr) var(--inspector)}
+  .rail{grid-auto-flow:column;grid-auto-columns:max-content;border-right:0;border-bottom:1px solid var(--line);overflow:auto hidden;scroll-snap-type:x proximity}
+  .scene{padding-right:12px;scroll-snap-align:start}
+}
+
+/* 8 Responsive ------------------------------------------------------------ */
 @media(max-width:860px){
   .lab-app,.lab-app.side-wide{grid-template-columns:1fr}
   /* The plot leads on small screens; its toolbar keeps the main actions beside it. */
   .lab-stage{order:-1}
 }
+@media(max-width:860px){
+  .studio,.studio.no-rail{display:flex;flex-direction:column}
+  .rail{flex:none}
+  .stage{flex:none;height:clamp(300px,92vw,520px)}
+  .note{flex-wrap:wrap}
+  .tries{justify-content:flex-start;margin-left:0}
+  .inspector{height:auto;min-height:0;border-left:0;border-top:1px solid var(--line);overflow:visible}
+  .dial{grid-template-columns:minmax(0,132px) minmax(0,1fr) 50px;min-height:34px}
+}
 @media(max-width:520px){
   body{padding:8px;font-size:14.5px}
+  .key-tall{display:none}
+  .dock{grid-template-columns:minmax(0,1fr)}
+  .transport{grid-auto-flow:column;grid-template-columns:auto 1fr;justify-items:start;width:auto;padding:8px 12px;border-right:0;border-bottom:1px solid var(--line)}
+  .transport-text{justify-self:end;align-self:center}
+  .strip{min-height:150px}
   .group{padding:16px}
   .panel-head{padding:10px 12px 10px 16px}
   .plot{margin:8px}

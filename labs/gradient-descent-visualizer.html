@@ -4,534 +4,941 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="robots" content="noindex">
-<title>Gradient descent visualizer playground | Srinjoy Ghosh</title>
+<title>Gradient descent playground | Srinjoy Ghosh</title>
 <link rel="icon" type="image/svg+xml" href="../assets/favicon.svg">
 <link rel="stylesheet" href="../assets/lab.css">
 <script src="../assets/lab-bridge.js"></script>
+<script src="../assets/lab-3d.js"></script>
 <style>
-  #landscape{cursor:crosshair;touch-action:manipulation}
-  #lossCanvas{cursor:crosshair;touch-action:pan-y}
-  .stage-split{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);gap:16px;align-items:start}
-  .side-stack{display:grid;gap:16px;min-width:0}
-  .under-plot{display:grid;gap:14px;padding:4px 20px 18px}
-  .legend{display:grid;gap:8px}
-  .legend li{justify-content:flex-start}
-  .legend .swatch{width:18px;height:4px;border-radius:999px}
-  .legend .val{margin-left:auto;font:12.5px var(--mono);color:var(--muted);font-variant-numeric:tabular-nums}
-  .legend li.is-off{opacity:.45}
-  .chart-tools{display:flex;flex-wrap:wrap;align-items:center;gap:10px 20px;padding:12px 20px 0}
-  .chart-tools .field{flex:1 1 200px;grid-template-columns:auto auto minmax(0,1fr);gap:10px}
-  .chart-tools .field>input{grid-column:auto}
-  /* Five tiles when there is room, otherwise they wrap instead of squeezing the numbers. */
-  .stats-5{grid-template-columns:repeat(auto-fit,minmax(104px,1fr))}
-  .stat-value{font-size:19px;font-variant-numeric:tabular-nums}
-  @media(max-width:1100px){.stage-split{grid-template-columns:1fr}}
-  @media(max-width:620px){.stats-5{grid-template-columns:repeat(2,minmax(0,1fr))}}
+  #ink{cursor:grab}
+  #ink[data-turning]{cursor:grabbing}
+  .stage[data-view=map] #ink{cursor:crosshair}
+  .formula{flex:0 1 auto;min-width:0;padding-right:4px;font-family:var(--mono);font-size:12.5px}
+  .studio .formula input{width:calc(var(--size,20)*1ch + 22px);max-width:min(52vw,440px);min-height:28px;padding:2px 8px;border-radius:8px;font:12.5px/1.4 var(--mono);background:rgba(255,255,255,.05)}
+  .start{position:absolute;z-index:1;top:0;left:0;display:grid;place-items:center;width:44px;height:44px;margin:-22px 0 0 -22px;padding:0;border:0;border-radius:50%;background:none;cursor:grab;touch-action:none}
+  .start::before{content:'';width:15px;height:15px;border:2.5px solid var(--ink);border-radius:50%;box-shadow:0 0 0 2px rgba(11,13,22,.85),inset 0 0 0 1.5px rgba(11,13,22,.85);transition:transform .25s var(--ease)}
+  .start:hover::before,.start:active::before{transform:scale(1.35)}
+  .start:active{cursor:grabbing}
+  .opts{display:grid;gap:3px;margin:0 -6px;padding:0;list-style:none}
+  .opt{display:grid;grid-template-columns:20px minmax(0,1fr) auto 30px;align-items:center;gap:3px 9px;padding:6px;border-radius:10px;transition:background .25s}
+  .opt:hover{background:rgba(255,255,255,.03)}
+  .opt>.check{grid-column:4}
+  .ball{display:grid;place-items:center;width:20px;height:20px;border-radius:50%;font:650 11px/1 var(--sans);color:#05060b;background:radial-gradient(circle at 36% 30%,color-mix(in srgb,var(--c) 62%,#fff),var(--c) 62%)}
+  .opt-name{overflow:hidden;font-size:13.5px;font-weight:500;text-overflow:ellipsis;white-space:nowrap}
+  .opt-now{font-size:12px;color:var(--muted);font-variant-numeric:tabular-nums;white-space:nowrap}
+  .opt-now[data-kind=good]::before{content:'✓ ';color:#4cc38a}
+  .opt-now[data-kind=warn]::before{content:'! ';font-weight:700;color:var(--warning)}
+  .opt .dial{grid-column:1/-1;grid-template-columns:20px minmax(0,1fr) 54px;gap:9px;min-height:22px}
+  .opt .dial>span{font:italic 500 14px/1 Georgia,serif;text-align:center;color:var(--faint)}
+  .opt:not(.is-on) .dial,.opt:not(.is-on) .opt-now{display:none}
+  .opt:not(.is-on) .ball{filter:grayscale(1);opacity:.45}
+  .opt:not(.is-on) .opt-name{font-weight:450;color:var(--muted)}
+  .coords{display:grid;grid-template-columns:auto minmax(0,1fr) auto minmax(0,1fr) auto;align-items:center;gap:8px;font-size:13px;color:var(--muted)}
+  #chart{cursor:ew-resize;touch-action:pan-y}
+  @media(max-width:520px){.formula span{display:none}.studio .formula input{max-width:53vw}}
 </style>
 </head>
 <body>
+<svg hidden><defs>
+  <symbol id="i-play" viewBox="0 0 24 24"><path fill="currentColor" d="M8 5.2v13.6a.8.8 0 0 0 1.2.7l11-6.8a.8.8 0 0 0 0-1.4l-11-6.8a.8.8 0 0 0-1.2.7z"/></symbol>
+  <symbol id="i-pause" viewBox="0 0 24 24"><path fill="currentColor" d="M7.5 5h3v14h-3zm6 0h3v14h-3z"/></symbol>
+  <symbol id="i-next" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" d="m7 6 7 6-7 6M17.5 6v12"/></symbol>
+  <symbol id="i-back" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" d="m17 6-7 6 7 6M6.5 6v12"/></symbol>
+  <symbol id="i-dice" viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="4" fill="none" stroke="currentColor" stroke-width="1.8"/><path fill="currentColor" d="M8.5 7.2a1.4 1.4 0 1 1 0 2.8 1.4 1.4 0 0 1 0-2.8zm7 7a1.4 1.4 0 1 1 0 2.8 1.4 1.4 0 0 1 0-2.8zM12 10.7a1.4 1.4 0 1 1 0 2.8 1.4 1.4 0 0 1 0-2.8z"/></symbol>
+</defs></svg>
 <div class="lab">
   <header class="lab-head">
-    <div><a class="lab-back" href="../spaces/gradient-descent-visualizer/">&larr; Back to portfolio</a><h1>Gradient descent visualizer</h1></div>
+    <h1>Gradient descent playground</h1>
+    <a class="lab-back" href="../spaces/gradient-descent-visualizer/">&larr; Back to portfolio</a>
   </header>
+  <div class="studio">
+    <div class="rail" id="rail" role="group" aria-label="Landscapes"></div>
 
-  <div class="lab-app">
-    <aside class="lab-side">
-      <section class="group" aria-labelledby="g-fn">
-        <h2 class="group-title" id="g-fn">Loss function</h2>
-        <div class="field">
-          <label for="fn">Function</label>
-          <select id="fn">
-            <option value="bowl">Quadratic bowl: 0.5(x² + 2y²)</option>
-            <option value="rosen">Rosenbrock: (1−x)² + 100(y−x²)²</option>
-            <option value="saddle">Saddle: x² − y²</option>
-            <option value="rastrigin">Rastrigin: 20 + Σ(x² − 10cos 2πx)</option>
-          </select>
+    <section class="stage" id="stage" data-view="3d" aria-label="Loss landscape">
+      <canvas id="terrain" aria-hidden="true"></canvas>
+      <canvas id="ink" tabindex="0" role="img" aria-label="The loss landscape as a 3D surface, with one path per optimizer. Turn it with the arrow keys."></canvas>
+      <button class="start" id="start" type="button" aria-label="Start point. Drag it, or move it with the arrow keys."></button>
+      <div class="hud hud-top">
+        <label class="pill formula"><span>f(x, y) =</span><input id="formula" type="text" spellcheck="false" autocomplete="off" autocapitalize="off" maxlength="160" aria-label="Loss as a formula in x and y"></label>
+        <div class="hud-side"><button class="pill" type="button" id="resetView" hidden>Reset view</button><div class="pill seg" id="views" role="group" aria-label="View"><button type="button" data-value="3d" aria-pressed="true">3D</button><button type="button" data-value="map" aria-pressed="false">Map</button></div></div>
+      </div>
+      <div class="hud hud-bottom"><div class="key key-tall"><span>High loss</span><div class="scale-bar" id="scaleBar"></div><span>Low loss</span></div></div>
+    </section>
+
+    <div class="note" id="note"><p id="noteText"></p><div class="tries" id="tries"></div></div>
+
+    <section class="dock" aria-label="Timeline">
+      <div class="transport">
+        <div class="transport-row">
+          <button class="tool" type="button" id="back" aria-label="One step back"><svg aria-hidden="true"><use href="#i-back"/></svg></button>
+          <button class="tool tool-main" type="button" id="play" aria-label="Play"><svg aria-hidden="true"><use id="playIcon" href="#i-play"/></svg></button>
+          <button class="tool" type="button" id="next" aria-label="One step forward"><svg aria-hidden="true"><use href="#i-next"/></svg></button>
         </div>
-        <div class="field">
-          <span class="label" id="rangeLabel">Range</span>
-          <div class="seg" id="range" role="group" aria-labelledby="rangeLabel">
-            <button type="button" data-value="2" aria-pressed="false">±2</button>
-            <button type="button" data-value="3" aria-pressed="false">±3</button>
-            <button type="button" data-value="5" aria-pressed="true">±5</button>
-          </div>
-        </div>
-        <div class="field">
-          <span class="label" id="scaleLabel">Colour scale</span>
-          <div class="seg" id="cscale" role="group" aria-labelledby="scaleLabel">
-            <button type="button" data-value="log" aria-pressed="true">Log</button>
-            <button type="button" data-value="linear" aria-pressed="false">Linear</button>
-          </div>
-          <p class="hint">Log spreads the low-loss valley across more of the ramp, which is what makes Rosenbrock readable.</p>
-        </div>
-        <div class="field">
-          <label for="gamma">Contrast (γ)</label><output id="gammaOut" for="gamma">1.20</output>
-          <input type="range" id="gamma" min="0.5" max="2.5" step="0.05" value="1.2">
-        </div>
-        <div class="field-pair">
-          <div class="field"><label for="res">Grid</label><select id="res"><option>64</option><option selected>96</option><option>128</option></select></div>
-          <div class="field"><label for="levels">Contours</label><output id="levelsOut" for="levels">12</output><input type="range" id="levels" min="0" max="40" step="1" value="12"></div>
-        </div>
+        <div class="transport-text"><span id="stepText"></span><button class="chip-btn" type="button" id="speed" title="Playback speed"></button></div>
+      </div>
+      <div class="strip">
+        <span class="strip-title" id="chartTitle"></span>
+        <div class="strip-tools"><button class="chip-btn" type="button" id="logScale" aria-pressed="true">Log scale</button></div>
+        <canvas id="chart" tabindex="0" role="slider" aria-label="Loss at every step. Drag to move through the run." aria-valuemin="0"></canvas>
+      </div>
+    </section>
+
+    <aside class="inspector" aria-label="Settings">
+      <section class="sect">
+        <div class="sect-head"><h2>Optimizers and learning rates</h2><button class="quiet" type="button" id="resetRates">Reset</button></div>
+        <ul class="opts" id="opts"></ul>
       </section>
-
-      <section class="group" aria-labelledby="g-opt">
-        <h2 class="group-title" id="g-opt">Optimizer</h2>
-        <div class="field">
-          <span class="label" id="modeLabel">Mode</span>
-          <div class="seg" id="mode" role="group" aria-labelledby="modeLabel">
-            <button type="button" data-value="single" aria-pressed="true">One</button>
-            <button type="button" data-value="compare" aria-pressed="false">Compare all four</button>
-          </div>
-        </div>
-        <div class="field">
-          <label for="opt">Type</label>
-          <select id="opt">
-            <option value="gd">Gradient descent</option>
-            <option value="mom" selected>Momentum</option>
-            <option value="nesterov">Nesterov momentum</option>
-            <option value="adam">Adam</option>
-          </select>
-        </div>
-        <div class="field"><label for="lr">Learning rate</label><output id="lrOut" for="lr">0.050</output><input type="range" id="lr" min="0.001" max="1" step="0.001" value="0.05"></div>
-        <div class="field"><label for="beta1">Momentum β / β₁</label><output id="beta1Out" for="beta1">0.900</output><input type="range" id="beta1" min="0" max="0.999" step="0.001" value="0.9"></div>
-        <div class="field"><label for="beta2">Adam β₂</label><output id="beta2Out" for="beta2">0.999</output><input type="range" id="beta2" min="0" max="0.999" step="0.001" value="0.999"></div>
-        <div class="field"><label for="noise">Gradient noise σ</label><output id="noiseOut" for="noise">0.000</output><input type="range" id="noise" min="0" max="0.5" step="0.001" value="0"></div>
-        <p class="hint">These apply from the very next step, so you can retune a run while it moves.</p>
+      <section class="sect">
+        <label class="dial"><span>Momentum β</span><input type="range" id="beta" min="0" max="0.99" step="0.01"><output for="beta"></output></label>
+        <label class="dial"><span>Gradient noise</span><input type="range" id="noise" min="0" max="1" step="0.01"><output for="noise"></output></label>
       </section>
-
-      <section class="group" aria-labelledby="g-start">
-        <h2 class="group-title" id="g-start">Start position</h2>
-        <div class="btn-row">
-          <button class="btn" type="button" id="randStart">Randomize</button>
-          <button class="btn" type="button" id="centerStart">Center</button>
-        </div>
-        <p class="hint">Or click anywhere on the landscape. A new start clears the path and the optimizer's memory.</p>
+      <section class="sect">
+        <div class="coords"><label for="startX">Start x</label><input type="text" inputmode="decimal" id="startX"><label for="startY">y</label><input type="text" inputmode="decimal" id="startY"><button class="tool" type="button" id="random" aria-label="Random start"><svg aria-hidden="true"><use href="#i-dice"/></svg></button></div>
+      </section>
+      <section class="sect">
+        <details><summary>More settings</summary>
+          <label class="dial"><span>RMSProp ρ</span><input type="range" id="rho" min="0.5" max="0.999" step="0.001"><output for="rho"></output></label>
+          <label class="dial"><span>Adam β₂</span><input type="range" id="beta2" min="0.5" max="0.999" step="0.001"><output for="beta2"></output></label>
+          <div class="pair"><label for="steps">Steps</label><select id="steps" style="width:128px"><option value="0">Automatic</option><option>50</option><option>100</option><option>200</option><option>500</option><option>1000</option></select></div>
+          <label class="pair" for="squash"><span>Even out tall slopes</span><span class="check"><input type="checkbox" id="squash" checked></span></label>
+        </details>
       </section>
     </aside>
-
-    <main class="lab-stage">
-      <div class="stage-split">
-        <div class="panel">
-          <div class="panel-head">
-            <h2>Loss landscape</h2>
-            <div class="toolbar">
-              <button class="btn btn-primary" type="button" id="play"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path id="playIcon" d="M8 5v14l11-7z"/></svg><span id="playLabel">Play</span></button>
-              <button class="btn" type="button" id="step"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M6 5v14l9-7zm10 0h2.5v14H16z"/></svg>Step</button>
-              <button class="btn btn-ghost" type="button" id="reset">Reset</button>
-            </div>
-          </div>
-          <div class="plot"><canvas id="landscape" role="img" aria-label="Heat map of the loss function with contour lines. Each optimizer leaves a coloured path from the start point as it descends."></canvas></div>
-          <div class="under-plot">
-            <div class="scale"><div class="scale-bar" id="scaleBar"></div><div class="scale-ends"><span id="scaleLow"></span><span id="scaleHigh"></span></div></div>
-            <ul class="legend" id="legend"></ul>
-          </div>
-          <div class="statusbar" id="status" role="status" aria-live="polite">Press Play to let the optimizer roll downhill, or click the landscape to choose where it starts.</div>
-        </div>
-
-        <div class="side-stack">
-          <div class="panel">
-            <div class="panel-head"><h2>Position</h2><span class="chip" id="testChip">Gradient check: pending</span></div>
-            <div class="panel-body">
-              <div class="stat-grid stats-5">
-                <div class="stat"><span class="stat-label">Step</span><span class="stat-value" id="stStep">0</span></div>
-                <div class="stat"><span class="stat-label">x</span><span class="stat-value" id="stX">0.00</span></div>
-                <div class="stat"><span class="stat-label">y</span><span class="stat-value" id="stY">0.00</span></div>
-                <div class="stat"><span class="stat-label">f(x, y)</span><span class="stat-value" id="stF">0.00</span></div>
-                <div class="stat"><span class="stat-label">|∇f|</span><span class="stat-value" id="stG">0.00</span></div>
-              </div>
-            </div>
-          </div>
-          <div class="panel">
-            <div class="panel-head"><h2>Loss over steps</h2></div>
-            <div class="chart-tools">
-              <label class="check"><input type="checkbox" id="logScale" checked>Log scale</label>
-              <label class="check"><input type="checkbox" id="smoothLoss" checked>Smooth</label>
-              <div class="field"><label for="lossZoom">Zoom</label><output id="lossZoomOut" for="lossZoom">1.0×</output><input type="range" id="lossZoom" min="0.1" max="10" step="0.1" value="1"></div>
-            </div>
-            <div class="plot"><canvas id="lossCanvas" role="img" aria-label="Line chart of the loss at every step, one line per optimizer."></canvas></div>
-            <p class="hint" id="chartNote" style="padding:0 20px 16px"></p>
-          </div>
-        </div>
-      </div>
-    </main>
   </div>
+  <p class="sr" id="live" role="status" aria-live="polite"></p>
 </div>
 
 <script>
 (() => {
   'use strict';
   const $ = id => document.getElementById(id);
-  const SIZE = 600, MAX_POINTS = 1000, MAX_TRAIL = 4000, MAX_STEPS = 5000;
-  const MONO = "'Geist Mono', ui-monospace, Consolas, monospace";
-  // Fixed order, so every optimizer keeps its colour whether it runs alone or beside the others.
-  const OPTIMIZERS = [['gd', 'Gradient descent'], ['mom', 'Momentum'], ['nesterov', 'Nesterov'], ['adam', 'Adam']];
-  const slotOf = key => OPTIMIZERS.findIndex(o => o[0] === key);
+  const { clamp } = SG3D;
+  const lerp = (a, b, t) => a + (b - a) * t;
 
-  /* ------------------------------------------------- Functions and gradients */
-  const FUNCTIONS = {
-    bowl: { f: ([x, y]) => ({ val: 0.5 * (x * x + 2 * y * y), grad: [x, 2 * y] }), marks: [[0, 0, 'min']] },
-    rosen: { f: ([x, y]) => { const a = 1, b = 100; return { val: (a - x) ** 2 + b * (y - x * x) ** 2, grad: [-2 * (a - x) - 4 * b * x * (y - x * x), 2 * b * (y - x * x)] }; }, marks: [[1, 1, 'min']] },
-    saddle: { f: ([x, y]) => ({ val: x * x - y * y, grad: [2 * x, -2 * y] }), marks: [[0, 0, 'saddle']] },
-    rastrigin: { f: ([x, y]) => { const A = 10; return { val: 2 * A + (x * x - A * Math.cos(2 * Math.PI * x)) + (y * y - A * Math.cos(2 * Math.PI * y)), grad: [2 * x + 2 * Math.PI * A * Math.sin(2 * Math.PI * x), 2 * y + 2 * Math.PI * A * Math.sin(2 * Math.PI * y)] }; }, marks: [[0, 0, 'global min']] },
+  /* ---------------------------------------------------------------- Formulas */
+  // Every landscape is a formula. It is parsed into a tree, differentiated symbolically and turned into
+  // plain functions, so gradients are exact and nothing typed by a visitor is ever run as code.
+  const FUNCS = {
+    sin: [Math.sin, u => call('cos', u)],
+    cos: [Math.cos, u => neg(call('sin', u))],
+    tan: [Math.tan, u => op('/', num(1), op('^', call('cos', u), num(2)))],
+    exp: [Math.exp, u => call('exp', u)],
+    log: [Math.log, u => op('/', num(1), u)],
+    sqrt: [Math.sqrt, u => op('/', num(.5), call('sqrt', u))],
+    abs: [Math.abs, u => call('sign', u)],
+    tanh: [Math.tanh, u => op('-', num(1), op('^', call('tanh', u), num(2)))],
+    sign: [Math.sign, () => num(0)],
   };
-  const fn = () => FUNCTIONS[$('fn').value].f;
+  const num = v => ({ t: 'n', v });
+  const isNum = (n, v) => n.t === 'n' && (v === undefined || n.v === v);
+  const neg = a => (isNum(a) ? num(-a.v) : op('*', num(-1), a));
+  const call = (f, a) => ({ t: 'f', f, a });
+  function op(o, a, b) {
+    if (isNum(a) && isNum(b)) return num(o === '+' ? a.v + b.v : o === '-' ? a.v - b.v : o === '*' ? a.v * b.v : o === '/' ? a.v / b.v : a.v ** b.v);
+    if (o === '+') { if (isNum(a, 0)) return b; if (isNum(b, 0)) return a; }
+    if (o === '-') { if (isNum(b, 0)) return a; if (isNum(a, 0)) return neg(b); }
+    if (o === '*') { if (isNum(a, 0) || isNum(b, 0)) return num(0); if (isNum(a, 1)) return b; if (isNum(b, 1)) return a; }
+    if (o === '/') { if (isNum(a, 0)) return num(0); if (isNum(b, 1)) return a; }
+    if (o === '^') { if (isNum(b, 0)) return num(1); if (isNum(b, 1)) return a; }
+    return { t: 'o', o, a, b };
+  }
+  function parse(text) {
+    const src = text.toLowerCase().replace(/[−–]/g, '-').replace(/[×·]/g, '*').replace(/÷/g, '/').replace(/²/g, '^2').replace(/³/g, '^3').replace(/⁴/g, '^4').replace(/π/g, 'pi').replace(/√/g, 'sqrt').replace(/\*\*/g, '^');
+    const tokens = src.match(/\d*\.?\d+(?:e[+-]?\d+)?|[a-z]+|[-+*/^()]|\S/g) || [];
+    let i = 0;
+    const fail = message => { throw new Error(message); };
+    const peek = () => tokens[i];
+    // A name directly after a number or a bracket multiplies: 2x, 3sin(y), (x+1)(y-2).
+    const startsFactor = token => token !== undefined && /^(\.?\d|[a-z(])/.test(token);
+    function sum() { let a = product(); while (peek() === '+' || peek() === '-') { const o = tokens[i++]; a = op(o, a, product()); } return a; }
+    function product() {
+      let a = unary();
+      for (;;) {
+        if (peek() === '*' || peek() === '/') { const o = tokens[i++]; a = op(o, a, unary()); }
+        else if (startsFactor(peek())) a = op('*', a, power());
+        else return a;
+      }
+    }
+    function unary() { if (peek() === '-') { i++; return neg(unary()); } if (peek() === '+') { i++; return unary(); } return power(); }
+    function power() { const a = atom(); if (peek() === '^') { i++; return op('^', a, unary()); } return a; }
+    function atom() {
+      const token = tokens[i++];
+      if (token === undefined) fail(tokens.length ? 'The formula stops too early.' : 'Type a formula in x and y.');
+      if (/^\.?\d/.test(token)) return num(parseFloat(token));
+      if (token === 'x' || token === 'y') return { t: 'v', v: token };
+      if (token === 'xy' || token === 'yx') return op('*', { t: 'v', v: 'x' }, { t: 'v', v: 'y' });
+      if (token === 'pi') return num(Math.PI);
+      if (token === 'e') return num(Math.E);
+      if (token === '(') { const inside = sum(); if (tokens[i++] !== ')') fail('A bracket is not closed.'); return inside; }
+      const name = token === 'ln' ? 'log' : token;
+      if (Object.hasOwn(FUNCS, name)) {
+        if (tokens[i++] !== '(') fail(`Write ${token} with brackets, like ${token}(x).`);
+        const inside = sum(); if (tokens[i++] !== ')') fail('A bracket is not closed.');
+        return call(name, inside);
+      }
+      if (/^[a-z]+$/.test(token)) fail(`“${token}” isn’t a name I know. Use x, y, pi, e, and functions such as sin or exp.`);
+      return fail(`“${token}” isn’t expected here.`);
+    }
+    const tree = sum();
+    if (i < tokens.length) fail(`“${tokens[i]}” isn’t expected here.`);
+    return tree;
+  }
+  function derive(n, v) {
+    if (n.t === 'n') return num(0);
+    if (n.t === 'v') return num(n.v === v ? 1 : 0);
+    if (n.t === 'f') return op('*', FUNCS[n.f][1](n.a), derive(n.a, v));
+    const { o, a, b } = n, da = derive(a, v), db = derive(b, v);
+    if (o === '+' || o === '-') return op(o, da, db);
+    if (o === '*') return op('+', op('*', da, b), op('*', a, db));
+    if (o === '/') return op('/', op('-', op('*', da, b), op('*', a, db)), op('^', b, num(2)));
+    if (isNum(b)) return op('*', op('*', b, op('^', a, num(b.v - 1))), da);
+    return op('*', n, op('+', op('*', db, call('log', a)), op('*', b, op('/', da, a))));
+  }
+  function compile(n) {
+    if (n.t === 'n') { const { v } = n; return () => v; }
+    if (n.t === 'v') return n.v === 'x' ? x => x : (x, y) => y;
+    if (n.t === 'f') { const f = FUNCS[n.f][0], a = compile(n.a); return (x, y) => f(a(x, y)); }
+    const a = compile(n.a), b = compile(n.b);
+    if (n.o === '+') return (x, y) => a(x, y) + b(x, y);
+    if (n.o === '-') return (x, y) => a(x, y) - b(x, y);
+    if (n.o === '*') return (x, y) => a(x, y) * b(x, y);
+    if (n.o === '/') return (x, y) => a(x, y) / b(x, y);
+    if (isNum(n.b, 2)) return (x, y) => { const u = a(x, y); return u * u; };
+    return (x, y) => a(x, y) ** b(x, y);
+  }
+  function landscape(text) {
+    const tree = parse(text), dx = derive(tree, 'x'), dy = derive(tree, 'y');
+    return { f: compile(tree), gx: compile(dx), gy: compile(dy), hxx: compile(derive(dx, 'x')), hxy: compile(derive(dx, 'y')), hyy: compile(derive(dy, 'y')) };
+  }
 
   /* -------------------------------------------------------------- Optimizers */
-  // Hyperparameters are read on every step, so the sliders act on a run that is already moving.
-  const hyper = () => ({ lr: +$('lr').value, b1: +$('beta1').value, b2: +$('beta2').value });
-  function makeOpt(type) {
-    const eps = 1e-8;
-    if (type === 'gd') return { step: (p, g) => { const { lr } = hyper(); return [p[0] - lr * g[0], p[1] - lr * g[1]]; } };
-    if (type === 'mom') { let v = [0, 0]; return { step: (p, g) => { const { lr, b1 } = hyper(); v = [b1 * v[0] + (1 - b1) * g[0], b1 * v[1] + (1 - b1) * g[1]]; return [p[0] - lr * v[0], p[1] - lr * v[1]]; } }; }
-    if (type === 'nesterov') { let v = [0, 0]; return { step: (p, g) => { const { lr, b1 } = hyper(); v = [b1 * v[0] + (1 - b1) * g[0], b1 * v[1] + (1 - b1) * g[1]]; return [p[0] - lr * (b1 * v[0] + (1 - b1) * g[0]), p[1] - lr * (b1 * v[1] + (1 - b1) * g[1])]; } }; }
-    let m = [0, 0], v = [0, 0], t = 0;
-    return { step: (p, g) => {
-      const { lr, b1, b2 } = hyper(); t++;
-      m = [b1 * m[0] + (1 - b1) * g[0], b1 * m[1] + (1 - b1) * g[1]];
-      v = [b2 * v[0] + (1 - b2) * g[0] * g[0], b2 * v[1] + (1 - b2) * g[1] * g[1]];
-      const c1 = 1 - Math.pow(b1, t) || eps, c2 = 1 - Math.pow(b2, t) || eps;
-      return [p[0] - lr * (m[0] / c1) / (Math.sqrt(v[0] / c2) + eps), p[1] - lr * (m[1] / c1) / (Math.sqrt(v[1] / c2) + eps)];
-    } };
+  const OPTIMIZERS = [
+    { key: 'gd', letter: 'G', name: 'Gradient descent', rule: 'p ← p − η·g' },
+    { key: 'mom', letter: 'M', name: 'Momentum', rule: 'v ← β·v + g, then p ← p − η·v' },
+    { key: 'nes', letter: 'N', name: 'Nesterov', rule: 'v ← β·v + g, then p ← p − η·(g + β·v)' },
+    { key: 'rms', letter: 'R', name: 'RMSProp', rule: 's ← ρ·s + (1 − ρ)·g², then p ← p − η·g / √s' },
+    { key: 'adam', letter: 'A', name: 'Adam', rule: 'averages of g and g², corrected for their zero start, then p ← p − η·m̂ / √v̂' },
+  ];
+  function stepper(key, { rate, beta, rho, beta2 }) {
+    let vx = 0, vy = 0, sx = 0, sy = 0, t = 0;
+    if (key === 'gd') return (gx, gy) => [-rate * gx, -rate * gy];
+    if (key === 'mom') return (gx, gy) => { vx = beta * vx + gx; vy = beta * vy + gy; return [-rate * vx, -rate * vy]; };
+    if (key === 'nes') return (gx, gy) => { vx = beta * vx + gx; vy = beta * vy + gy; return [-rate * (gx + beta * vx), -rate * (gy + beta * vy)]; };
+    if (key === 'rms') return (gx, gy) => { sx = rho * sx + (1 - rho) * gx * gx; sy = rho * sy + (1 - rho) * gy * gy; return [-rate * gx / (Math.sqrt(sx) + 1e-8), -rate * gy / (Math.sqrt(sy) + 1e-8)]; };
+    return (gx, gy) => {
+      t++;
+      vx = beta * vx + (1 - beta) * gx; vy = beta * vy + (1 - beta) * gy;
+      sx = beta2 * sx + (1 - beta2) * gx * gx; sy = beta2 * sy + (1 - beta2) * gy * gy;
+      const a = 1 - beta ** t, b = 1 - beta2 ** t;
+      return [-rate * (vx / a) / (Math.sqrt(sx / b) + 1e-8), -rate * (vy / a) / (Math.sqrt(sy / b) + 1e-8)];
+    };
   }
+  // A small seeded generator, so the same settings always give the same run.
+  function mulberry(seed) { let a = seed >>> 0; return () => { a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+  function gaussian(random) { return Math.sqrt(-2 * Math.log(1 - random())) * Math.cos(2 * Math.PI * random()); }
+  // The whole run at once. Playing it back is then only a matter of moving a playhead.
+  function simulate(land, key, settings, start, steps, reach) {
+    const xs = new Float64Array(steps + 1), ys = new Float64Array(steps + 1), loss = new Float64Array(steps + 1);
+    const advance = stepper(key, settings), random = mulberry(settings.seed || 7);
+    let [x, y] = start, count = 1, diverged = 0;
+    xs[0] = x; ys[0] = y; loss[0] = land.f(x, y);
+    for (let i = 1; i <= steps; i++) {
+      let gx = land.gx(x, y), gy = land.gy(x, y);
+      if (settings.noise) { gx += settings.noise * gaussian(random); gy += settings.noise * gaussian(random); }
+      const [dx, dy] = advance(gx, gy);
+      x += dx; y += dy;
+      if (!(Math.abs(x) < reach && Math.abs(y) < reach)) { diverged = i; break; }
+      xs[i] = x; ys[i] = y; loss[i] = land.f(x, y); count++;
+    }
+    return { key, xs, ys, loss, count, diverged };
+  }
+  // Follow the slope's zero from a point: Newton on the gradient, kept short so it stays in the same basin.
+  function stationaryNear(land, x, y, size) {
+    const x0 = x, y0 = y;
+    for (let i = 0; i < 30; i++) {
+      const gx = land.gx(x, y), gy = land.gy(x, y), a = land.hxx(x, y), b = land.hxy(x, y), d = land.hyy(x, y), det = a * d - b * b;
+      if (!Number.isFinite(det) || Math.abs(det) < 1e-14) return null;
+      let sx = (d * gx - b * gy) / det, sy = (a * gy - b * gx) / det;
+      const len = Math.hypot(sx, sy), cap = size * .1;
+      if (len > cap) { sx *= cap / len; sy *= cap / len; }
+      x -= sx; y -= sy;
+      if (!(Math.hypot(x - x0, y - y0) < size * .25)) return null;
+      if (len < 1e-10) {
+        const h1 = land.hxx(x, y), h2 = land.hyy(x, y), h3 = land.hxy(x, y), disc = h1 * h2 - h3 * h3;
+        return { x, y, loss: land.f(x, y), kind: disc < 0 ? 'saddle' : h1 + h2 > 0 ? 'minimum' : 'maximum' };
+      }
+    }
+    return null;
+  }
+
+  /* ------------------------------------------------------------------ Scenes */
+  // Rates and starts were picked by running every optimizer over a grid of learning rates on each landscape.
+  // `squash` compresses tall slopes so the interesting low ground stays visible; 0 draws true heights.
+  const SCENES = [
+    { id: 'valleys', name: 'Four valleys', f: '(x^2 + y - 11)^2 + (x + y^2 - 7)^2', view: [-7, 7, -5, 5], start: [0, -2.9], squash: 160, tall: .75,
+      rate: { gd: .008, mom: .004, nes: .004, rms: .1, adam: .3 }, on: ['gd', 'mom', 'adam'],
+      text: '<strong>Same start, three different valleys.</strong> None is wrong: all four are equally deep. Drag the white ring and watch them change their minds.',
+      tries: [['Random start', s => { s.start = randomStart(); }, 'Another start, another set of valleys. Try a few.']] },
+    { id: 'ravine', name: 'Ravine', f: 'x^2/100 + y^2', view: [-7, 7, -5, 5], start: [-6, 2.4], squash: 24, tall: .85,
+      rate: { gd: .9, mom: .2, nes: .2, rms: .05, adam: .2 }, on: ['gd', 'mom'],
+      text: '<strong>Steep walls, nearly flat floor.</strong> Gradient descent bounces from side to side and creeps forward. Momentum evens out the bounces and arrives much sooner.',
+      tries: [['Longer steps', s => { s.rate.gd = 1.02; }, 'Just past the limit. Every bounce of gradient descent lands higher than the last, so it never settles.'], ['Add Adam', s => { s.on.adam = true; }, 'Adam scales each direction separately, so the shallow one no longer holds it back.']] },
+    { id: 'bowl', name: 'Bowl', f: 'x^2/2 + y^2', view: [-4.2, 4.2, -3, 3], start: [-3.4, 2.3], squash: 2, tall: .8,
+      rate: { gd: .2, mom: .03, nes: .05, rms: .1, adam: .2 }, on: ['gd', 'mom', 'nes', 'rms', 'adam'],
+      text: '<strong>One valley, no traps.</strong> Everyone gets there. What changes is the route, and how far they overshoot.',
+      tries: [['Steps too long', s => { s.rate.gd = 1.05; s.start = [-3.4, .8]; only(s, 'gd'); }, 'Each step lands further up the other side than the one before. That is what diverging looks like.'], ['Steps too short', s => { s.rate.gd = .004; only(s, 'gd'); }, 'Safe, but painfully slow. Most of the training time goes into crawling.']] },
+    { id: 'saddle', name: 'Saddle', f: 'x^2 - y^2 + y^4/4', view: [-2.8, 2.8, -2, 2], start: [-2.2, .001], squash: 5, tall: .8,
+      rate: { gd: .05, mom: .02, nes: .02, rms: .03, adam: .05 }, on: ['gd', 'mom', 'adam'],
+      text: '<strong>Level ground that isn’t the bottom.</strong> Gradient descent and Momentum slide onto the saddle and linger. Adam scales up the faint sideways slope and walks past it.',
+      tries: [['Start on the ridge', s => { s.start = [-2.2, 0]; s.noise = 0; }, 'Exactly on the ridge there is no sideways slope at all, so every optimizer stops on the saddle.'], ['Add noise', s => { s.start = [-2.2, 0]; s.noise = .05; }, 'A little noise, like the kind mini-batches bring, is enough to tip them off the saddle.']] },
+    { id: 'plateau', name: 'Plateau', f: '1 - exp(-(x^2 + y^2)/4)', view: [-7, 7, -5, 5], start: [-4.2, 2.4], squash: 0, tall: .7,
+      rate: { gd: .5, mom: .1, nes: .1, rms: .05, adam: .1 }, on: ['gd', 'rms', 'adam'],
+      text: '<strong>Almost level until you reach the hole.</strong> With so little slope, gradient descent barely moves. Adam and RMSProp divide by the size of recent slopes and keep a steady pace.',
+      tries: [['Start further out', s => { s.start = [-6, 3]; }, 'Out here the slope is close to zero. Gradient descent gets almost nothing to work with.']] },
+    { id: 'curved', name: 'Curved valley', f: '(1 - x)^2 + 100(y - x^2)^2', view: [-2.1, 2.1, -1, 2], start: [-1.2, 1], squash: 2500, tall: .75,
+      rate: { gd: .001, mom: .001, nes: .001, rms: .005, adam: .1 }, on: ['gd', 'mom', 'adam'],
+      text: '<strong>The Rosenbrock function.</strong> Reaching the curved valley is quick. Following its nearly flat floor to the lowest point is the slow part.',
+      tries: [['Speed up Momentum', s => { s.rate.mom = .003; }, 'Three times the learning rate, and Momentum needs about a third of the steps. It is close to the limit now.'], ['One notch more', s => { s.rate.mom = .004; }, 'At 0.003 Momentum was at its fastest. At 0.004 the steep valley walls throw it off the map.']] },
+    { id: 'pits', name: 'Egg box', f: '20 + x^2 - 10cos(2pi x) + y^2 - 10cos(2pi y)', view: [-3.5, 3.5, -2.5, 2.5], start: [-2.4, 1.5], squash: 0, tall: .55,
+      rate: { gd: .002, mom: .0052, nes: .002, rms: .02, adam: .05 }, on: ['gd', 'mom', 'adam'],
+      text: '<strong>A pit everywhere you look.</strong> Gradient descent and Adam stop in the first one. Momentum rolls through several and, from this start, ends in the deepest.',
+      tries: [['Nudge the start', s => { s.start = [-2.4, 1.3]; }, 'A small change, and Momentum ends somewhere else. Rolling through pits helps, but it is partly luck.']] },
+    { id: 'own', name: 'Your formula', f: 'sin(x) cos(y) + (x^2 + y^2)/20', view: [-5.6, 5.6, -4, 4], start: [4, 3], squash: 0, tall: .75, rate: { gd: .2, mom: .2, nes: .1, rms: .05, adam: .1 }, on: ['gd', 'mom', 'adam'],
+      text: '<strong>Type any formula in x and y.</strong> The slope is worked out from it exactly. Learning rates are suggested for you.',
+      tries: [['Two valleys', s => { s.f = '(x^2 - 6)^2/12 + y^2/2 + x/3'; s.start = [4.6, 2.8]; s.rate = { gd: .1, mom: .02, nes: .02, rms: .05, adam: .1 }; }, 'The left valley is deeper. Momentum has enough speed to get over the ridge. Gradient descent and Adam stop in the first valley they meet.'], ['Cone', s => { s.f = 'sqrt(x^2 + y^2)'; s.start = [-4, 2.4]; }, 'The slope is equally steep everywhere, even next to the tip, so steps of a constant size never quite settle.']] },
+  ];
+  const sceneOf = id => SCENES.find(s => s.id === id) || SCENES[0];
+  function only(s, ...keys) { for (const o of OPTIMIZERS) s.on[o.key] = keys.includes(o.key); }
 
   /* ------------------------------------------------------------------- State */
-  let R = 5, colourScale = 'log', mode = 'single';
-  let start = [-3.2, 3.5];
-  let runners = [];
-  let steps = 0, offset = 0;       // `offset` counts loss points that scrolled out of the chart window
-  let running = false, frame = 0;
-  let field = null, layer = null, layerKey = '';
-  let hoverStep = -1;
+  const MAX_STEPS = 1000, LENGTHS = [40, 60, 100, 150, 200, 300, 500, 700, 1000], ASPECT = 1.4;
+  const state = { scene: SCENES[0], f: '', view: SCENES[0].view, start: [0, 0], on: {}, rate: {}, beta: .9, rho: .9, beta2: .999, noise: 0, steps: 0, squash: true, map: false, log: true, speed: 1 };
+  let land = null, field = null, runs = [], total = 100;
+  let head = 0, playing = false, clock = 0;
 
-  const segValue = (id, value) => [...$(id).children].forEach(b => b.setAttribute('aria-pressed', String(b.dataset.value === String(value))));
-  function resetRun(message) {
-    running = false; cancelAnimationFrame(frame); frame = 0;
-    const keys = mode === 'compare' ? OPTIMIZERS.map(o => o[0]) : [$('opt').value];
-    // A fresh optimizer per run: velocity and Adam's moments never leak from the previous path.
-    runners = keys.map(key => ({ key, slot: slotOf(key), opt: makeOpt(key), x: start[0], y: start[1], trail: [[start[0], start[1]]], loss: [fn()(start).val], state: 'run' }));
-    steps = 0; offset = 0; hoverStep = -1;
-    refresh();
-    if (message) setStatus('idle', message);
+  const span = () => state.view[1] - state.view[0];
+  const middle = () => [(state.view[0] + state.view[1]) / 2, (state.view[2] + state.view[3]) / 2];
+  const unit = () => 2 / (state.view[3] - state.view[2]);
+  const toWorld = (x, y) => { const [cx, cy] = middle(), k = unit(); return [(x - cx) * k, (y - cy) * k]; };
+  const fromWorld = (X, Y) => { const [cx, cy] = middle(), k = unit(); return [X / k + cx, Y / k + cy]; };
+  const round = (v, digits) => Math.round(v * 10 ** digits) / 10 ** digits;
+  // Always inside the map with a small margin, so the ring never sits half outside.
+  function keepInside([x, y]) { const [x0, x1, y0, y1] = state.view, m = span() * .012; return [clamp(x, x0 + m, x1 - m), clamp(y, y0 + m, y1 - m)]; }
+  function randomStart() { const [x0, x1, y0, y1] = state.view; return [round(lerp(x0, x1, .06 + Math.random() * .88), 1), round(lerp(y0, y1, .06 + Math.random() * .88), 1)]; }
+
+  /* ------------------------------------------------------------- Height field */
+  const NX = 225, NY = 161;
+  // Loss to height, 0 at the lowest point on the map and 1 at the highest.
+  function lift(v) {
+    const t = (v - field.lo) / field.range;
+    if (!Number.isFinite(t)) return 1.1;
+    const h = field.k ? Math.log1p(field.k * Math.max(0, t)) / field.kLog : Math.max(-.05, t);
+    return Math.min(1.15, h);
   }
-
-  function stepAll() {
-    const noise = +$('noise').value, f = fn();
-    let moving = 0;
-    for (const r of runners) {
-      if (r.state !== 'run') continue;
-      const { grad } = f([r.x, r.y]);
-      const g = [grad[0] + (Math.random() * 2 - 1) * noise, grad[1] + (Math.random() * 2 - 1) * noise];
-      const next = r.opt.step([r.x, r.y], g);
-      // A blown-up run is reported as one. It is never quietly moved back to the origin.
-      if (!Number.isFinite(next[0]) || !Number.isFinite(next[1]) || Math.abs(next[0]) > 1e6 || Math.abs(next[1]) > 1e6) { r.state = 'diverged'; continue; }
-      r.x = next[0]; r.y = next[1];
-      r.trail.push([r.x, r.y]); if (r.trail.length > MAX_TRAIL) r.trail.shift();
-      const here = f([r.x, r.y]);
-      r.loss.push(here.val);
-      if (noise === 0 && Math.hypot(here.grad[0], here.grad[1]) < 1e-6) r.state = 'settled'; else moving++;
+  function buildField() {
+    const [x0, x1, y0, y1] = state.view, raw = new Float64Array(NX * NY);
+    let lo = Infinity, hi = -Infinity;
+    for (let j = 0, i = 0; j < NY; j++) for (let k = 0; k < NX; k++, i++) {
+      const v = land.f(lerp(x0, x1, k / (NX - 1)), lerp(y0, y1, j / (NY - 1)));
+      raw[i] = v; if (Number.isFinite(v)) { if (v < lo) lo = v; if (v > hi) hi = v; }
     }
-    steps++;
-    const longest = Math.max(...runners.map(r => r.loss.length));
-    if (longest > MAX_POINTS) { runners.forEach(r => { while (r.loss.length > MAX_POINTS) r.loss.shift(); }); offset = steps + 1 - MAX_POINTS; }
-    return moving;
-  }
-
-  function finishIfDone(moving) {
-    const name = r => OPTIMIZERS[r.slot][1];
-    const lost = runners.filter(r => r.state === 'diverged');
-    if (moving > 0 && steps < MAX_STEPS) return false;
-    running = false;
-    if (lost.length === runners.length) setStatus('warn', `${lost.map(name).join(', ')} diverged after ${steps} steps: the updates grew without bound. Lower the learning rate and try again.`);
-    else if (steps >= MAX_STEPS && moving > 0) setStatus('idle', `Paused at ${MAX_STEPS.toLocaleString('en')} steps. Press Play to keep going.`);
-    else setStatus('done', `${runners.filter(r => r.state === 'settled').map(name).join(', ')} settled where the gradient vanishes, after ${steps} steps.${lost.length ? ` ${lost.map(name).join(', ')} diverged.` : ''}`);
-    return true;
-  }
-  function tick() {
-    frame = 0;
-    if (!running) return;
-    const moving = stepAll();
-    const done = finishIfDone(moving);
-    refresh();
-    if (!done) frame = requestAnimationFrame(tick);
-  }
-  function play() {
-    if (running) { running = false; refresh(); setStatus('idle', `Paused at step ${steps}.`); return; }
-    if (!runners.some(r => r.state === 'run')) resetRun();
-    running = true;
-    setStatus('running', mode === 'compare' ? 'All four optimizers are descending from the same start.' : `${OPTIMIZERS[slotOf($('opt').value)][1]} is descending.`);
-    if (!frame) frame = requestAnimationFrame(tick);      // one loop only, however often Play is pressed
-    refresh();
-  }
-  function stepOnce() {
-    if (running) return;
-    if (!runners.some(r => r.state === 'run')) resetRun();
-    const moving = stepAll();
-    if (!finishIfDone(moving)) setStatus('idle', `Step ${steps}.`);
-    refresh();
-  }
-
-  /* ---------------------------------------------------------------- Landscape */
-  const view = SGLab.fitCanvas($('landscape'), SIZE, SIZE, () => drawLandscape());
-  const toPlot = (x, y) => [(x + R) / (2 * R) * SIZE, SIZE - (y + R) / (2 * R) * SIZE];
-  const toWorld = (px, py) => [px / SIZE * 2 * R - R, (SIZE - py) / SIZE * 2 * R - R];
-
-  function computeField() {
-    const N = +$('res').value, f = fn(), vals = new Float32Array(N * N);
-    let min = Infinity, max = -Infinity;
-    for (let iy = 0; iy < N; iy++) for (let ix = 0; ix < N; ix++) {
-      const v = f([(ix / (N - 1)) * 2 * R - R, (1 - iy / (N - 1)) * 2 * R - R]).val;
-      vals[iy * N + ix] = v; if (v < min) min = v; if (v > max) max = v;
+    if (!(hi > lo)) { if (!Number.isFinite(lo)) lo = 0; hi = lo + 1; }
+    // Valley bottoms: grid cells lower than their neighbours, then polished to the exact point.
+    const valleys = [];
+    for (let j = 1; j < NY - 1; j++) for (let k = 1; k < NX - 1; k++) {
+      const i = j * NX + k, v = raw[i];
+      if (v > raw[i - 1] || v > raw[i + 1] || v > raw[i - NX] || v > raw[i + NX] || v > raw[i - NX - 1] || v > raw[i + NX + 1] || v > raw[i - NX + 1] || v > raw[i + NX - 1]) continue;
+      const s = stationaryNear(land, lerp(x0, x1, k / (NX - 1)), lerp(y0, y1, j / (NY - 1)), span() * .4);
+      if (s && s.kind === 'minimum' && !valleys.some(q => Math.hypot(q.x - s.x, q.y - s.y) < span() * .004) && s.x >= x0 && s.x <= x1 && s.y >= y0 && s.y <= y1) valleys.push(s);
+      if (valleys.length > 80) break;
     }
-    field = { N, min, max, vals };
-    layerKey = '';
+    valleys.sort((a, b) => a.loss - b.loss);
+    if (valleys.length) lo = Math.min(lo, valleys[0].loss);
+    let k = state.scene.squash;
+    if (state.scene.id === 'own') {
+      // Choose the compression that puts typical ground at about a third of the height.
+      const sorted = Float64Array.from(raw).filter(Number.isFinite).sort(), mid = (sorted[sorted.length >> 1] - lo) / (hi - lo);
+      k = 0; if (mid < .3) for (k = 1; k < 1e6 && Math.log1p(k * mid) / Math.log1p(k) < .34; k *= 1.5);
+    }
+    if (!state.squash) k = 0;
+    field = { lo, range: hi - lo, k, kLog: Math.log1p(k), valleys, height: new Float32Array(NX * NY) };
+    for (let i = 0; i < raw.length; i++) field.height[i] = lift(raw[i]);
+    // Height and slope per vertex, the slope in world units for the lighting.
+    const mesh = new Float32Array(NX * NY * 3), dx = 2 * ASPECT / (NX - 1), dy = 2 / (NY - 1), h = field.height;
+    for (let j = 0, i = 0; j < NY; j++) for (let q = 0; q < NX; q++, i++) {
+      const l = q ? i - 1 : i, r = q < NX - 1 ? i + 1 : i, d = j ? i - NX : i, u = j < NY - 1 ? i + NX : i;
+      mesh[i * 3] = h[i]; mesh[i * 3 + 1] = (h[r] - h[l]) / ((r - l) * dx); mesh[i * 3 + 2] = (h[u] - h[d]) / ((u - d) / NX * dy);
+    }
+    field.mesh = mesh;
   }
-  // 0..1 position on the ramp. Log mode measures distance above the lowest value on a log scale.
-  function ramp01(v) {
-    const span = (field.max - field.min) || 1;
-    const t = colourScale === 'log' ? Math.log1p(v - field.min) / Math.log1p(span) : (v - field.min) / span;
-    return Math.pow(Math.max(0, Math.min(1, t)), +$('gamma').value);
+  function heightAt(X, Y) {
+    const u = clamp((X / ASPECT + 1) / 2, 0, 1) * (NX - 1), v = clamp((Y + 1) / 2, 0, 1) * (NY - 1), i = Math.min(NX - 2, u | 0), j = Math.min(NY - 2, v | 0), a = u - i, b = v - j, h = field.height, o = j * NX + i;
+    return lerp(lerp(h[o], h[o + 1], a), lerp(h[o + NX], h[o + NX + 1], a), b);
   }
-  // The surface and its contours are painted once into a layer; each frame only blits it.
-  function buildLayer(w, h) {
-    const { N, vals, min, max } = field;
-    const small = document.createElement('canvas'); small.width = small.height = N;
-    const sctx = small.getContext('2d'), img = sctx.createImageData(N, N);
-    for (let i = 0; i < N * N; i++) { const rgb = SGLab.rampRGB(ramp01(vals[i])); img.data.set([rgb[0], rgb[1], rgb[2], 255], i * 4); }
-    sctx.putImageData(img, 0, 0);
-    layer = document.createElement('canvas'); layer.width = w; layer.height = h;
-    const c = layer.getContext('2d');
-    c.imageSmoothingEnabled = true; c.drawImage(small, 0, 0, w, h);
-    const levels = +$('levels').value;
-    if (!levels) return;
-    // Marching squares. Levels are spaced evenly along the ramp so they follow the colours.
-    c.lineWidth = Math.max(1, w / SIZE); c.strokeStyle = 'rgba(244,243,239,.17)'; c.beginPath();
-    const span = (max - min) || 1, lerp = (a, b, va, vb) => a + (b - a) * (va / (va - vb));
-    for (let l = 1; l <= levels; l++) {
-      const u = l / (levels + 1), t = colourScale === 'log' ? min + Math.expm1(u * Math.log1p(span)) : min + span * u;
-      for (let y = 0; y < N - 1; y++) for (let x = 0; x < N - 1; x++) {
-        const v0 = vals[y * N + x] - t, v1 = vals[y * N + x + 1] - t, v2 = vals[(y + 1) * N + x + 1] - t, v3 = vals[(y + 1) * N + x] - t;
-        const idx = (v0 > 0) << 3 | (v1 > 0) << 2 | (v2 > 0) << 1 | (v3 > 0);
-        if (idx === 0 || idx === 15) continue;
-        const px = x / (N - 1) * w, py = y / (N - 1) * h, px1 = (x + 1) / (N - 1) * w, py1 = (y + 1) / (N - 1) * h, pts = [];
-        if ((idx & 8) >> 3 !== (idx & 4) >> 2) pts.push([lerp(px, px1, v0, v1), py]);
-        if ((idx & 4) >> 2 !== (idx & 2) >> 1) pts.push([px1, lerp(py, py1, v1, v2)]);
-        if ((idx & 2) >> 1 !== (idx & 1)) pts.push([lerp(px, px1, v3, v2), py1]);
-        if ((idx & 1) !== (idx & 8) >> 3) pts.push([px, lerp(py, py1, v0, v3)]);
-        if (pts.length === 2) { c.moveTo(pts[0][0], pts[0][1]); c.lineTo(pts[1][0], pts[1][1]); }
+
+  /* -------------------------------------------------------------------- Runs */
+  // Good rates for a landscape nobody has tuned: try a range and keep the one that settles first.
+  function suggestRate(key) {
+    let best = null;
+    for (let e = -4; e <= .3; e += .25) {
+      const rate = Number((10 ** e).toPrecision(1)), run = finishRun(simulate(land, key, { ...settingsFor(key), rate, noise: 0 }, state.start, 300, reach()));
+      // Fast is good, but a run of three giant leaps shows nothing.
+      const score = run.left ? 1e6 : run.settled ? (run.settled < 12 ? 40 - run.settled : run.settled) : 2000 + (run.loss[run.count - 1] - field.lo) / field.range * 1000;
+      if (!best || score < best.score) best = { rate, score };
+    }
+    return best.rate;
+  }
+  const reach = () => Math.max(...state.view.map(Math.abs)) * 4;
+  const settingsFor = key => ({ rate: state.rate[key], beta: state.beta, rho: state.rho, beta2: state.beta2, noise: state.noise });
+  // Where a run ended up, and from which step on it stayed there.
+  function finishRun(run) {
+    const last = run.count - 1, [x0, x1, y0, y1] = state.view, mx = (x1 - x0) * .15, my = (y1 - y0) * .15, tolerance = span() * .012;
+    const outside = i => !(run.xs[i] > x0 - mx && run.xs[i] < x1 + mx && run.ys[i] > y0 - my && run.ys[i] < y1 + my);
+    run.left = 0; run.settled = 0; run.end = null;
+    if (run.diverged || outside(last)) { let i = last; while (i > 0 && outside(i)) i--; run.left = i + 1; return run; }
+    const spot = stationaryNear(land, run.xs[last], run.ys[last], span());
+    if (!spot || Math.hypot(run.xs[last] - spot.x, run.ys[last] - spot.y) > tolerance) return run;
+    let i = last; while (i >= 0 && Math.hypot(run.xs[i] - spot.x, run.ys[i] - spot.y) <= tolerance) i--;
+    run.settled = Math.max(1, i + 1); run.end = spot;
+    run.lowest = spot.kind === 'minimum' && (!field.valleys.length || spot.loss <= field.valleys[0].loss + field.range * 1e-6);
+    return run;
+  }
+  function computeRuns() {
+    runs = OPTIMIZERS.filter(o => state.on[o.key]).map(o => finishRun(simulate(land, o.key, settingsFor(o.key), state.start, MAX_STEPS, reach())));
+    const needed = Math.max(20, ...runs.map(r => (r.left ? r.left * 1.1 : r.settled ? r.settled * 1.12 : MAX_STEPS)));
+    const atEnd = head >= total;
+    total = state.steps || LENGTHS.find(n => n >= needed) || MAX_STEPS;
+    head = atEnd ? total : Math.min(head, total);
+    runs.forEach(buildPath);
+    lossRange();
+  }
+  // Points along each path, draped over the surface: X, Y, height and the step they belong to.
+  function buildPath(run) {
+    const out = [], [x0, x1, y0, y1] = state.view, mx = (x1 - x0) * .12, my = (y1 - y0) * .12, k = unit(), last = Math.min(run.count - 1, total);
+    const push = (x, y, t) => { const inside = x > x0 - mx && x < x1 + mx && y > y0 - my && y < y1 + my, [X, Y] = toWorld(x, y); out.push(X, Y, inside ? lift(land.f(x, y)) : -99, t); };
+    push(run.xs[0], run.ys[0], 0);
+    for (let i = 1; i <= last; i++) {
+      const ax = run.xs[i - 1], ay = run.ys[i - 1], bx = run.xs[i], by = run.ys[i], pieces = clamp(Math.ceil(Math.hypot(bx - ax, by - ay) * k / .035), 1, 28);
+      for (let s = 1; s <= pieces; s++) push(lerp(ax, bx, s / pieces), lerp(ay, by, s / pieces), i - 1 + s / pieces);
+    }
+    run.path = new Float32Array(out); run.points = out.length / 4;
+    // One bead per step, but only where steps are long enough to tell apart. Close together they would hide the line.
+    const dots = []; for (let i = 0; i <= last; i++) { const [X, Y] = toWorld(run.xs[i], run.ys[i]), inside = run.xs[i] > x0 - mx && run.xs[i] < x1 + mx && run.ys[i] > y0 - my && run.ys[i] < y1 + my, long = i && Math.hypot(run.xs[i] - run.xs[i - 1], run.ys[i] - run.ys[i - 1]) * k > .045; if (long && inside) dots.push(X, Y, lift(run.loss[i]), i); }
+    run.dots = new Float32Array(dots); run.dirty = true;
+  }
+  // X, Y and height of a run at a fractional step, or null once it has left the map.
+  function placeAt(run, t) {
+    const p = run.path; let lo = 0, hi = run.points - 1;
+    if (!run.points || t > p[hi * 4 + 3] + 1e-6 && run.left) return null;
+    t = Math.min(t, p[hi * 4 + 3]);
+    while (hi - lo > 1) { const mid = lo + hi >> 1; if (p[mid * 4 + 3] <= t) lo = mid; else hi = mid; }
+    const a = lo * 4, b = hi * 4; if (p[a + 2] < -50 || p[b + 2] < -50) return null;
+    const f = p[b + 3] > p[a + 3] ? clamp((t - p[a + 3]) / (p[b + 3] - p[a + 3]), 0, 1) : 0;
+    return [lerp(p[a], p[b], f), lerp(p[a + 1], p[b + 1], f), lerp(p[a + 2], p[b + 2], f)];
+  }
+
+  /* ----------------------------------------------------------- Terrain layer */
+  // WebGL 2 draws the surface, its contour lines, and the paths as thick lines that hills can hide.
+  // The terrain is a neutral slate ramp, so the optimizers' colours are the only strong colours on it.
+  const STOPS = ['#10132a', '#1b2146', '#2b335f', '#414a79', '#5f699a'], FOOT = -.16;
+  const rgb = hex => [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16) / 255);
+  const SHADERS = {
+    ground: [`#version 300 es
+      layout(location=0) in vec2 place; layout(location=1) in vec3 before; layout(location=2) in vec3 after; layout(location=3) in vec3 wall;
+      uniform mat4 view; uniform float blend, tall, foot; out float h; out vec3 normal; out vec2 spot; out float depth;
+      void main() {
+        vec3 s = mix(before, after, blend); h = s.x; spot = place; depth = wall.z;
+        float relief = max(tall, .3);
+        normal = dot(wall.xy, wall.xy) > 0. ? vec3(wall.xy, 0.) : vec3(-s.yz * relief, 1.);
+        gl_Position = view * vec4(place, wall.z > .5 ? foot : s.x * tall, 1.);
+      }`, `#version 300 es
+      precision highp float;
+      in float h; in vec3 normal; in vec2 spot; in float depth; out vec4 colour;
+      uniform vec3 stops[5]; uniform vec3 balls[5]; uniform float levels;
+      vec3 ramp(float t) { t = clamp(t, 0., 1.) * 4.; int i = int(min(t, 3.)); return mix(stops[i], stops[i + 1], t - float(i)); }
+      void main() {
+        float lit = .6 + .56 * max(dot(normalize(normal), normalize(vec3(-.5, .3, .8))), 0.);
+        vec3 c = ramp(h) * lit;
+        if (abs(normal.z) < .001) c = mix(c * .62, vec3(.043, .051, .086), smoothstep(0., 1., depth) * .9);
+        else {
+          float v = h * levels, w = max(fwidth(v), 1e-5), d = abs(fract(v - .5) - .5) / w;
+          c += vec3(.6, .68, .95) * (1. - smoothstep(.4, 1.5, d)) * (1. - smoothstep(.35, 1.1, w)) * .19;
+          for (int i = 0; i < 5; i++) { vec2 q = spot - balls[i].xy; c *= 1. - balls[i].z * exp(-dot(q, q) / .0045); }
+        }
+        colour = vec4(c, 1.);
+      }`],
+    // A thick line per piece of path: a rectangle on screen, cut to a rounded shape in the fragment shader.
+    path: [`#version 300 es
+      layout(location=0) in vec4 a; layout(location=1) in vec4 b;
+      uniform mat4 view; uniform vec2 size; uniform float width, tall; flat out vec4 ends; flat out vec2 steps; flat out float piece;
+      void main() {
+        ends = vec4(0.); steps = vec2(a.w, b.w); piece = float(gl_InstanceID);
+        if (a.z < -50. || b.z < -50.) { gl_Position = vec4(2., 2., 2., 1.); return; }
+        vec4 p = view * vec4(a.xy, a.z * tall, 1.), q = view * vec4(b.xy, b.z * tall, 1.);
+        vec2 s = (p.xy / p.w * .5 + .5) * size, e = (q.xy / q.w * .5 + .5) * size, d = e - s; float len = length(d), r = width * .5 + 1.;
+        vec2 along = len > 1e-4 ? d / len : vec2(1., 0.), corner = vec2(gl_VertexID & 1, gl_VertexID >> 1);
+        vec2 pos = mix(s - along * r, e + along * r, corner.x) + vec2(-along.y, along.x) * (corner.y * 2. - 1.) * r;
+        vec4 c = mix(p, q, corner.x); gl_Position = vec4((pos / size * 2. - 1.) * c.w, c.z - .0006 * c.w, c.w); ends = vec4(s, e);
+      }`, `#version 300 es
+      precision highp float;
+      flat in vec4 ends; flat in vec2 steps; flat in float piece; out vec4 colour;
+      uniform vec4 tint; uniform float width, head, dashed;
+      void main() {
+        vec2 ba = ends.zw - ends.xy, pa = gl_FragCoord.xy - ends.xy; float t = clamp(dot(pa, ba) / max(dot(ba, ba), 1e-6), 0., 1.);
+        float cover = 1. - smoothstep(width * .5 - .6, width * .5 + .6, length(pa - ba * t));
+        if (cover < .01 || mix(steps.x, steps.y, t) > head || (dashed > .5 && fract((piece + t) * .34) > .5)) discard;
+        colour = tint * cover;
+      }`],
+  };
+  function terrainLayer(canvas) {
+    const gl = canvas.getContext('webgl2', { antialias: true, alpha: true, premultipliedAlpha: true });
+    if (!gl) return null;
+    const layer = {}; let ground, path, vertices, order, count, buffers, groundArray, pathArrays, before, after;
+    function program([vs, fs]) {
+      const p = gl.createProgram();
+      for (const [type, source] of [[gl.VERTEX_SHADER, vs], [gl.FRAGMENT_SHADER, fs]]) { const s = gl.createShader(type); gl.shaderSource(s, source); gl.compileShader(s); if (!gl.getShaderParameter(s, gl.COMPILE_STATUS) && !gl.isContextLost()) throw new Error(gl.getShaderInfoLog(s)); gl.attachShader(p, s); }
+      gl.linkProgram(p); if (!gl.getProgramParameter(p, gl.LINK_STATUS) && !gl.isContextLost()) throw new Error(gl.getProgramInfoLog(p));
+      const at = {}; for (let i = 0; i < gl.getProgramParameter(p, gl.ACTIVE_UNIFORMS); i++) { const { name } = gl.getActiveUniform(p, i), key = name.replace('[0]', ''); at[key] = gl.getUniformLocation(p, name); }
+      return { p, at };
+    }
+    function setup() {
+      ground = program(SHADERS.ground); path = program(SHADERS.path);
+      // The grid, then four walls that turn the sheet into a block.
+      const place = [], wall = [], index = []; order = [];
+      for (let j = 0; j < NY; j++) for (let k = 0; k < NX; k++) { place.push((k / (NX - 1) * 2 - 1) * ASPECT, j / (NY - 1) * 2 - 1); wall.push(0, 0, 0); order.push(j * NX + k); }
+      for (let j = 0; j < NY - 1; j++) for (let k = 0; k < NX - 1; k++) { const i = j * NX + k; index.push(i, i + 1, i + NX, i + 1, i + NX + 1, i + NX); }
+      const edge = (cells, nx, ny) => cells.forEach((cell, n) => { const base = order.length; for (const foot of [0, 1]) { place.push(place[cell * 2], place[cell * 2 + 1]); wall.push(nx, ny, foot); order.push(cell); } if (n < cells.length - 1) index.push(base, base + 1, base + 2, base + 1, base + 3, base + 2); });
+      const row = j => Array.from({ length: NX }, (_, k) => j * NX + k), column = k => Array.from({ length: NY }, (_, j) => j * NX + k);
+      edge(row(0), 0, -1); edge(row(NY - 1), 0, 1); edge(column(0), -1, 0); edge(column(NX - 1), 1, 0);
+      count = index.length; vertices = order.length; groundArray = gl.createVertexArray(); gl.bindVertexArray(groundArray);
+      const attribute = (slot, size, data, usage) => { const b = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, b); gl.bufferData(gl.ARRAY_BUFFER, data, usage); gl.enableVertexAttribArray(slot); gl.vertexAttribPointer(slot, size, gl.FLOAT, false, 0, 0); return b; };
+      attribute(0, 2, new Float32Array(place), gl.STATIC_DRAW); attribute(3, 3, new Float32Array(wall), gl.STATIC_DRAW);
+      buffers = [attribute(1, 3, new Float32Array(vertices * 3), gl.DYNAMIC_DRAW), attribute(2, 3, new Float32Array(vertices * 3), gl.DYNAMIC_DRAW)];
+      const ib = gl.createBuffer(); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, ib); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, new Uint16Array(index), gl.STATIC_DRAW);
+      gl.bindVertexArray(null); pathArrays = new Map();
+      gl.enable(gl.DEPTH_TEST); gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
+      if (after) { upload(0, after); upload(1, after); }
+    }
+    function upload(slot, data) { gl.bindBuffer(gl.ARRAY_BUFFER, buffers[slot]); gl.bufferSubData(gl.ARRAY_BUFFER, 0, data); }
+    const spread = mesh => { const out = new Float32Array(vertices * 3); order.forEach((cell, i) => { out[i * 3] = mesh[cell * 3]; if (i < NX * NY) { out[i * 3 + 1] = mesh[cell * 3 + 1]; out[i * 3 + 2] = mesh[cell * 3 + 2]; } }); return out; };
+    layer.set = (mesh, blend) => {
+      const next = spread(mesh);
+      // Start from whatever is on screen, even in the middle of an earlier change.
+      before = after ? before && blend < 1 ? after.map((v, i) => lerp(before[i], v, blend)) : after : next;
+      after = next; upload(0, before); upload(1, after);
+    };
+    function arrays(run) {
+      let entry = pathArrays.get(run.key);
+      if (!entry) {
+        const make = same => { const vao = gl.createVertexArray(), buffer = gl.createBuffer(); gl.bindVertexArray(vao); gl.bindBuffer(gl.ARRAY_BUFFER, buffer); for (const slot of [0, 1]) { gl.enableVertexAttribArray(slot); gl.vertexAttribPointer(slot, 4, gl.FLOAT, false, 16, slot && !same ? 16 : 0); gl.vertexAttribDivisor(slot, 1); } gl.bindVertexArray(null); return { vao, buffer }; };
+        entry = { line: make(false), dots: make(true) }; pathArrays.set(run.key, entry); run.dirty = true;
       }
+      if (run.dirty) { for (const [part, data] of [[entry.line, run.path], [entry.dots, run.dots]]) { gl.bindBuffer(gl.ARRAY_BUFFER, part.buffer); gl.bufferData(gl.ARRAY_BUFFER, data, gl.DYNAMIC_DRAW); } run.dirty = false; }
+      return entry;
     }
-    c.stroke();
-  }
-
-  function label(ctx, text, x, y, align) {
-    ctx.font = `500 ${view.px(11)}px ${MONO}`; ctx.textAlign = align || 'left'; ctx.textBaseline = 'middle';
-    ctx.lineJoin = 'round'; ctx.lineWidth = view.px(3); ctx.strokeStyle = SGLab.plot(); ctx.strokeText(text, x, y);
-    ctx.fillStyle = SGLab.ink(); ctx.fillText(text, x, y);
-  }
-  function drawLandscape() {
-    if (!field) return;
-    const canvas = $('landscape'), ctx = view.ctx, px = view.px;
-    const key = `${canvas.width}x${canvas.height}`;
-    if (key !== layerKey) { buildLayer(canvas.width, canvas.height); layerKey = key; }
-    view.begin();
-    ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.drawImage(layer, 0, 0); ctx.restore();
-    // Axes through the origin, with the range at the edges.
-    const [ox, oy] = toPlot(0, 0);
-    ctx.strokeStyle = 'rgba(244,243,239,.28)'; ctx.lineWidth = px(1); ctx.beginPath(); ctx.moveTo(ox, 0); ctx.lineTo(ox, SIZE); ctx.moveTo(0, oy); ctx.lineTo(SIZE, oy); ctx.stroke();
-    label(ctx, `x = ${R}`, SIZE - px(8), oy - px(10), 'right'); label(ctx, `y = ${R}`, ox + px(8), px(12));
-    // Known stationary points: a crosshair plus a text label, so they never depend on colour.
-    for (const [mx, my, name] of FUNCTIONS[$('fn').value].marks) {
-      if (Math.abs(mx) > R || Math.abs(my) > R) continue;
-      const [cx, cy] = toPlot(mx, my), a = px(7);
-      for (const [color, width] of [[SGLab.plot(), px(4)], [SGLab.ink(), px(1.6)]]) { ctx.strokeStyle = color; ctx.lineWidth = width; ctx.beginPath(); ctx.moveTo(cx - a, cy); ctx.lineTo(cx + a, cy); ctx.moveTo(cx, cy - a); ctx.lineTo(cx, cy + a); ctx.stroke(); }
-      label(ctx, name, cx + px(11), cy + px(12));
-    }
-    const [sx, sy] = toPlot(start[0], start[1]);
-    ctx.strokeStyle = SGLab.plot(); ctx.lineWidth = px(4.5); ctx.beginPath(); ctx.arc(sx, sy, px(7), 0, Math.PI * 2); ctx.stroke();
-    ctx.strokeStyle = SGLab.ink(); ctx.lineWidth = px(1.8); ctx.stroke();
-    label(ctx, 'start', sx + px(12), sy - px(11));
-
-    ctx.lineJoin = ctx.lineCap = 'round';
-    for (const r of runners) {
-      if (r.trail.length > 1) {
-        // A casing in the surface colour keeps every path legible on any part of the ramp.
-        for (const [color, width] of [[SGLab.plot(), px(5)], [SGLab.color(r.slot), px(2.4)]]) {
-          ctx.strokeStyle = color; ctx.lineWidth = width; ctx.beginPath();
-          r.trail.forEach(([x, y], i) => { const [cx, cy] = toPlot(x, y); if (i) ctx.lineTo(cx, cy); else ctx.moveTo(cx, cy); });
-          ctx.stroke();
+    layer.draw = ({ matrix, tall, blend, levels, balls = [], runs: shown = [], showPaths = true, future = false, dpr = 1, width = canvas.width, height = canvas.height }) => {
+      if (gl.isContextLost()) return;
+      gl.viewport(0, 0, width, height); gl.depthMask(true); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+      gl.useProgram(ground.p); gl.depthFunc(gl.LEQUAL);
+      gl.uniformMatrix4fv(ground.at.view, false, matrix); gl.uniform1f(ground.at.tall, tall); gl.uniform1f(ground.at.foot, FOOT * Math.min(1, tall * 4)); gl.uniform1f(ground.at.blend, blend); gl.uniform1f(ground.at.levels, levels);
+      gl.uniform3fv(ground.at.stops, STOPS.flatMap(rgb)); const spots = new Float32Array(15); balls.slice(0, 5).forEach((b, i) => spots.set([b[0], b[1], .5], i * 3)); gl.uniform3fv(ground.at.balls, spots);
+      gl.bindVertexArray(groundArray); gl.drawElements(gl.TRIANGLES, count, gl.UNSIGNED_SHORT, 0);
+      if (showPaths && shown.length) {
+        gl.useProgram(path.p); gl.depthMask(false); gl.uniformMatrix4fv(path.at.view, false, matrix); gl.uniform2f(path.at.size, width, height); gl.uniform1f(path.at.tall, tall);
+        const stroke = (part, n, tint, w, upTo, dashed = 0) => { if (n < 1) return; gl.bindVertexArray(part.vao); gl.uniform4fv(path.at.tint, tint); gl.uniform1f(path.at.width, w * dpr); gl.uniform1f(path.at.head, upTo); gl.uniform1f(path.at.dashed, dashed); gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, n); };
+        const solid = (hex, a = 1) => { const c = rgb(hex); return [c[0] * a, c[1] * a, c[2] * a, a]; };
+        for (const run of shown) {
+          const part = arrays(run), hex = colourOf(run.key), pieces = run.points - 1, dots = run.dots.length / 4;
+          gl.depthFunc(gl.GREATER); stroke(part.line, pieces, solid(hex, .55), 1.6, head, 1);
+          gl.depthFunc(gl.LEQUAL);
+          if (future) stroke(part.line, pieces, rgb(hex).map((v, i) => v * .38 + [.09, .1, .19][i]).concat(1), 1.5, 1e9);
+          stroke(part.line, pieces, solid('#080a14', .8), 5.4, head); stroke(part.line, pieces, solid(hex), 2.8, head);
+          stroke(part.dots, dots, solid('#080a14', .85), 7, head + .001); stroke(part.dots, dots, rgb(hex).map(v => v * .5 + .5).concat(1), 4.2, head + .001);
         }
       }
+      gl.bindVertexArray(null);
+    };
+    setup();
+    canvas.addEventListener('webglcontextlost', event => event.preventDefault());
+    canvas.addEventListener('webglcontextrestored', () => { setup(); runs.forEach(r => { r.dirty = true; }); redraw(); });
+    return layer;
+  }
+  const slotOf = key => OPTIMIZERS.findIndex(o => o.key === key);
+  const colourOf = key => SGLab.color(slotOf(key));
+  const letterOf = key => OPTIMIZERS[slotOf(key)].letter;
+
+  /* ------------------------------------------------------------------ Camera */
+  const HOME = { yaw: -.34, pitch: .92, zoom: 1 };
+  const pose = { ...HOME }, cam = SG3D.camera({ fov: .5 });
+  let flat = 0, blend = 1, tall = .8;      // flat: 0 is the 3D view, 1 the map. blend: 0 is the previous landscape, 1 the current one.
+  const ease = t => t * t * (3 - 2 * t);
+  const CORNERS = [-ASPECT, ASPECT].flatMap(x => [[x, -1, 0], [x, 1, 0]]);
+  function aim() {
+    const e = ease(flat), wide = Math.hypot(ASPECT, 1);
+    cam.width = ink.width; cam.height = ink.height;
+    cam.yaw = Math.atan2(Math.sin(pose.yaw), Math.cos(pose.yaw)) * (1 - e); cam.pitch = lerp(pose.pitch, Math.PI / 2, e); cam.zoom = lerp(pose.zoom, 1, e);
+    tall = state.scene.tall * (1 - e); cam.target = [0, 0, tall * .3];
+    const round3D = Array.from({ length: 16 }, (_, i) => [Math.cos(i * Math.PI / 8) * wide, Math.sin(i * Math.PI / 8) * wide]).flatMap(([x, y]) => [[x, y, FOOT], [x, y, state.scene.tall * .55]]);
+    cam.distance = lerp(cam.fit(round3D, ink.width < 520 ? .98 : 1.06, 1.09), cam.fit(CORNERS, .88, .8), e);
+    cam.shift = [0, lerp(-.02, -.045, e)];
+    cam.update();
+  }
+  // Whether a hill stands between a point on the surface and the viewer.
+  function covered([X, Y, h]) {
+    if (tall < .05) return false;
+    const from = [X, Y, h * tall + .03], d = cam.eye.map((v, i) => v - from[i]), length = Math.hypot(...d);
+    for (let i = 1; i < 40; i++) {
+      const t = i * .06 / length, x = from[0] + d[0] * t, y = from[1] + d[1] * t, z = from[2] + d[2] * t;
+      if (z > tall * 1.15 || Math.abs(x) > ASPECT || Math.abs(y) > 1) return false;
+      if (heightAt(x, y) * tall > z + .01) return true;
     }
-    for (const r of runners) { const [bx, by] = toPlot(r.x, r.y); SGLab.marker(ctx, r.slot, bx, by, px(6.5), { ringWidth: px(2.2) }); }
-    // Steepest-descent direction for a lone optimizer. Drawn in ink, since it is not a series.
-    if (runners.length === 1 && runners[0].state === 'run') {
-      const r = runners[0], { grad } = fn()([r.x, r.y]), norm = Math.hypot(grad[0], grad[1]);
-      if (norm > 1e-9) {
-        const [ax, ay] = toPlot(r.x, r.y), len = Math.min(px(64), px(14) + norm * px(6)), ux = -grad[0] / norm, uy = grad[1] / norm;
-        const ex = ax + ux * len, ey = ay + uy * len, head = px(8), ang = Math.atan2(uy, ux);
-        ctx.strokeStyle = ctx.fillStyle = SGLab.ink(); ctx.lineWidth = px(1.8);
-        ctx.beginPath(); ctx.moveTo(ax + ux * px(9), ay + uy * px(9)); ctx.lineTo(ex, ey); ctx.stroke();
-        ctx.beginPath(); ctx.moveTo(ex + ux * head * .6, ey + uy * head * .6); ctx.lineTo(ex - head * Math.cos(ang - .45), ey - head * Math.sin(ang - .45)); ctx.lineTo(ex - head * Math.cos(ang + .45), ey - head * Math.sin(ang + .45)); ctx.closePath(); ctx.fill();
+    return false;
+  }
+  // The place on the surface under a pixel, or null.
+  function pick(px, py, clampToMap = false) {
+    const { origin: o, direction: d } = cam.ray(px, py); if (!(d[2] < 0)) return null;
+    const at = t => [o[0] + d[0] * t, o[1] + d[1] * t, o[2] + d[2] * t], top = (tall * 1.16 + .001 - o[2]) / d[2], bottom = (-.06 - o[2]) / d[2];
+    let last = top;
+    for (let i = 1; i <= 180; i++) {
+      const t = lerp(top, bottom, i / 180), [X, Y, Z] = at(t);
+      if (Math.abs(X) <= ASPECT && Math.abs(Y) <= 1 && Z <= heightAt(X, Y) * tall) {
+        let a = last, b = t; for (let k = 0; k < 18; k++) { const m = (a + b) / 2, [x, y, z] = at(m); if (z <= heightAt(x, y) * tall) b = m; else a = m; }
+        const [x, y] = at(b); return fromWorld(x, y);
+      }
+      last = t;
+    }
+    if (!clampToMap) return null;
+    const [sx, sy] = toWorld(...state.start), [X, Y] = at((heightAt(sx, sy) * tall - o[2]) / d[2]);
+    return fromWorld(clamp(X, -ASPECT, ASPECT), clamp(Y, -1, 1));
+  }
+
+  /* ------------------------------------------------- Labels, balls and start */
+  const ink = SGLab.surface($('ink'), () => paint());
+  const niceStep = v => { const p = 10 ** Math.floor(Math.log10(v)), f = v / p; return (f < 1.5 ? 1 : f < 3.5 ? 2 : f < 7.5 ? 5 : 10) * p; };
+  const plain = v => String(round(v, 6)).replace('-', '−');
+  function text(ctx, content, x, y, { align = 'center', base = 'middle', color = SGLab.muted(), font = '500 11px ' + MONO, halo = true } = {}) {
+    ctx.font = font; ctx.textAlign = align; ctx.textBaseline = base;
+    if (halo) { ctx.lineJoin = 'round'; ctx.lineWidth = 3.5; ctx.strokeStyle = 'rgba(11,13,22,.82)'; ctx.strokeText(content, x, y); }
+    ctx.fillStyle = color; ctx.fillText(content, x, y);
+  }
+  const MONO = "'Geist Mono',ui-monospace,Consolas,monospace", SANS = "Geist,system-ui,'Segoe UI',sans-serif";
+  function drawInk() {
+    ink.begin(); const ctx = ink.ctx, [x0, x1, y0, y1] = state.view;
+    if (!layer) drawFlatFallback(ctx);
+    // Ticks along the two edges that face the viewer.
+    const south = Math.cos(cam.yaw) >= -1e-6 ? -1 : 1, side = Math.sin(cam.yaw) > .02 ? 1 : -1, foot = FOOT * Math.min(1, tall * 4), step = niceStep((x1 - x0) / 6);
+    const place = (X, Y, dx, dy) => { const a = cam.project(X, Y, foot), b = cam.project(X + dx * .1, Y + dy * .1, foot), l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1; return [a[0] + (b[0] - a[0]) / l * 15, a[1] + (b[1] - a[1]) / l * 13]; };
+    const quiet = { color: SGLab.faint(), halo: false, font: '500 10.5px ' + MONO };
+    for (let v = Math.ceil(x0 / step) * step; v <= x1 + 1e-9; v += step) { const [X] = toWorld(v, 0), p = place(X, south, 0, south); text(ctx, plain(v), p[0], p[1], quiet); }
+    for (let v = Math.ceil(y0 / step) * step; v <= y1 + 1e-9; v += step) { const [, Y] = toWorld(0, v), p = place(side * ASPECT, Y, side, 0); text(ctx, plain(v), p[0], p[1], quiet); }
+    if (blend < .8) return;
+    // Valley bottoms. The lowest one is named; the others only get a cross.
+    const cross = (p, size, alpha) => { for (const [color, width] of [['rgba(11,13,22,.8)', 3.5], [`rgba(244,243,239,${alpha})`, 1.4]]) { ctx.strokeStyle = color; ctx.lineWidth = width; ctx.beginPath(); ctx.moveTo(p[0] - size, p[1]); ctx.lineTo(p[0] + size, p[1]); ctx.moveTo(p[0], p[1] - size); ctx.lineTo(p[0], p[1] + size); ctx.stroke(); } };
+    const named = field.valleys.filter(v => v.loss <= field.valleys[0].loss + field.range * 1e-6), few = field.valleys.length <= 6;
+    for (const v of few ? field.valleys : named.slice(0, 1)) {
+      const [X, Y] = toWorld(v.x, v.y), spot = [X, Y, lift(v.loss)], hidden = covered(spot), p = cam.project(X, Y, spot[2] * tall);
+      cross(p, 5, hidden ? .35 : .95);
+      if (named.includes(v) && !hidden) text(ctx, named.length > 1 ? 'lowest' : 'lowest point', p[0], p[1] + 17, { color: SGLab.ink(), font: '500 11.5px ' + SANS });
+    }
+    // With a single optimizer there is room to show the slope it is reacting to.
+    const single = runs.length === 1 && !playing && head < total ? placeAt(runs[0], head) : null;
+    if (single) {
+      const [x, y] = fromWorld(single[0], single[1]), gx = -land.gx(x, y), gy = -land.gy(x, y), g = Math.hypot(gx, gy);
+      if (g > 1e-9) {
+        const reachOut = .16 + .14 * Math.min(1, g / 5), tip = [single[0] + gx / g * reachOut, single[1] + gy / g * reachOut], a = cam.project(single[0], single[1], single[2] * tall), b = cam.project(tip[0], tip[1], lift(land.f(...fromWorld(...tip))) * tall), angle = Math.atan2(b[1] - a[1], b[0] - a[0]);
+        ctx.strokeStyle = ctx.fillStyle = SGLab.ink(); ctx.lineWidth = 1.8; ctx.beginPath(); ctx.moveTo(a[0], a[1]); ctx.lineTo(b[0], b[1]); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(b[0] + Math.cos(angle) * 6, b[1] + Math.sin(angle) * 6); ctx.lineTo(b[0] + Math.cos(angle + 2.5) * 7, b[1] + Math.sin(angle + 2.5) * 7); ctx.lineTo(b[0] + Math.cos(angle - 2.5) * 7, b[1] + Math.sin(angle - 2.5) * 7); ctx.fill();
+        text(ctx, 'downhill', b[0] + Math.cos(angle) * 22, b[1] + Math.sin(angle) * 16, { color: SGLab.ink(), font: '500 11.5px ' + SANS });
       }
     }
-  }
-
-  /* --------------------------------------------------------------- Loss chart */
-  const CW = 720, CH = 270;
-  const chart = SGLab.fitCanvas($('lossCanvas'), CW, CH, () => drawChart());
-  // Margins are set in on-screen pixels, so tick labels such as 1e-11 fit on a narrow plot too.
-  const margins = () => ({ l: Math.max(58, chart.px(48)), r: Math.max(16, chart.px(20)), t: 14, b: Math.max(30, chart.px(26)) });
-  function niceStep(span) { const pow = Math.pow(10, Math.floor(Math.log10(span))), f = span / pow; return (f <= 1.5 ? 1 : f <= 3 ? 2 : f <= 7 ? 5 : 10) * pow; }
-  // Smoothing is applied when drawing, from the raw values, so the switch acts on the whole curve.
-  function series(r) {
-    if (!$('smoothLoss').checked) return r.loss;
-    const out = new Array(r.loss.length); let last = r.loss[0];
-    for (let i = 0; i < r.loss.length; i++) { last = i ? 0.7 * last + 0.3 * r.loss[i] : r.loss[0]; out[i] = last; }
-    return out;
-  }
-  function drawChart() {
-    chart.begin();
-    const ctx = chart.ctx, px = chart.px, M = margins(), PW = CW - M.l - M.r, PH = CH - M.t - M.b;
-    const lines = runners.map(r => ({ r, data: series(r) }));
-    const all = lines.flatMap(l => l.data).filter(Number.isFinite);
-    let min = all.length ? Math.min(...all) : 0, max = all.length ? Math.max(...all) : 1;
-    // A log axis cannot show zero or negative loss (the saddle goes below zero), so it falls back.
-    const log = $('logScale').checked && min > 0;
-    $('chartNote').textContent = $('logScale').checked && !log ? 'This loss reaches zero or below, which a log axis cannot show, so the chart is linear for now.' : '';
-    const T = v => (log ? Math.log10(v) : v);
-    let tmin = T(min), tmax = T(max); if (!(tmax > tmin)) { tmax = tmin + 1; }
-    const spanAdj = (tmax - tmin) / Math.max(+$('lossZoom').value, 1e-6);
-    const yAt = v => M.t + (1 - Math.min(1, Math.max(0, (T(v) - tmin) / spanAdj))) * PH;
-    const count = Math.max(...lines.map(l => l.data.length), 1), xAt = i => M.l + PW * (count < 2 ? 0 : i / (count - 1));
-
-    ctx.font = `${px(11)}px ${MONO}`; ctx.lineWidth = px(1); ctx.textBaseline = 'middle'; ctx.textAlign = 'right';
-    const ticks = [];
-    if (log) { const lo = Math.floor(tmin), hi = Math.ceil(tmin + spanAdj), every = Math.max(1, Math.ceil((hi - lo) / 7)); for (let e = lo; e <= hi; e += every) ticks.push([Math.pow(10, e), `1e${e}`]); }
-    else { const stepSize = niceStep(spanAdj), first = Math.ceil(tmin / stepSize) * stepSize; for (let v = first; v <= tmin + spanAdj + 1e-9; v += stepSize) ticks.push([v, Math.abs(v) >= 1000 ? v.toExponential(1) : v.toFixed(stepSize < 1 ? 2 : 0)]); }
-    for (const [v, text] of ticks) {
-      const y = yAt(v); if (y < M.t - 1 || y > M.t + PH + 1) continue;
-      ctx.strokeStyle = SGLab.grid(); ctx.beginPath(); ctx.moveTo(M.l, y); ctx.lineTo(M.l + PW, y); ctx.stroke();
-      ctx.fillStyle = SGLab.muted(); ctx.fillText(text, M.l - px(8), y);
+    // Balls carry a letter as well as a colour, furthest away first.
+    const balls = runs.map(run => ({ run, spot: placeAt(run, head) })).filter(b => b.spot).map(b => ({ ...b, at: cam.project(b.spot[0], b.spot[1], b.spot[2] * tall), hidden: covered(b.spot) })).sort((a, b) => b.at[2] - a.at[2]);
+    for (const { run, at, hidden } of balls) {
+      const r = 9.5, x = at[0], y = at[1] - r * .75 * (1 - ease(flat)), c = colourOf(run.key), shine = ctx.createRadialGradient(x - r * .35, y - r * .45, r * .1, x, y, r * 1.05);
+      shine.addColorStop(0, mixHex(c, '#ffffff', .62)); shine.addColorStop(.45, c); shine.addColorStop(1, mixHex(c, '#05060b', .42));
+      ctx.globalAlpha = hidden ? .4 : 1; ctx.beginPath(); ctx.arc(x, y, r + 1.6, 0, Math.PI * 2); ctx.fillStyle = 'rgba(8,10,20,.75)'; ctx.fill();
+      ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.fillStyle = shine; ctx.fill();
+      text(ctx, letterOf(run.key), x, y + .5, { color: '#05060b', font: '700 11.5px ' + SANS, halo: false }); ctx.globalAlpha = 1;
     }
-    ctx.strokeStyle = SGLab.axis(); ctx.beginPath(); ctx.moveTo(M.l, M.t); ctx.lineTo(M.l, M.t + PH); ctx.lineTo(M.l + PW, M.t + PH); ctx.stroke();
-    ctx.textAlign = 'center'; ctx.textBaseline = 'top'; ctx.fillStyle = SGLab.muted();
-    for (let k = 0; k <= 6; k++) { const i = Math.round(k * (count - 1) / 6); ctx.fillText(String(i + offset), xAt(i), M.t + PH + px(8)); if (count < 2) break; }
-
-    ctx.save(); ctx.beginPath(); ctx.rect(M.l, M.t - 2, PW, PH + 4); ctx.clip();
-    ctx.lineWidth = px(2); ctx.lineJoin = 'round';
-    for (const { r, data } of lines) {
-      ctx.strokeStyle = SGLab.color(r.slot); ctx.beginPath();
-      data.forEach((v, i) => (i ? ctx.lineTo(xAt(i), yAt(v)) : ctx.moveTo(xAt(i), yAt(v))));
+    const [sx, sy] = toWorld(...state.start), spot = [sx, sy, lift(land.f(...state.start))], at = cam.project(sx, sy, spot[2] * tall);
+    $('start').style.transform = `translate(${at[0].toFixed(1)}px,${at[1].toFixed(1)}px)`; $('start').style.opacity = covered(spot) ? .4 : 1;
+  }
+  const mixHex = (a, b, t) => { const p = rgb(a), q = rgb(b); return `rgb(${p.map((v, i) => Math.round(lerp(v, q[i], t) * 255)).join(',')})`; };
+  // Without WebGL 2: a shaded map with the same paths, always seen from above.
+  let sheet = null;
+  function drawFlatFallback(ctx) {
+    if (!sheet || sheet.field !== field) {
+      const w = 840, hgt = 600, c = document.createElement('canvas'); c.width = w; c.height = hgt; const g = c.getContext('2d'), image = g.createImageData(w, hgt), stops = STOPS.map(rgb);
+      // A pixel is on a contour line when the next one to the right or below lies in another band.
+      const at = (k, j) => clamp(heightAt((k / (w - 1) * 2 - 1) * ASPECT, 1 - j / (hgt - 1) * 2), 0, 1);
+      for (let j = 0; j < hgt; j++) for (let k = 0; k < w; k++) { const h = at(k, j), t = h * 4, i = Math.min(3, t | 0), band = Math.floor(h * 15 + .5), line = band !== Math.floor(at(k + 1, j) * 15 + .5) || band !== Math.floor(at(k, j + 1) * 15 + .5) ? .12 : 0; for (let q = 0; q < 3; q++) image.data[(j * w + k) * 4 + q] = (lerp(stops[i][q], stops[i + 1][q], t - i) + line) * 255; image.data[(j * w + k) * 4 + 3] = 255; }
+      g.putImageData(image, 0, 0); sheet = { field, c };
+    }
+    const a = cam.project(-ASPECT, 1, 0), b = cam.project(ASPECT, -1, 0); ctx.imageSmoothingQuality = 'high'; ctx.drawImage(sheet.c, a[0], a[1], b[0] - a[0], b[1] - a[1]);
+    ctx.lineJoin = ctx.lineCap = 'round';
+    for (const run of runs) for (const [color, width] of [['rgba(8,10,20,.8)', 5.4], [colourOf(run.key), 2.8]]) {
+      ctx.strokeStyle = color; ctx.lineWidth = width; ctx.beginPath(); let pen = false;
+      for (let i = 0; i < run.points && run.path[i * 4 + 3] <= head; i++) { if (run.path[i * 4 + 2] < -50) { pen = false; continue; } const p = cam.project(run.path[i * 4], run.path[i * 4 + 1], 0); if (pen) ctx.lineTo(p[0], p[1]); else ctx.moveTo(p[0], p[1]); pen = true; }
       ctx.stroke();
     }
-    ctx.restore();
-    for (const { r, data } of lines) if (data.length) SGLab.marker(ctx, r.slot, xAt(data.length - 1), yAt(data[data.length - 1]), px(4.5), { ringWidth: px(1.6) });
-    if (hoverStep >= 0 && hoverStep < count) { const x = xAt(hoverStep); ctx.strokeStyle = SGLab.faint(); ctx.lineWidth = px(1); ctx.beginPath(); ctx.moveTo(x, M.t); ctx.lineTo(x, M.t + PH); ctx.stroke(); }
   }
-  $('lossCanvas').addEventListener('pointermove', event => {
-    const count = Math.max(...runners.map(r => r.loss.length), 1), p = chart.toLogical(event), M = margins();
-    hoverStep = Math.max(0, Math.min(count - 1, Math.round((p.x - M.l) / (CW - M.l - M.r) * (count - 1))));
-    drawChart();
-    const rows = runners.filter(r => hoverStep < r.loss.length).map(r => `<div class="tip-row"><i style="--c:${SGLab.color(r.slot)}"></i>${OPTIMIZERS[r.slot][1]}<span class="tip-muted">&nbsp;${format(series(r)[hoverStep])}</span></div>`).join('');
-    SGLab.tooltip.show(event.clientX, event.clientY, `<b>Step ${hoverStep + offset}</b>${rows}`);
-  });
-  $('lossCanvas').addEventListener('pointerleave', () => { hoverStep = -1; SGLab.tooltip.hide(); drawChart(); });
 
-  /* ---------------------------------------------------------------- Interface */
-  function setStatus(state, text) { SGLab.status($('status'), state, text); }
-  function format(v) { if (!Number.isFinite(v)) return '–'; const a = Math.abs(v); return a !== 0 && (a >= 1e5 || a < 1e-3) ? v.toExponential(2) : v.toFixed(a >= 100 ? 1 : 4); }
-  function renderLegend() {
-    const list = $('legend'); list.textContent = '';
-    for (const r of runners) {
-      const li = document.createElement('li'), sw = document.createElement('span'), val = document.createElement('span');
-      sw.className = 'swatch'; sw.style.setProperty('--c', SGLab.color(r.slot));
-      val.className = 'val'; val.textContent = r.state === 'diverged' ? 'diverged' : `f = ${format(r.loss[r.loss.length - 1])}${r.state === 'settled' ? ' · settled' : ''}`;
-      li.classList.toggle('is-off', r.state === 'diverged');
-      li.append(sw, OPTIMIZERS[r.slot][1], val); list.append(li);
+  /* -------------------------------------------------------------- Loss chart */
+  // Drawn as the distance above the lowest loss, so a log scale always works.
+  const chart = SGLab.surface($('chart'), () => drawChart());
+  let scale = { lo: 1e-4, hi: 1, base: 0 }, pointer = null;
+  const PAD = { l: 52, r: 18, t: 40, b: 22 };
+  function lossRange() {
+    let base = field.valleys.length ? field.valleys[0].loss : field.lo, hi = 0, lo = Infinity;
+    for (const run of runs) for (let i = 0; i < Math.min(run.count, total + 1); i++) base = Math.min(base, run.loss[i]);
+    const first = Math.max(1e-12, land.f(...state.start) - base);
+    for (const run of runs) for (let i = 0; i < Math.min(run.count, total + 1); i++) { const v = run.loss[i] - base; if (run.left && i >= run.left) break; if (v > hi) hi = v; if (v > 0 && v < lo) lo = v; }
+    hi = clamp(hi, first, first * 50) || 1; lo = Math.max(lo, first * 1e-6);
+    scale = { base, hi: hi * (state.log ? 1.6 : 1.05), lo: Math.min(lo, hi / 100) };
+  }
+  const stepX = i => PAD.l + (chart.width - PAD.l - PAD.r) * i / total;
+  const stepAt = x => clamp((x - PAD.l) / (chart.width - PAD.l - PAD.r), 0, 1) * total;
+  function lossY(v) {
+    const room = chart.height - PAD.t - PAD.b, t = state.log ? Math.log(Math.max(v, scale.lo) / scale.lo) / Math.log(scale.hi / scale.lo) : v / scale.hi;
+    return PAD.t + room * (1 - clamp(t, 0, 1));
+  }
+  const SUPER = { '-': '⁻', 0: '⁰', 1: '¹', 2: '²', 3: '³', 4: '⁴', 5: '⁵', 6: '⁶', 7: '⁷', 8: '⁸', 9: '⁹' };
+  const power = e => (e >= -2 && e <= 3 ? plain(10 ** e) : '10' + String(e).split('').map(c => SUPER[c]).join(''));
+  function number(v) {
+    const a = Math.abs(v); if (!Number.isFinite(v)) return '∞';
+    if (a === 0) return '0'; if (a < 1e-3) { const e = Math.floor(Math.log10(a)); return a < 1e-12 ? '0' : `${(v / 10 ** e).toFixed(1)}·${power(e).startsWith('10') ? power(e) : '10' + String(e).split('').map(c => SUPER[c]).join('')}`; }
+    return (a < 1 ? round(v, 4) : a < 10 ? round(v, 2) : a < 1000 ? round(v, 1) : Math.round(v)).toLocaleString('en-US', { maximumFractionDigits: 4 }).replace('-', '−');
+  }
+  function drawChart() {
+    chart.begin(); if (!runs) return; const { ctx, width, height } = chart, bottom = height - PAD.b;
+    ctx.lineWidth = 1; const small = { color: SGLab.faint(), halo: false, font: '500 10.5px ' + MONO };
+    const rule = (y, label) => { ctx.strokeStyle = SGLab.grid(); ctx.beginPath(); ctx.moveTo(PAD.l, y + .5); ctx.lineTo(width - PAD.r, y + .5); ctx.stroke(); text(ctx, label, PAD.l - 9, y, { ...small, align: 'right' }); };
+    if (state.log) { const a = Math.ceil(Math.log10(scale.lo)), b = Math.floor(Math.log10(scale.hi)), every = Math.max(1, Math.ceil((b - a + 1) / 4)); for (let e = b; e >= a; e -= every) rule(Math.round(lossY(10 ** e)), power(e)); }
+    else { const every = niceStep(scale.hi / 3); for (let v = 0; v <= scale.hi; v += every) rule(Math.round(lossY(v)), number(v)); }
+    const every = Math.max(1, niceStep(total / 7)); for (let i = 0; i <= total; i += every) text(ctx, i.toLocaleString('en-US'), stepX(i), bottom + 12, small);
+    ctx.lineJoin = 'round';
+    const line = (run, from, to, alpha, w) => { const c = colourOf(run.key), n = Math.min(run.count - 1, total, run.left ? run.left : 1e9); ctx.globalAlpha = alpha; ctx.strokeStyle = c; ctx.lineWidth = w; ctx.beginPath(); const at = t => { const i = Math.floor(t), v = i >= n ? run.loss[n] : lerp(run.loss[i], run.loss[i + 1], t - i); return lossY(v - scale.base); }; const a = Math.min(from, n), b = Math.min(to, n); ctx.moveTo(stepX(a), at(a)); for (let i = Math.floor(a) + 1; i < b; i++) ctx.lineTo(stepX(i), at(i)); ctx.lineTo(stepX(b), at(b)); ctx.stroke(); ctx.globalAlpha = 1; return [stepX(b), at(b), to > n && run.left]; };
+    for (const run of runs) if (head < total) line(run, head, total, .28, 1.5);
+    const tips = runs.map(run => [run, line(run, 0, head, 1, 2)]);
+    const x = stepX(head); ctx.strokeStyle = 'rgba(244,243,239,.55)'; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(x, PAD.t - 4); ctx.lineTo(x, bottom); ctx.stroke();
+    ctx.fillStyle = SGLab.ink(); ctx.beginPath(); ctx.roundRect(x - 4.5, PAD.t - 11, 9, 11, 3.5); ctx.fill();
+    for (const [run, [tx, ty, gone]] of tips) { ctx.fillStyle = colourOf(run.key); ctx.strokeStyle = SGLab.plot(); ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(tx, ty, 4, 0, Math.PI * 2); ctx.fill(); ctx.stroke(); if (gone) text(ctx, '×', tx + 9, ty, { color: SGLab.ink(), font: '600 13px ' + SANS }); }
+    if (pointer !== null) { const i = Math.round(stepAt(pointer)), px = stepX(i); ctx.strokeStyle = 'rgba(244,243,239,.25)'; ctx.beginPath(); ctx.moveTo(px, PAD.t); ctx.lineTo(px, bottom); ctx.stroke(); }
+  }
+
+  /* ---------------------------------------------------------------- Playback */
+  const layer = terrainLayer($('terrain'));
+  // Slow at first, when every step matters, then faster: long runs would otherwise be over before you see them start.
+  const POWER = 1.6, lengthOf = () => (total <= 100 ? 5.5 : total <= 300 ? 8 : 11);
+  let last = 0;
+  const redraw = SGLab.scheduler(tick);
+  function tick(now) {
+    // A frame's timestamp can be a little older than the moment Play was pressed, so time never runs backwards here.
+    const dt = clamp((now - last) / 1000 || 0, 0, .05); last = now; let again = false;
+    const goal = state.map || !layer ? 1 : 0;
+    if (flat !== goal) { flat = SGLab.reducedMotion || !layer ? goal : clamp(flat + Math.sign(goal - flat) * dt / .7, 0, 1); again = again || flat !== goal; }
+    if (blend < 1) { blend = SGLab.reducedMotion ? 1 : Math.min(1, blend + dt / .6); again = again || blend < 1 || playing; }
+    else if (playing) {
+      clock = Math.min(1, clock + dt * state.speed / lengthOf()); head = total * clock ** POWER;
+      if (clock >= 1) { head = total; setPlaying(false); announce(); } else again = true;
+    }
+    paint(); if (again) redraw();
+  }
+  function paint() {
+    if (!field) return; aim();
+    if (layer) {
+      const canvas = $('terrain'), w = Math.round(ink.width * ink.dpr), h = Math.round(ink.height * ink.dpr); if (canvas.width !== w || canvas.height !== h) { canvas.width = w; canvas.height = h; }
+      layer.draw({ matrix: cam.matrix, tall, blend: ease(blend), levels: 15, runs, showPaths: blend > .8, future: !playing && head < total, balls: blend > .8 ? runs.map(r => placeAt(r, head)).filter(Boolean) : [], dpr: ink.dpr });
+    }
+    $('resetView').hidden = flat > .5 || Object.keys(HOME).every(k => Math.abs(pose[k] - HOME[k]) < .01);
+    drawInk(); drawChart(); readouts();
+  }
+  function setPlaying(on) { playing = on; $('playIcon').setAttribute('href', on ? '#i-pause' : '#i-play'); $('play').setAttribute('aria-label', on ? 'Pause' : 'Play'); }
+  function seek(t) { head = clamp(t, 0, total); clock = (head / total) ** (1 / POWER); redraw(); }
+  function play() { if (playing) { setPlaying(false); redraw(); return; } if (head >= total) seek(0); setPlaying(true); last = performance.now(); redraw(); }
+  function replay() { if (SGLab.reducedMotion) { setPlaying(false); seek(total); announce(); return; } seek(0); setPlaying(true); last = performance.now(); redraw(); }
+  function stepBy(n) { setPlaying(false); seek(n > 0 ? Math.floor(head + 1e-6) + 1 : Math.ceil(head - 1e-6) - 1); }
+
+  /* -------------------------------------------------------------- What it says */
+  function outcome(run) {
+    const upTo = n => n.toLocaleString('en-US');
+    if (run.left) return { kind: 'warn', at: run.left, short: `off the map at ${upTo(run.left)}`, long: `left the map at step ${upTo(run.left)}` };
+    if (!run.settled) return { kind: 'moving', at: total, short: 'still moving', long: `was still moving after ${upTo(total)} steps` };
+    if (run.end.kind === 'saddle') return { kind: 'warn', at: run.settled, short: 'on the saddle', long: `stopped on the saddle after ${upTo(run.settled)} steps` };
+    return run.lowest ? { kind: 'good', at: run.settled, short: `${upTo(run.settled)} steps`, long: `reached the lowest point in ${upTo(run.settled)} steps` } : { kind: 'local', at: run.settled, short: `higher valley, ${upTo(run.settled)}`, long: `settled in a higher valley after ${upTo(run.settled)} steps` };
+  }
+  const write = (el, value) => { if (el.textContent !== value) el.textContent = value; };
+  function readouts() {
+    write($('stepText'), `Step ${Math.floor(head + 1e-6).toLocaleString('en-US')} of ${total.toLocaleString('en-US')}`);
+    const slider = $('chart'); slider.setAttribute('aria-valuemax', total); slider.setAttribute('aria-valuenow', Math.floor(head)); slider.setAttribute('aria-valuetext', `Step ${Math.floor(head)} of ${total}`);
+    for (const run of runs) {
+      const cell = $('now-' + run.key), o = outcome(run), done = head >= Math.min(o.at, total) - 1e-6 && (o.kind !== 'moving' || head >= total);
+      write(cell, done ? o.short : 'loss ' + number(run.loss[Math.min(run.count - 1, Math.floor(head + 1e-6))] - scale.base));
+      cell.dataset.kind = done ? o.kind : ''; cell.title = done ? run.key && `${OPTIMIZERS[slotOf(run.key)].name} ${o.long}.` : '';
+    }
+    write($('chartTitle'), state.log ? 'Loss above the lowest point, log scale' : 'Loss above the lowest point');
+  }
+  function announce() { write($('live'), runs.map(run => `${OPTIMIZERS[slotOf(run.key)].name} ${outcome(run).long}.`).join(' ')); }
+  function note(html, kind = '') { $('note').dataset.state = kind; $('noteText').innerHTML = html; }
+
+  /* ---------------------------------------------------------------- Controls */
+  const RATE = { min: -5, max: .5 };
+  $('opts').innerHTML = OPTIMIZERS.map((o, i) => `<li class="opt" id="opt-${o.key}"><span class="ball" style="--c:${SGLab.color(i)}" aria-hidden="true">${o.letter}</span><span class="opt-name" title="${o.rule}">${o.name}</span><span class="opt-now" id="now-${o.key}"></span><span class="check"><input type="checkbox" id="on-${o.key}" aria-label="Show ${o.name}"></span><label class="dial"><span title="Learning rate">η</span><input type="range" id="rate-${o.key}" min="${RATE.min}" max="${RATE.max}" step="0.01" aria-label="Learning rate of ${o.name}"><output for="rate-${o.key}"></output></label></li>`).join('');
+  const rateText = v => (v >= .1 ? round(v, 3) : Number(v.toPrecision(2))).toString();
+  function syncControls() {
+    for (const { key } of OPTIMIZERS) {
+      const row = $('opt-' + key), slider = $('rate-' + key); row.classList.toggle('is-on', Boolean(state.on[key])); $('on-' + key).checked = Boolean(state.on[key]);
+      slider.value = Math.log10(state.rate[key]); slider.nextElementSibling.textContent = rateText(state.rate[key]); slider.setAttribute('aria-valuetext', rateText(state.rate[key]));
+    }
+    for (const [id, digits] of [['beta', 2], ['noise', 2], ['rho', 3], ['beta2', 3]]) { $(id).value = state[id]; $(id).nextElementSibling.textContent = state[id].toFixed(digits); }
+    $('steps').value = String(state.steps); $('squash').checked = state.squash; $('logScale').setAttribute('aria-pressed', state.log); $('speed').textContent = `${state.speed}×`;
+    if (document.activeElement !== $('startX')) $('startX').value = plain(round(state.start[0], 3));
+    if (document.activeElement !== $('startY')) $('startY').value = plain(round(state.start[1], 3));
+    if (document.activeElement !== $('formula')) $('formula').value = state.f;
+    $('formula').style.setProperty('--size', Math.max(12, $('formula').value.length));
+    for (const b of $('views').children) b.setAttribute('aria-pressed', String((b.dataset.value === 'map') === state.map));
+    for (const b of $('rail').children) b.setAttribute('aria-pressed', String(b.dataset.id === state.scene.id));
+    $('stage').dataset.view = state.map || !layer ? 'map' : '3d'; SGLab.syncRanges(); SGLab.touched();
+  }
+  // Settings changed: work the runs out again. The playhead stays at the end if it was there.
+  function changed({ field: rebuild = false } = {}) { if (rebuild) { buildField(); layer?.set(field.mesh, ease(blend)); if (layer) blend = 0; } computeRuns(); syncControls(); redraw(); }
+
+  function openScene(scene, { quiet = false, setup = null } = {}) {
+    Object.assign(state, { scene, f: scene.f, view: scene.view, start: [...scene.start], noise: 0, beta: .9, rho: .9, beta2: .999 });
+    for (const o of OPTIMIZERS) state.on[o.key] = scene.on.includes(o.key);
+    Object.assign(state.rate, scene.rate);
+    if (setup) setup();
+    $('formula').value = state.f; land = landscape(state.f); buildField(); layer?.set(field.mesh, ease(blend)); if (layer) blend = 0;
+    note(scene.text); showTries(scene); computeRuns(); syncControls(); if (!quiet) replay();
+  }
+  function showTries(scene) {
+    $('tries').innerHTML = scene.tries.map(([label], i) => `<button class="try" type="button" data-try="${i}">${label}</button>`).join('');
+  }
+  $('tries').addEventListener('click', event => {
+    const button = event.target.closest('[data-try]'); if (!button) return;
+    const [, apply, text] = state.scene.tries[button.dataset.try], { f, rate } = state; apply(state);
+    if (state.f !== f) { land = landscape(state.f); buildField(); layer?.set(field.mesh, ease(blend)); if (layer) blend = 0; if (state.rate === rate) for (const o of OPTIMIZERS) state.rate[o.key] = suggestRate(o.key); }
+    note(text); computeRuns(); syncControls(); replay();
+  });
+
+  // Landscape pictures in the rail come from the same renderer as the stage.
+  $('rail').innerHTML = SCENES.map(s => `<button class="scene" type="button" data-id="${s.id}" aria-pressed="false"><canvas width="100" height="76" aria-hidden="true"></canvas><span>${s.name}</span></button>`).join('');
+  $('rail').addEventListener('click', event => { const b = event.target.closest('.scene'); if (!b) return; openScene(sceneOf(b.dataset.id)); if (b.dataset.id === 'own') { $('formula').focus(); $('formula').select(); } });
+  function drawPictures() {
+    const canvas = $('terrain'), lens = SG3D.camera({ fov: .5, yaw: -.6, pitch: .62 }), w = 200, h = 152;
+    for (const s of SCENES) {
+      Object.assign(state, { scene: s, view: s.view }); land = landscape(s.f); buildField();
+      const out = $('rail').querySelector(`[data-id=${s.id}] canvas`).getContext('2d');
+      if (!layer) { const row = field.height; for (let j = 0; j < 76; j++) for (let k = 0; k < 100; k++) { out.fillStyle = mixHex(STOPS[0], STOPS[4], clamp(row[Math.floor((75 - j) / 75 * (NY - 1)) * NX + Math.floor(k / 99 * (NX - 1))], 0, 1)); out.fillRect(k, j, 1, 1); } continue; }
+      canvas.width = w; canvas.height = h; layer.set(field.mesh, 1);
+      lens.width = w; lens.height = h; lens.target = [0, 0, s.tall * .35]; lens.distance = lens.fit(CORNERS.flatMap(([x, y]) => [[x, y, FOOT], [x, y, s.tall * .9]]), .96, .96); lens.update();
+      layer.draw({ matrix: lens.matrix, tall: s.tall, blend: 1, levels: 8, width: w, height: h }); out.drawImage(canvas, 0, 0, w, h, 0, 0, 100, 76);
     }
   }
-  function refresh() {
-    const lead = runners.find(r => r.key === $('opt').value) || runners[0];
-    if (lead) {
-      const here = fn()([lead.x, lead.y]);
-      $('stStep').textContent = steps; $('stX').textContent = lead.x.toFixed(3); $('stY').textContent = lead.y.toFixed(3);
-      $('stF').textContent = format(here.val); $('stG').textContent = format(Math.hypot(here.grad[0], here.grad[1]));
-    }
-    $('playLabel').textContent = running ? 'Pause' : steps ? 'Resume' : 'Play';
-    $('playIcon').setAttribute('d', running ? 'M7 5h3.5v14H7zm6.5 0H17v14h-3.5z' : 'M8 5v14l11-7z');
-    $('step').disabled = running;
-    renderLegend(); drawLandscape(); drawChart();
-  }
-  function renderScale() {
-    $('scaleBar').style.background = SGLab.rampCSS;
-    $('scaleLow').textContent = `low loss · ${format(field.min)}`;
-    $('scaleHigh').textContent = `${format(field.max)} · high loss${colourScale === 'log' ? ' (log)' : ''}`;
-  }
-  // Display settings repaint the surface and leave the run alone; a new function or range restarts it.
-  function repaint() { layerKey = ''; renderScale(); drawLandscape(); }
-  function rebuild(message) { computeField(); renderScale(); resetRun(message); }
-  function syncFields() {
-    const compare = mode === 'compare', type = $('opt').value;
-    $('opt').disabled = compare;
-    $('beta1').disabled = !compare && type === 'gd';
-    $('beta2').disabled = !compare && type !== 'adam';
-  }
 
-  [['lr', 3], ['beta1', 3], ['beta2', 3], ['noise', 3], ['gamma', 2]].forEach(([id, digits]) => $(id).addEventListener('input', () => { $(`${id}Out`).textContent = (+$(id).value).toFixed(digits); }));
-  $('gamma').addEventListener('input', repaint);
-  $('levels').addEventListener('input', () => { $('levelsOut').textContent = +$('levels').value || 'off'; repaint(); });
-  $('res').addEventListener('change', () => { computeField(); repaint(); });
-  $('fn').addEventListener('change', () => rebuild(`Switched to ${$('fn').selectedOptions[0].textContent.split(':')[0]}. Press Play.`));
-  $('opt').addEventListener('change', () => { syncFields(); resetRun(`${OPTIMIZERS[slotOf($('opt').value)][1]} selected. Press Play.`); });
-  [...$('range').children].forEach(b => b.addEventListener('click', () => {
-    R = +b.dataset.value; segValue('range', R);
-    start = [Math.max(-R, Math.min(R, start[0])), Math.max(-R, Math.min(R, start[1]))];
-    rebuild(`Showing x and y from ${-R} to ${R}.`);
-  }));
-  [...$('cscale').children].forEach(b => b.addEventListener('click', () => { colourScale = b.dataset.value; segValue('cscale', colourScale); repaint(); }));
-  [...$('mode').children].forEach(b => b.addEventListener('click', () => {
-    mode = b.dataset.value; segValue('mode', mode); syncFields();
-    resetRun(mode === 'compare' ? 'All four optimizers will start from the same point with the same settings. Press Play.' : 'Back to a single optimizer. Press Play.');
-  }));
-  $('randStart').addEventListener('click', () => { start = [(Math.random() * 2 - 1) * R, (Math.random() * 2 - 1) * R]; resetRun('New random start. Press Play.'); });
-  $('centerStart').addEventListener('click', () => { start = [0, 0]; resetRun(fn()([0, 0]).grad.every(g => g === 0) ? 'The gradient at the center is exactly zero, so nothing will move from here. Add noise or pick another start.' : 'Start moved to the center.'); });
-  $('play').addEventListener('click', play);
-  $('step').addEventListener('click', stepOnce);
-  $('reset').addEventListener('click', () => resetRun('Path cleared. The start point is unchanged.'));
-  ['logScale', 'smoothLoss'].forEach(id => $(id).addEventListener('change', drawChart));
-  $('lossZoom').addEventListener('input', () => { $('lossZoomOut').textContent = `${(+$('lossZoom').value).toFixed(1)}×`; drawChart(); });
+  for (const { key } of OPTIMIZERS) {
+    $('on-' + key).addEventListener('change', event => { state.on[key] = event.target.checked; if (!OPTIMIZERS.some(o => state.on[o.key])) { state.on[key] = true; event.target.checked = true; } changed(); });
+    $('rate-' + key).addEventListener('input', event => { state.rate[key] = Number((10 ** Number(event.target.value)).toPrecision(2)); setPlaying(false); seek(total); changed(); });
+  }
+  for (const id of ['beta', 'noise', 'rho', 'beta2']) $(id).addEventListener('input', event => { state[id] = Number(event.target.value); setPlaying(false); seek(total); changed(); });
+  $('steps').addEventListener('change', event => { state.steps = Number(event.target.value); changed(); });
+  $('squash').addEventListener('change', event => { state.squash = event.target.checked; changed({ field: true }); });
+  $('resetRates').addEventListener('click', () => { for (const o of OPTIMIZERS) state.rate[o.key] = state.f === state.scene.f ? state.scene.rate[o.key] : suggestRate(o.key); Object.assign(state, { beta: .9, noise: 0, rho: .9, beta2: .999 }); changed(); });
+  $('logScale').addEventListener('click', () => { state.log = !state.log; changed(); });
+  $('views').addEventListener('click', event => { const b = event.target.closest('button'); if (!b) return; state.map = b.dataset.value === 'map'; last = performance.now(); syncControls(); redraw(); });
+  $('play').addEventListener('click', play); $('next').addEventListener('click', () => stepBy(1)); $('back').addEventListener('click', () => stepBy(-1));
+  $('speed').addEventListener('click', () => { const s = [.5, 1, 2, 4]; state.speed = s[(s.indexOf(state.speed) + 1) % s.length]; syncControls(); });
 
-  $('landscape').addEventListener('click', event => {
-    const p = view.toLogical(event); start = toWorld(p.x, p.y);
-    resetRun(`Start set to (${start[0].toFixed(2)}, ${start[1].toFixed(2)}). Press Play.`);
+  function setStart(point, live) { state.start = keepInside(point).map(v => round(v, 2)); if (live) { setPlaying(false); head = total; } changed(); if (!live) replay(); }
+  $('random').addEventListener('click', () => setStart(randomStart()));
+  const typed = id => parseFloat($(id).value.replace(',', '.').replace('−', '-'));
+  for (const id of ['startX', 'startY']) {
+    $(id).addEventListener('change', () => { const p = [typed('startX'), typed('startY')]; if (p.every(Number.isFinite)) setStart(p); $(id).blur(); syncControls(); });
+    $(id).addEventListener('keydown', event => { const step = { ArrowUp: .1, ArrowDown: -.1 }[event.key]; if (!step) return; event.preventDefault(); const p = [...state.start]; p[id === 'startY' ? 1 : 0] += step * (event.shiftKey ? 10 : 1); setStart(p, true); $(id).value = plain(state.start[id === 'startY' ? 1 : 0]); });
+  }
+  const handle = $('start'); let grabbed = null;
+  handle.addEventListener('pointerdown', event => { if (event.button) return; const box = handle.getBoundingClientRect(); grabbed = [event.clientX - box.left - box.width / 2, event.clientY - box.top - box.height / 2]; handle.setPointerCapture(event.pointerId); event.preventDefault(); handle.focus({ preventScroll: true }); });
+  handle.addEventListener('pointermove', event => { if (!grabbed) return; const at = ink.at(event), p = pick(at.x - grabbed[0], at.y - grabbed[1], true); if (p) setStart(p, true); });
+  const release = () => { if (!grabbed) return; grabbed = null; replay(); };
+  handle.addEventListener('pointerup', release); handle.addEventListener('pointercancel', release);
+  handle.addEventListener('keydown', event => { const move = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, 1], ArrowDown: [0, -1] }[event.key]; if (!move) return; event.preventDefault(); event.stopPropagation(); const size = span() * (event.shiftKey ? .05 : .01); setStart([state.start[0] + move[0] * size, state.start[1] + move[1] * size], true); });
+
+  const turning = SG3D.orbit($('ink'), pose, {
+    enabled: () => layer && !state.map, change: redraw,
+    tap: (x, y) => { const p = pick(x, y); if (p) setStart(p); },
+    hover: (x, y, event) => { const p = pick(x, y); if (!p) { SGLab.tooltip.hide(); return; } SGLab.tooltip.show(event.clientX, event.clientY, `<span class="tip-muted">x ${plain(round(p[0], 2))}, y ${plain(round(p[1], 2))}</span><br>loss <b>${number(land.f(...p))}</b>`); },
+    leave: () => SGLab.tooltip.hide(),
   });
-  $('landscape').addEventListener('pointermove', event => {
-    const p = view.toLogical(event), [x, y] = toWorld(p.x, p.y);
-    SGLab.tooltip.show(event.clientX, event.clientY, `<b>f = ${format(fn()([x, y]).val)}</b><div class="tip-muted">x ${x.toFixed(2)} · y ${y.toFixed(2)} · click to start here</div>`);
+  $('resetView').addEventListener('click', () => { turning.stop(); Object.assign(pose, HOME); redraw(); $('ink').focus({ preventScroll: true }); });
+
+  const strip = $('chart'); let scrubbing = false;
+  strip.addEventListener('pointerdown', event => { if (event.button) return; scrubbing = true; strip.setPointerCapture(event.pointerId); setPlaying(false); seek(stepAt(chart.at(event).x)); });
+  strip.addEventListener('pointermove', event => {
+    const x = chart.at(event).x; if (scrubbing) { seek(stepAt(x)); SGLab.tooltip.hide(); return; }
+    pointer = x; const i = Math.round(stepAt(x));
+    SGLab.tooltip.show(event.clientX, event.clientY - 40, `<span class="tip-muted">Step ${i.toLocaleString('en-US')}</span>` + runs.map(r => `<div class="tip-row"><i style="--c:${colourOf(r.key)}"></i>${OPTIMIZERS[slotOf(r.key)].name}<b style="margin-left:auto;padding-left:14px">${r.left && i >= r.left ? 'off the map' : number(r.loss[Math.min(i, r.count - 1)] - scale.base)}</b></div>`).join('')); redraw();
   });
-  $('landscape').addEventListener('pointerleave', () => SGLab.tooltip.hide());
-  SGLab.onTheme(() => { layerKey = ''; refresh(); });
+  const letGo = () => { scrubbing = false; }; strip.addEventListener('pointerup', letGo); strip.addEventListener('pointercancel', letGo);
+  strip.addEventListener('pointerleave', () => { pointer = null; SGLab.tooltip.hide(); redraw(); });
+  document.addEventListener('keydown', event => {
+    if (event.target.matches('input,select,textarea') || event.ctrlKey || event.metaKey || event.altKey) return;
+    if (event.key === ' ' && !event.target.matches('button,summary')) { event.preventDefault(); play(); }
+    else if (event.key === 'ArrowRight') { event.preventDefault(); stepBy(1); } else if (event.key === 'ArrowLeft') { event.preventDefault(); stepBy(-1); }
+    else if (event.key === 'Home' && event.target === strip) { event.preventDefault(); setPlaying(false); seek(0); } else if (event.key === 'End' && event.target === strip) { event.preventDefault(); setPlaying(false); seek(total); }
+    else if (event.key.toLowerCase() === 'm') { state.map = !state.map; last = performance.now(); syncControls(); redraw(); }
+  });
 
-  // Checks every analytic gradient against a central finite difference. It touches no run state.
-  function gradientCheck() {
-    let worst = 0;
-    for (const key of Object.keys(FUNCTIONS)) for (const p of [[0.3, -0.7], [-1.4, 1.1], [2.2, 0.4]]) {
-      const f = FUNCTIONS[key].f, h = 1e-5, g = f(p).grad;
-      const num = [(f([p[0] + h, p[1]]).val - f([p[0] - h, p[1]]).val) / (2 * h), (f([p[0], p[1] + h]).val - f([p[0], p[1] - h]).val) / (2 * h)];
-      worst = Math.max(worst, Math.hypot(g[0] - num[0], g[1] - num[1]) / Math.max(1, Math.hypot(num[0], num[1])));
+  let typing = 0;
+  $('formula').addEventListener('input', () => {
+    clearTimeout(typing); $('formula').style.setProperty('--size', Math.max(12, $('formula').value.length));
+    typing = setTimeout(() => {
+      const value = $('formula').value.trim(); if (value === state.f) return;
+      let next; try { next = landscape(value); if (![[.3, .7], [-1.1, .4], [2, -1.3], [.01, .02]].some(([x, y]) => Number.isFinite(next.f(x, y)))) throw new Error('This formula has no value here.'); } catch (error) { note(SGLab.escapeHTML(error.message), 'error'); return; }
+      const own = sceneOf('own'); if (state.scene.id !== 'own') state.scene = { ...own, view: state.view, tall: state.scene.tall };
+      state.f = value; land = next; buildField(); layer?.set(field.mesh, ease(blend)); if (layer) blend = 0;
+      for (const o of OPTIMIZERS) state.rate[o.key] = suggestRate(o.key);
+      note(own.text); showTries(own); computeRuns(); syncControls(); setPlaying(false); seek(total);
+    }, 280);
+  });
+
+  /* ------------------------------------------------------------------- Start */
+  // Settings that travel in a link. Everything read back is checked and clamped.
+  SGLab.share(() => {
+    const q = new URLSearchParams({ s: state.scene.id, x: state.start[0], y: state.start[1], on: OPTIMIZERS.filter(o => state.on[o.key]).map(o => o.key).join(' '), r: OPTIMIZERS.map(o => rateText(state.rate[o.key])).join(' ') });
+    if (state.scene.id === 'own') { q.set('f', state.f); q.set('w', state.view.join(' ')); }
+    if (state.beta !== .9) q.set('b', state.beta); if (state.noise) q.set('n', state.noise); if (state.map) q.set('v', 'map');
+    return q.toString();
+  });
+  function restore(q) {
+    const found = SCENES.find(s => s.id === q.get('s')); if (!found) return false;
+    const get = (key, lo, hi, fallback) => { const v = parseFloat(q.get(key)); return Number.isFinite(v) ? clamp(v, lo, hi) : fallback; };
+    let scene = found;
+    if (scene.id === 'own') {
+      const f = (q.get('f') || scene.f).slice(0, 160), w = (q.get('w') || '').split(' ').map(Number);
+      try { landscape(f); } catch { return false; }
+      const fits = w.length === 4 && w.every(v => Number.isFinite(v) && Math.abs(v) <= 100) && w[3] > w[2] && Math.abs((w[1] - w[0]) / (w[3] - w[2]) - ASPECT) < .02;
+      scene = { ...scene, f, view: fits ? w : scene.view };
     }
-    return worst;
+    state.map = q.get('v') === 'map';
+    openScene(scene, { quiet: true, setup() {
+      state.start = keepInside([get('x', -100, 100, scene.start[0]), get('y', -100, 100, scene.start[1])]);
+      const on = (q.get('on') || '').split(' '), rates = (q.get('r') || '').split(' ').map(Number); if (OPTIMIZERS.some(o => on.includes(o.key))) for (const o of OPTIMIZERS) state.on[o.key] = on.includes(o.key);
+      OPTIMIZERS.forEach((o, i) => { if (rates[i] > 0) state.rate[o.key] = clamp(rates[i], 1e-5, 3.2); else if (!state.rate[o.key]) state.rate[o.key] = .01; });
+      state.beta = get('b', 0, .99, .9); state.noise = get('n', 0, 1, 0);
+    } });
+    return true;
   }
-  const worst = gradientCheck();
-  $('testChip').textContent = worst < 1e-5 ? 'Gradient check: pass' : 'Gradient check: FAIL';
-  $('testChip').title = `Largest relative gap between the analytic gradients and finite differences: ${worst.toExponential(1)}`;
-
-  $('levelsOut').textContent = $('levels').value;
-  syncFields();
-  computeField();
-  renderScale();
-  resetRun();
-  if (worst >= 1e-5) setStatus('error', 'An analytic gradient disagrees with its finite-difference check, so paths here may be wrong.');
+  // Show the extra settings right away when the panel has room for them.
+  const inspector = document.querySelector('.inspector'); if (inspector.clientHeight - inspector.scrollHeight >= 0 && inspector.clientHeight - inspector.lastElementChild.offsetTop - inspector.lastElementChild.offsetHeight > 150) inspector.querySelector('details').open = true;
+  $('scaleBar').style.background = `linear-gradient(0deg,${STOPS.join(',')})`;
+  if (!layer) { $('views').hidden = true; flat = 1; }
+  drawPictures();
+  if (!restore(SGLab.saved)) openScene(SCENES[0], { quiet: true });
+  blend = 1; flat = state.map || !layer ? 1 : SGLab.reducedMotion ? 0 : .85;     // opens with the map rising into a landscape
+  SGLab.onTheme(redraw); document.fonts?.ready.then(redraw);
+  setTimeout(replay, SGLab.reducedMotion ? 0 : 350); redraw();
+  // For the checks described in docs/verification.md, and for anyone who likes to look around in the console.
+  window.lab = { state, pose, redraw, landscape, simulate, OPTIMIZERS, SCENES, get runs() { return runs; }, get total() { return total; }, get head() { return head; }, outcome, seek, setPlaying, openScene, sceneOf, usesWebGL: Boolean(layer) };
 })();
 </script>
 </body>

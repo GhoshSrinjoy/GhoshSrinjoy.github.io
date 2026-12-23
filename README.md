@@ -66,11 +66,11 @@ The portable preview bundles all pages and lab dependencies into one file. Its l
 
 ## Labs
 
-The playgrounds began as the embedded applications on the author's Google Site. They have since been rebuilt by hand on a shared lab kit: `assets/lab.css` for the interface and `assets/lab-bridge.js` for data colours, marker shapes, colour ramps, responsive canvases, tooltips and theme sync. `docs/lab-kit.md` documents the kit, and `labs/k-means.html` is the reference implementation. Each lab keeps its original algorithm; the interface, colour encoding, responsiveness and a number of bugs were redone.
+The playgrounds began as the embedded applications on the author's Google Site. They have since been rebuilt by hand on a shared lab kit: `assets/lab.css` for the interface and `assets/lab-bridge.js` for data colours, marker shapes, colour ramps, responsive canvases, tooltips and theme sync. `docs/lab-kit.md` documents the kit. Playgrounds are being moved one by one to a second generation of it, the studio layout: a single window that fits the visitor's screen, with a large stage, one-click experiments and a timeline to scrub. `labs/gradient-descent-visualizer.html` is its reference implementation.
 
 Data colours come from a palette validated for colour-vision deficiency and contrast on the plot surface. Clusters and other categories use fixed colours paired with marker shapes, magnitudes use a one-hue ramp, and signed values use a blue to grey to red scale. Interface accents follow the site's accent theme live, even though each lab runs in a sandboxed frame.
 
-Each lab launches on demand to avoid running expensive visualizations in the background. **Open full window** provides a dedicated workspace. CSV input in the tree builder is processed locally in the visitor's browser.
+Each lab launches on demand to avoid running expensive visualizations in the background. Until then its page shows a picture of the playground itself, taken with `node scripts/capture_labs.mjs`. **Copy link** shares a playground with its current settings, **Full screen** fills the screen with it, and **New tab** opens it on its own. CSV input in the tree builder is processed locally in the visitor's browser.
 
 The original manifold demo uses handcrafted geometric projections; it is explicitly labeled as an illustrative concept demo. The attention demo uses simulated patterns and illustrative next-token probabilities. Neither is presented as a trained model or a numerical implementation of the named manifold algorithms.
 

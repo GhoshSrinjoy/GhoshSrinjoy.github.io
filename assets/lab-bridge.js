@@ -1,5 +1,6 @@
 /* Lab kit runtime. Load this synchronously in <head> so window.SGLab exists before a lab's own script runs.
-   Only layout height is sent to the embedding portfolio; the theme name is the only thing received from it. */
+   A lab sends its height, and its settings when the visitor asks for a link. It receives the theme and the
+   height the page has to offer. */
 window.SGLab = (() => {
   'use strict';
   const root = document.documentElement;
@@ -22,6 +23,27 @@ window.SGLab = (() => {
     if (event.source === parent && event.data?.type === 'sg-theme') applyTheme(event.data.theme);
   });
   const reducedMotion = params.get('motion') === 'off' || matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  /* ------------------------------------------------------------- Room and links */
+  // How much height there is to fill. A frame can't see the visitor's window, so the page passes it in.
+  function setRoom(height) { if (Number.isFinite(height)) root.style.setProperty('--room', `${Math.round(Math.min(1400, Math.max(420, height)))}px`); }
+  if (embedded) setRoom(parseFloat(params.get('room')));
+  else { const measure = () => setRoom(innerHeight - 150); measure(); addEventListener('resize', measure); }
+  // A lab registers describe() to turn its settings into a short query string. That string travels in the
+  // address after #, comes back as SGLab.saved, and is untrusted: labs clamp whatever they read from it.
+  const saved = new URLSearchParams(location.hash.slice(1, 1500));
+  let describe = null, saveTimer = 0;
+  function share(callback) { describe = callback; }
+  function touched() {
+    if (embedded || !describe) return;
+    clearTimeout(saveTimer);
+    saveTimer = setTimeout(() => { try { history.replaceState(null, '', `#${describe()}`); } catch { /* Some browsers limit how often the address may change. */ } }, 400);
+  }
+  addEventListener('message', event => {
+    if (event.source !== parent) return;
+    if (event.data?.type === 'sg-lab-room') setRoom(event.data.height);
+    if (event.data?.type === 'sg-lab-describe') parent.postMessage({ type: 'sg-lab-state', state: describe ? describe() : '' }, '*');
+  });
 
   /* ---------------------------------------------------------------- Colour */
   // Validated on the dark plot surface (#0b0d16): lightness band, chroma floor, adjacent CVD and
@@ -115,6 +137,30 @@ window.SGLab = (() => {
     return view;
   }
 
+  // Runs draw() once on the next frame, however often it is asked to.
+  function scheduler(draw) { let queuedFrame = 0; return () => { if (!queuedFrame) queuedFrame = requestAnimationFrame(now => { queuedFrame = 0; draw(now); }); }; }
+  // A canvas that fills its box at any proportion. Coordinates are CSS pixels.
+  function surface(canvas, draw) {
+    const ctx = canvas.getContext('2d');
+    const view = {
+      ctx, width: 1, height: 1, dpr: 1,
+      begin() { ctx.setTransform(view.dpr, 0, 0, view.dpr, 0, 0); ctx.clearRect(0, 0, view.width, view.height); },
+      at(event) { const box = canvas.getBoundingClientRect(); return { x: event.clientX - box.left, y: event.clientY - box.top }; },
+    };
+    function resize() {
+      const width = canvas.clientWidth, height = canvas.clientHeight, dpr = Math.min(2, devicePixelRatio || 1);
+      if (!width || !height || (width === view.width && height === view.height && dpr === view.dpr)) return false;
+      view.width = width; view.height = height; view.dpr = dpr;
+      canvas.width = Math.round(width * dpr); canvas.height = Math.round(height * dpr);
+      return true;
+    }
+    view.resize = resize;
+    resize();
+    // Drawn right away on a size change: waiting for the next frame would show an empty canvas.
+    queueMicrotask(() => new ResizeObserver(() => { if (resize()) draw(); }).observe(canvas));
+    return view;
+  }
+
   /* --------------------------------------------------------------- Tooltip */
   let tip = null;
   const tooltip = {
@@ -148,7 +194,7 @@ window.SGLab = (() => {
   let queued = false;
   function reportSize() {
     queued = false;
-    const height = Math.ceil(document.body.getBoundingClientRect().height + 12);
+    const height = Math.ceil(document.body.getBoundingClientRect().height + (document.querySelector('.studio') ? 0 : 12));
     if (Math.abs(height - lastHeight) > 3) {
       lastHeight = height;
       if (embedded) parent.postMessage({ type: 'sg-lab-height', height }, '*');
@@ -201,6 +247,6 @@ window.SGLab = (() => {
     unassigned: () => css('--unassigned', '#7b7f93'),
     accent: n => css(`--a${n}`, '#4aa3ff'),
     onTheme(listener) { themeListeners.add(listener); return () => themeListeners.delete(listener); },
-    fitCanvas, tooltip, escapeHTML, syncRanges, status, resize: queueSize,
+    fitCanvas, surface, scheduler, tooltip, escapeHTML, syncRanges, status, resize: queueSize, saved, share, touched,
   };
 })();

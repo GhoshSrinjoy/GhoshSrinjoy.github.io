@@ -3,11 +3,70 @@
 Every playground in `labs/` is a standalone HTML document built on two shared files:
 
 - `assets/lab.css` supplies the interface: tokens, layout, panels, controls, data display.
-- `assets/lab-bridge.js` supplies `window.SGLab`: data colours, marker shapes, colour ramps, a responsive canvas helper, a tooltip, theme sync with the portfolio, and iframe height reporting.
+- `assets/lab-bridge.js` supplies `window.SGLab`: data colours, marker shapes, colour ramps, responsive canvas helpers, a tooltip, theme sync with the portfolio, settings that travel in a link, and iframe height reporting.
 
-`labs/k-means.html` is the reference implementation. Read it before building or changing a lab.
+Labs with a 3D view add a third: `assets/lab-3d.js` supplies `window.SG3D`, an orbit camera and its pointer handling.
 
-## Document skeleton
+There are two layouts. **Studio** is the one to use. `labs/gradient-descent-visualizer.html` is its reference implementation: read it before building or changing a lab. The older card layout further down remains for labs that haven't been moved yet.
+
+## The studio layout
+
+One window, divided by hairlines, that always fits the visitor's screen: nobody has to scroll between a control and the thing it changes.
+
+```text
++--------+--------------------------+-------------+
+| rail   | stage                    | inspector   |
+| scenes |   .hud-top               |  .sect      |
+|        |                          |  .sect      |
+|        |              .hud-bottom |             |
+|        +--------------------------+             |
+|        | note: what to notice     |             |
++--------+--------------------------+             |
+| transport | strip: chart, timeline|             |
++-----------+-----------------------+-------------+
+```
+
+```html
+<div class="lab">
+  <header class="lab-head">…h1 + back link…</header>            <!-- hidden automatically when embedded -->
+  <div class="studio">                                          <!-- add .no-rail when there are no scenes -->
+    <div class="rail" role="group">…button.scene (picture + name)…</div>
+    <section class="stage"><canvas></canvas>
+      <div class="hud hud-top">….pill….hud-side…</div>
+      <div class="hud hud-bottom">….key…</div>
+    </section>
+    <div class="note"><p></p><div class="tries">…button.try…</div></div>
+    <section class="dock"><div class="transport">…</div><div class="strip"><canvas></canvas></div></section>
+    <aside class="inspector">….sect….dial….pair….figures…</aside>
+  </div>
+</div>
+```
+
+What makes a lab feel right, in order of importance:
+
+1. **Work the result out ahead of time, then play it back.** A slider change recomputes the whole run and redraws in the same frame. Play, step and scrub only move a playhead.
+2. **Touch the picture, not the panel.** Whatever can be dragged on the stage should be: start points, centroids, the view itself. Give it a keyboard way too.
+3. **The note says what to notice**, and each `.try` button changes one thing that proves the point. Run every try and read the outcome before writing its sentence. Defaults come from measurements, not guesses.
+4. **Open on something worth looking at**, already running.
+5. Controls are single lines (`.dial`: name, track, value). Rare ones go under "More settings".
+
+The page passes in how much height it has (`--room`), so size the stage with CSS and draw into whatever size you get (`SGLab.surface`). Below 1080px the rail becomes a strip above the stage; below 860px everything stacks.
+
+### Settings in a link
+
+```js
+SGLab.share(() => new URLSearchParams({ s: scene, k }).toString()); // asked for when a visitor presses Copy link
+SGLab.touched();                                                   // after every change, keeps the address current
+const k = clamp(Number(SGLab.saved.get('k')) || 3, 2, 8);          // on load; untrusted, so always clamp
+```
+
+### Pictures
+
+`node scripts/capture_labs.mjs <slug>` takes the picture a lab's page shows before launch and saves it as `assets/labs/<slug>.webp`. Run it again after changing how a lab looks when it opens. Add the lab to `LABS` in that script and write its `picture` description in `scripts/content.py`.
+
+`window.lab` exposes a lab's state and main functions, for the capture script and for the checks in `docs/verification.md`.
+
+## The card layout
 
 ```html
 <!doctype html>
@@ -36,7 +95,7 @@ Every playground in `labs/` is a standalone HTML document built on two shared fi
 </html>
 ```
 
-On screens under 860px the stage moves above the sidebar, so the main actions live in the panel's `.toolbar`, next to the plot.
+`labs/k-means.html` shows it in use. On screens under 860px the stage moves above the sidebar, so the main actions live in the panel's `.toolbar`, next to the plot.
 
 ## Components
 
@@ -68,9 +127,19 @@ On screens under 860px the stage moves above the sidebar, so the main actions li
 | `diverging(t)`, `divergingRGB(t)`, `divergingCSS` | Blue to grey to red, `t` in -1..1. |
 | `ink()`, `muted()`, `faint()`, `grid()`, `axis()`, `plot()`, `unassigned()`, `accent(n)` | Chart chrome read from the stylesheet. |
 | `fitCanvas(canvas, width, height, draw)` | Fixed logical coordinates with a crisp, responsive backing store. Returns `{ctx, begin(), px(n), mark(n), toLogical(event), toClient(x, y), scale, dpr}`. Call `view.begin()` at the top of `draw`. The first `draw` runs after your script finishes initialising. |
+| `surface(canvas, draw)` | A canvas that fills its box at any proportion, in CSS pixels. Returns `{ctx, width, height, dpr, begin(), at(event)}`. |
+| `scheduler(draw)` | Returns a function that runs `draw(now)` once on the next frame, however often it is called. When an animation has several phases, make sure the last frame of one asks for the first frame of the next. |
+| `share(describe)`, `saved`, `touched()` | Settings in a link, as above. |
 | `tooltip.show(clientX, clientY, html)`, `tooltip.hide()`, `escapeHTML(text)` | One shared tooltip. Escape any user-supplied text. |
 | `status(el, state, text)`, `syncRanges()`, `resize()` | Status bar, refresh range fills after setting `value` from code, re-report height. |
 | `onTheme(listener)`, `embedded`, `reducedMotion` | Redraw on theme change; skip non-essential animation when `reducedMotion` is true. |
+
+## `SG3D`
+
+| Member | Purpose |
+|---|---|
+| `camera({yaw, pitch, zoom, fov, target})` | World space is right-handed with z up. `update(width, height)`, then `project(x, y, z)` gives `[screenX, screenY, depth]`; `ray(px, py)` goes the other way; `fit(corners, marginX, marginY)` returns the distance that keeps every corner in view; `matrix` feeds a WebGL layer. |
+| `orbit(element, pose, {change, tap, hover, leave, enabled, pitch, yaw, inertia})` | Drag to turn, pinch or Ctrl + wheel to zoom, arrow keys when focused. A plain wheel and vertical swipes still scroll the page. `tap` is a press without movement. |
 
 ## Data colour rules
 

@@ -62,8 +62,8 @@ main{position:relative}
 .skip-link:focus{top:14px}
 
 /* Serif italic accent used inside headlines */
-h1 em,h2 em,.lab-launch-title em,.hero-statement em,.footer-tagline em,.bento-signature em{font-family:var(--serif);font-style:italic;font-weight:400;font-size:1.08em;letter-spacing:-.015em}
-h1 em,h2 em,.lab-launch-title em,.hero-statement em,.footer-tagline em,.bento-signature em,
+h1 em,h2 em,.hero-statement em,.footer-tagline em,.bento-signature em{font-family:var(--serif);font-style:italic;font-weight:400;font-size:1.08em;letter-spacing:-.015em}
+h1 em,h2 em,.hero-statement em,.footer-tagline em,.bento-signature em,
 h1 em .w,h2 em .w{background:var(--grad);-webkit-background-clip:text;background-clip:text;color:transparent;padding:.08em .14em .28em .04em;margin:-.08em -.14em -.28em -.04em}
 
 .eyebrow{display:flex;align-items:center;font:500 13px/1.4 var(--mono);letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
@@ -283,7 +283,7 @@ h1 em .w,h2 em .w{background:var(--grad);-webkit-background-clip:text;background
 .chart-line{stroke:var(--a3);stroke-width:1.6;stroke-linecap:round}
 .chart-node{stroke:var(--a2);fill:color-mix(in srgb,var(--a2) 22%,#05060b)}
 .trajectory{stroke:var(--a1);stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
-.lab-card:hover .dot,.article-feature:hover .dot,.lab-launch:hover .dot{animation:dot-drift 2.6s ease-in-out infinite alternate}
+.lab-card:hover .dot,.article-feature:hover .dot{animation:dot-drift 2.6s ease-in-out infinite alternate}
 .dot:nth-of-type(3n){animation-delay:-.9s}
 .dot:nth-of-type(3n+1){animation-delay:-1.7s;animation-direction:alternate-reverse}
 .lab-card:hover .cluster-ring,.article-feature:hover .cluster-ring{animation:ring-pulse 2.2s ease-in-out infinite alternate}
@@ -359,20 +359,38 @@ h1 em .w,h2 em .w{background:var(--grad);-webkit-background-clip:text;background
 
 /* 10 Labs ----------------------------------------------------------------- */
 .lab-intro{padding:clamp(130px,13vw,180px) 0 44px}
+/* On a playground page the tool matters most, so its heading stays short and the launch button is beside it. */
+.lab-intro.has-action{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:end;gap:28px 48px;padding:clamp(104px,8.4vw,124px) 0 30px}
+.lab-intro.has-action .back-link{margin-bottom:24px}
+.lab-intro.has-action h1{margin:14px 0 16px;font-size:clamp(36px,4.7vw,70px);line-height:1.02}
+.lab-intro.has-action p{max-width:700px;font-size:clamp(16px,1.25vw,18px);color:var(--muted)}
+.lab-intro-action{padding-bottom:4px}
 .back-link{display:inline-flex;align-items:center;gap:10px;margin-bottom:44px;font-size:12.5px;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);transition:color .3s,gap .4s var(--ease)}
 .back-link:hover{color:var(--ink);gap:16px}
 .lab-intro h1{margin:22px 0 24px;font-size:clamp(42px,6.4vw,96px);font-weight:600;line-height:.98;letter-spacing:-.055em}
 .lab-intro>p{max-width:760px;font-size:clamp(17px,1.5vw,20px)}
 .lab-section{padding-bottom:clamp(80px,10vw,140px)}
-.lab-shell-bar{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px;padding:16px 24px;border-bottom:1px solid var(--line);background:rgba(255,255,255,.03)}
-.lab-shell-bar>span,.lab-shell-bar>a{display:inline-flex;align-items:center;gap:10px;font-size:12.5px;letter-spacing:.06em;text-transform:uppercase}
-.lab-shell-bar>a{color:var(--a3)}
-.lab-shell-bar>a:hover{color:var(--ink)}
-.lab-launch{display:grid;grid-template-columns:1.15fr 1fr;align-items:center;gap:clamp(24px,5vw,64px);min-height:380px;padding:clamp(24px,5vw,64px)}
-.lab-launch-visual{padding:18px;border-radius:20px;background:radial-gradient(ellipse at 50% 40%,color-mix(in srgb,var(--a2) 20%,transparent),transparent 74%);box-shadow:inset 0 0 0 1px var(--line)}
-.lab-launch-visual svg{display:block;width:100%}
-.lab-launch-title{margin:16px 0 30px;font-size:clamp(32px,4vw,56px);font-weight:500;line-height:1.05;letter-spacing:-.04em;color:var(--ink)}
-.lab-launch p:not(.lab-launch-title){margin-top:16px;font-size:14px}
+.lab-shell{overflow:hidden}
+/* On wide screens a playground may be wider than the text around it. */
+@media(min-width:1440px){.lab-shell{--wide:min(1560px,calc(100vw - 2*var(--gutter)));width:var(--wide);margin-inline:calc((100% - var(--wide))/2)}}
+.lab-shell-bar{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:50px;padding:6px 10px 6px 20px;border-bottom:1px solid var(--line);background:rgba(255,255,255,.03)}
+.lab-shell-name{display:inline-flex;align-items:center;gap:11px;overflow:hidden;font-size:14.5px;font-weight:500;letter-spacing:-.01em;white-space:nowrap}
+.lab-tools,.lab-tools>span{display:flex;align-items:center;gap:2px}
+.lab-tools button,.lab-tools a{display:inline-flex;align-items:center;gap:8px;min-height:36px;padding:0 12px;border:0;border-radius:10px;font-size:13.5px;font-weight:500;color:var(--muted);background:none;transition:color .25s,background .25s}
+.lab-tools button:hover,.lab-tools a:hover{color:var(--ink);background:rgba(255,255,255,.08)}
+.lab-tools [hidden]{display:none}
+.lab-shell:fullscreen{border-radius:0;background:var(--bg)}
+.lab-shell:fullscreen::backdrop{background:var(--bg)}
+.lab-poster{position:relative;display:block;width:100%;padding:0;border:0;color:var(--ink);background:none;overflow:hidden}
+.lab-poster-image{display:block}
+.lab-poster img{display:block;width:100%;height:auto;transition:scale 1.2s var(--ease),opacity .5s}
+.lab-poster .lab-poster-image>svg{display:block;width:min(100%,760px);margin:0 auto;padding:clamp(20px,4vw,56px)}
+.lab-poster::after{content:'';position:absolute;inset:0;background:radial-gradient(ellipse 60% 70% at 50% 50%,rgba(5,6,11,.5),rgba(5,6,11,.12));transition:opacity .5s}
+.lab-poster:hover img{scale:1.012}
+.lab-poster:hover::after{opacity:.55}
+.lab-poster-play{position:absolute;z-index:1;top:50%;left:50%;display:grid;place-items:center;width:clamp(72px,8vw,104px);aspect-ratio:1;margin:0;translate:-50% -50%;border-radius:50%;color:#05060b;background:var(--ink);box-shadow:0 0 0 10px rgba(244,243,239,.12),0 24px 60px -10px #000;transition:scale .5s var(--ease),box-shadow .5s}
+.lab-poster-play svg{margin-left:5px;fill:currentColor}
+.lab-poster:hover .lab-poster-play{scale:1.08;box-shadow:0 0 0 18px rgba(244,243,239,.1),0 24px 60px -10px #000}
 .lab-frame{display:block;width:100%;border:0;background:transparent}
 .lab-notice{margin-top:18px;padding:18px 24px;border-radius:18px;font-size:15px;line-height:1.7;color:color-mix(in srgb,var(--warm) 45%,var(--ink));background:color-mix(in srgb,var(--warm) 7%,transparent);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--warm) 28%,transparent)}
 .lab-guide{display:grid;grid-template-columns:1fr 1fr;gap:18px;margin-top:18px}
@@ -388,6 +406,7 @@ h1 em .w,h2 em .w{background:var(--grad);-webkit-background-clip:text;background
 .explainer-head h2{font-size:clamp(30px,3.9vw,56px);font-weight:500}
 .explainer-head p{margin-top:18px;font-size:clamp(17px,1.4vw,19px);line-height:1.65}
 .steps,.feature-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,250px),1fr));gap:18px;margin:0;padding:0;list-style:none}
+.steps:has(>:nth-child(5):last-child){grid-template-columns:repeat(auto-fit,minmax(min(100%,210px),1fr))}
 .feature-grid{grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr))}
 .steps li,.feature-grid>div{padding:clamp(22px,2.2vw,30px)}
 .step-number{display:block;margin-bottom:clamp(20px,3vw,44px);font-size:13px;letter-spacing:.1em;color:var(--a3)}
@@ -511,7 +530,6 @@ html[data-vt=theme] *,html[data-vt=theme] *::before{view-transition-name:none!im
   .article-feature{grid-template-columns:1fr}
   .article-art{border-right:0;border-bottom:1px solid var(--line)}
   .contact-grid{grid-template-columns:1fr}
-  .lab-launch{grid-template-columns:1fr;min-height:0}
   .lab-guide{grid-template-columns:1fr}
   .project-hero.is-portrait{display:block}
   .bento-signature{margin-left:0}
@@ -546,5 +564,8 @@ html[data-vt=theme] *,html[data-vt=theme] *::before{view-transition-name:none!im
   .article-row .arrow-circle{width:44px;height:44px}
   .contact-buttons .button{flex:1;justify-content:space-between}
   .footer-links{gap:22px}
-  .lab-shell-bar{padding:14px 18px}
+  .lab-shell-bar{padding:6px 6px 6px 14px}
+  .lab-tools button,.lab-tools a{padding:0 10px}
+  .lab-tools button span,.lab-tools a span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+  .lab-intro.has-action{grid-template-columns:1fr}
 }

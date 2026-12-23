@@ -70,3 +70,15 @@ Defects fixed, by lab:
 - The clustering comparison on the K-Means page is now a normal table in the page instead of a frame, so search engines can read it. `labs/k-means-1.html` was removed.
 - Changed pages were rendered at 1440x900 and in phone emulation at 390x844: no overflow and no script errors. All seven playgrounds launch from their pages.
 - Fixed on the way: the bottom of the "j" and "y" in the home page heading and in the italic accent words was cut off, and `scripts/package_preview.py` failed on Windows because of the Analytics tag's external address. The offline preview now leaves that tag out, so it can't count visits.
+
+## Gradient descent playground, second generation
+
+23 December 2026
+
+- The lab was rewritten on the new studio layout (`docs/lab-kit.md`): a WebGL terrain with contour lines, five optimizers side by side, a loss chart that doubles as a timeline, formulas typed by the visitor, and settings that travel in a link.
+- Mathematics: symbolic gradients and second derivatives match central finite differences to 2.7e-8 or better on eight functions. Formulas are parsed, never evaluated as code; malformed ones are rejected with a readable message.
+- Every caption and every one-click experiment was run and its outcome read back before its sentence was written. The rates each landscape opens with come from a search over learning rates.
+- In Chrome: opens inside its page and fits the window at 1366x650, 1440x790, 1536x730 and 1920x960. Checked in phone emulation at 390x844, with motion off, without WebGL (a flat map replaces the 3D view), in full screen, in all three themes, and through a copied link. No console errors and no sideways scrolling.
+- Checked by driving real pointer and key events: dragging the start, clicking the surface, turning the view, scrubbing the chart, stepping, typing good, bad and hostile formulas, and opening links with nonsense values.
+- Found and fixed while testing: after a change of landscape the run didn't start until the mouse moved, because the last frame of the transition never asked for the next one.
+- Playback inside the page ran at 145 frames per second on the development machine (discrete GPU). Slower hardware, Safari and Firefox were not tested.

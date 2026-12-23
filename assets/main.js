@@ -344,22 +344,55 @@
   });
 
   /* ------------------------------------------------------------------ Labs */
-  document.querySelector('[data-launch-lab]')?.addEventListener('click', event => {
-    const button = event.currentTarget;
-    const iframe = document.querySelector('[data-lab-frame]');
-    // The query string lets the lab paint in the right theme on its very first frame.
-    iframe.src = `${button.dataset.launchLab}?theme=${encodeURIComponent(currentTheme())}${motionOn() ? '' : '&motion=off'}`;
-    iframe.hidden = false;
+  const labFrame = document.querySelector('[data-lab-frame]');
+  const launchers = [...document.querySelectorAll('[data-launch-lab]')];
+  const shell = document.querySelector('.lab-shell');
+  const toolbar = document.querySelector('[data-lab-tools]');
+  // The height a playground can fill below its title bar. The site header hides while one is in view.
+  const labRoom = () => innerHeight - (document.fullscreenElement === shell ? 50 : 78);
+  function launchLab(state = '') {
+    const top = shell.getBoundingClientRect().top + scrollY - 14;
+    scrollTo({ top, behavior: motionOn() ? 'smooth' : 'auto' });
+    if (!labFrame.hidden) return;
+    // The query string lets the lab paint in the right theme and at the right size on its very first frame.
+    labFrame.src = `${launchers[0].dataset.launchLab}?theme=${encodeURIComponent(currentTheme())}&room=${Math.round(labRoom())}${motionOn() ? '' : '&motion=off'}${state ? `#${state}` : ''}`;
+    labFrame.hidden = false;
     document.querySelector('[data-lab-placeholder]').hidden = true;
-    iframe.addEventListener('load', () => { iframe.focus(); }, { once: true });
-  });
-  window.addEventListener('message', event => {
-    const frames = [...document.querySelectorAll('.lab-frame')];
-    const frame = frames.find(candidate => candidate.contentWindow === event.source);
-    if (!frame || event.data?.type !== 'sg-lab-height' || !Number.isFinite(event.data.height)) return;
-    const height = Math.max(300, Math.min(6000, Math.ceil(event.data.height)));
-    if (Math.abs(frame.getBoundingClientRect().height - height) > 3) frame.style.height = `${height}px`;
-  });
+    if (toolbar) toolbar.hidden = false;
+    labFrame.addEventListener('load', () => { labFrame.focus({ preventScroll: true }); }, { once: true });
+  }
+  if (labFrame && launchers.length) {
+    for (const launcher of launchers) launcher.addEventListener('click', event => { event.preventDefault(); launchLab(); });
+    // A shared link carries the playground's settings after #lab. They go to the sandboxed lab, which checks them.
+    if (location.hash.startsWith('#lab?')) launchLab(location.hash.slice(5));
+    addEventListener('resize', () => labFrame.contentWindow?.postMessage({ type: 'sg-lab-room', height: labRoom() }, '*'));
+    document.addEventListener('fullscreenchange', () => {
+      const full = document.fullscreenElement === shell, label = document.querySelector('[data-lab-full] span');
+      if (label) label.textContent = full ? 'Exit full screen' : 'Full screen';
+      labFrame.contentWindow?.postMessage({ type: 'sg-lab-room', height: labRoom() }, '*');
+    });
+    const fullButton = document.querySelector('[data-lab-full]');
+    if (fullButton) {
+      if (!shell.requestFullscreen) fullButton.hidden = true;
+      fullButton.addEventListener('click', () => { if (document.fullscreenElement) document.exitFullscreen(); else shell.requestFullscreen().catch(() => {}); });
+    }
+    const copyLink = document.querySelector('[data-lab-link]');
+    copyLink?.addEventListener('click', () => labFrame.contentWindow.postMessage({ type: 'sg-lab-describe' }, '*'));
+    addEventListener('message', async event => {
+      if (event.source !== labFrame.contentWindow || !event.data) return;
+      if (event.data.type === 'sg-lab-height' && Number.isFinite(event.data.height)) {
+        const height = Math.max(300, Math.min(6000, Math.ceil(event.data.height)));
+        if (Math.abs(labFrame.getBoundingClientRect().height - height) > 3) labFrame.style.height = `${height}px`;
+      }
+      if (event.data.type === 'sg-lab-state' && typeof event.data.state === 'string') {
+        const link = location.href.split('#')[0] + (event.data.state ? `#lab?${event.data.state.slice(0, 1500)}` : '');
+        const label = copyLink.querySelector('span'), before = label.dataset.label || label.textContent; label.dataset.label = before;
+        history.replaceState(history.state, '', link);
+        try { await navigator.clipboard.writeText(link); label.textContent = 'Link copied'; } catch { label.textContent = 'Link is in the address bar'; }
+        setTimeout(() => { label.textContent = before; }, 2400);
+      }
+    });
+  }
 
   root.classList.add('js-ready');
 })();
