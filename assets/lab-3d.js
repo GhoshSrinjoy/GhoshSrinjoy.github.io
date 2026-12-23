@@ -59,10 +59,11 @@ window.SG3D = (() => {
   }
 
   // Drag to turn, pinch or Ctrl + wheel to zoom, arrow keys when focused. Plain wheel and vertical swipes keep
-  // scrolling the page. A press without movement is a tap.
-  function orbit(element, cam, { change = () => {}, tap = () => {}, hover = () => {}, leave = () => {}, enabled = () => true, pitch = [.12, 1.45], yaw = null, inertia = true } = {}) {
+  // scrolling the page. A press without movement is a tap. A finger turns the scene sideways only, unless `tilt` is on.
+  function orbit(element, cam, { change = () => {}, tap = () => {}, hover = () => {}, leave = () => {}, enabled = () => true, pitch = [.12, 1.45], yaw = null, inertia = true, tilt = false } = {}) {
     const pointers = new Map();
-    let moved = 0, vx = 0, vy = 0, glide = 0, pinch = 0;
+    let moved = 0, vx = 0, vy = 0, glide = 0, pinch = 0, latest = 0;
+    const level = event => event.pointerType === 'touch' && !tilt;
     element.style.touchAction = 'pan-y';
     const turn = (dx, dy) => {
       cam.yaw -= dx * .0075; if (yaw) cam.yaw = clamp(cam.yaw, yaw[0], yaw[1]);
@@ -85,16 +86,17 @@ window.SG3D = (() => {
       if (pointers.size === 2) { const size = spread(); if (pinch) zoom(size / pinch); pinch = size; moved = 99; return; }
       const dx = now[0] - last[0], dy = now[1] - last[1]; moved += Math.hypot(dx, dy);
       if (moved < 4 || !enabled()) return;
-      element.dataset.turning = '';
-      vx = vx * .6 + dx * .4; vy = vy * .6 + dy * .4; turn(dx, event.pointerType === 'touch' ? 0 : dy);
+      element.dataset.turning = ''; latest = performance.now();
+      vx = vx * .6 + dx * .4; vy = vy * .6 + dy * .4; turn(dx, level(event) ? 0 : dy);
     });
     const end = event => {
       const last = pointers.get(event.pointerId); if (!last) return;
       pointers.delete(event.pointerId); delete element.dataset.turning;
       if (event.type === 'pointerup' && moved < 4) tap(last[0], last[1], event);
-      else if (event.type === 'pointerup' && inertia && enabled() && moved < 99999 && Math.hypot(vx, vy) > 1.2) {
+      // Letting go in full swing keeps it turning. Stopping first leaves it where it is.
+      else if (event.type === 'pointerup' && inertia && performance.now() - latest < 90 && enabled() && moved < 99999 && Math.hypot(vx, vy) > 1.2) {
         let before = performance.now();
-        const step = time => { const k = Math.min(3, (time - before) / 16.7); before = time; vx *= .93 ** k; vy *= .93 ** k; turn(vx * k, event.pointerType === 'touch' ? 0 : vy * k); if (Math.hypot(vx, vy) > .15) glide = requestAnimationFrame(step); };
+        const step = time => { const k = Math.min(3, (time - before) / 16.7); before = time; vx *= .93 ** k; vy *= .93 ** k; turn(vx * k, level(event) ? 0 : vy * k); if (Math.hypot(vx, vy) > .15) glide = requestAnimationFrame(step); };
         glide = requestAnimationFrame(step);
       }
     };

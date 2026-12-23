@@ -7,7 +7,9 @@ Every playground in `labs/` is a standalone HTML document built on two shared fi
 
 Labs with a 3D view add a third: `assets/lab-3d.js` supplies `window.SG3D`, an orbit camera and its pointer handling.
 
-The PCA and decision tree labs still run on an older pair, `assets/lab.css` and `assets/lab-bridge.js`. It goes when the last of them has moved.
+Labs that read a visitor's own table add `assets/lab-table.js` (`window.SGTable`), together with Papa Parse from `assets/vendor/`. `assets/data/samples.js` holds small public tables for them.
+
+The decision tree lab still runs on an older pair, `assets/lab.css` and `assets/lab-bridge.js`. It goes when that lab has moved.
 
 Read a finished lab before building or changing one. `labs/gradient-descent-visualizer.html` has a 3D stage and a chart that folds away, `labs/manifold-learning-visualizer.html` shows results side by side in a panel, and `labs/attention-visualization.html` puts real buttons on the picture.
 
@@ -164,7 +166,17 @@ The kit shows "Part of this playground didn't load" with a **Try again** button 
 | Member | Purpose |
 |---|---|
 | `camera({yaw, pitch, zoom, fov, target})` | World space is right-handed with z up. `update(width, height)`, then `project(x, y, z)` gives `[screenX, screenY, depth]`; `ray(px, py)` goes the other way; `frame(points, box, width, height)` returns the `{distance, shift}` that make the points fill a part of the canvas; `fit(corners, marginX, marginY)` does the same for a whole canvas; `matrix` feeds a WebGL layer. |
-| `orbit(element, pose, {change, tap, hover, leave, enabled, pitch, yaw, inertia})` | Drag to turn, pinch or Ctrl + wheel to zoom, arrow keys when focused. A plain wheel and vertical swipes still scroll the page. `tap` is a press without movement. |
+| `orbit(element, pose, {change, tap, hover, leave, enabled, pitch, yaw, inertia, tilt})` | Drag to turn, pinch or Ctrl + wheel to zoom, arrow keys when focused. A plain wheel and vertical swipes still scroll the page. `tap` is a press without movement. A finger turns the scene sideways only, unless `tilt` is on. |
+
+## `SGTable`
+
+| Member | Purpose |
+|---|---|
+| `read(text, name)` | CSV text in, `{name, rows, columns, notes}` out. A column is `{name, kind, values, gaps, levels}`: numbers with `NaN` for gaps, or text with `''` for gaps and its `levels`, most common first. Throws an `Error` with a sentence for the visitor when there is no table in the text. `notes` are sentences too, about rows and cells that were odd. |
+| `receive({button, done, fail, over})` | Takes a table from a button, from a file dropped anywhere, or from the clipboard, and hands its text to `done(text, name)`. |
+| `write(lines)`, `download(name, content, type)` | Cells to CSV text, and any content to a file. |
+
+Escape every name and value from a table before it goes into HTML.
 
 ## Color
 

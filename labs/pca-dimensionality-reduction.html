@@ -4,1008 +4,757 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="robots" content="noindex">
-<title>PCA dimensionality reduction playground | Srinjoy Ghosh</title>
+<title>PCA playground | Srinjoy Ghosh</title>
 <link rel="icon" type="image/svg+xml" href="../assets/favicon.svg">
-<link rel="stylesheet" href="../assets/lab.css">
-<script src="../assets/lab-bridge.js"></script>
+<link rel="stylesheet" href="../assets/lab-kit.css">
+<script src="../assets/lab-kit.js"></script>
+<script src="../assets/lab-3d.js"></script>
 <style>
-  /* Two plots share one panel: side by side when the stage has room, stacked when it does not. */
-  .lab-stage{container-type:inline-size}
-  .views{display:grid;grid-template-columns:minmax(0,1fr);gap:12px;padding:10px 12px 0}
-  .view{display:grid;grid-template-rows:auto 1fr;gap:8px;min-width:0;margin:0}
-  .view .plot{margin:0}
-  .view-head{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:6px 12px;min-height:40px;padding-left:8px}
-  .view-head h3{font-size:13.5px;font-weight:500}
-  .view-head small{margin-left:10px;font:500 11.5px/1 var(--mono);letter-spacing:.06em;color:var(--faint)}
-  .view-head .seg{flex:none}
-  .seg>button:disabled{opacity:.4;cursor:not-allowed}
-  .seg>button:disabled:hover{color:var(--muted)}
-  #plot3d{cursor:grab;touch-action:pan-y;-webkit-user-select:none;user-select:none}
-  #plot3d.is-dragging{cursor:grabbing}
-  #plot2d{cursor:crosshair}
-  .plot-empty{align-content:center;gap:4px;font-size:13px;line-height:1.5}
-  .plot-empty b{font-size:14.5px;font-weight:500;color:var(--muted)}
-  .key{padding:12px 20px 14px}
-  .legend{gap:8px 22px}
-  .legend .count{font:12px var(--mono);color:var(--faint)}
-  #run{min-width:152px}
-  /* Room for two lines, so the panel does not change height while a run narrates itself. */
-  #status{min-height:64px}
-
-  /* What the decomposition found: one card per idea. */
-  .cards{display:grid;grid-template-columns:minmax(0,1fr);gap:16px}
-  .cards>.group{align-content:start}
-  .bars{display:grid;gap:14px;margin:0;padding:0;list-style:none}
-  .bars li{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:6px 10px}
-  .bar-name{font:500 12.5px/1 var(--mono);color:var(--ink)}
-  /* One series, so one colour. Bars grow from a square baseline to a rounded data end. */
-  .bar-track{height:10px;border-radius:0 4px 4px 0;background:rgba(255,255,255,.07);overflow:hidden}
-  .bar-fill{display:block;width:0;height:100%;border-radius:0 4px 4px 0;background:var(--s1);transition:width .7s var(--ease)}
-  .bar-value{min-width:48px;text-align:right;font:500 13px/1 var(--mono);color:var(--ink)}
-  .bar-note{grid-column:2/-1;display:flex;justify-content:space-between;gap:10px;font-size:12px;color:var(--faint)}
-  .matrix{table-layout:fixed;border-collapse:separate;border-spacing:4px;margin:-4px;width:calc(100% + 8px);font:12.5px/1.2 var(--mono)}
-  .matrix th,.matrix td{padding:0;border:0;text-align:center}
-  .matrix th{position:static;font:500 11.5px/1.2 var(--mono);letter-spacing:.04em;text-transform:none;color:var(--muted);background:none}
-  .matrix thead th{padding-bottom:2px}
-  .matrix thead td,.matrix tbody th{width:36px}
-  .matrix tbody th{text-align:left}
-  .matrix tbody td,.matrix tbody tr:hover td{padding:10px 4px 9px;border-radius:9px;color:var(--ink);background:rgba(255,255,255,.035);box-shadow:inset 0 0 0 1px var(--line)}
-  /* A centred bar under each number: direction and hue give the sign, length gives the size. */
-  .mini{display:block;position:relative;height:3px;margin:8px 5px 0;border-radius:2px;background:rgba(255,255,255,.08)}
-  .mini::before{content:'';position:absolute;top:0;bottom:0;left:50%;width:calc(var(--v,0)*50%);border-radius:0 2px 2px 0;background:var(--c,transparent)}
-  .mini.neg::before{left:auto;right:50%;border-radius:2px 0 0 2px}
-  .mini::after{content:'';position:absolute;top:-2px;bottom:-2px;left:calc(50% - .5px);width:1px;background:var(--axis)}
-
-  @container (min-width:620px){.views{grid-template-columns:repeat(2,minmax(0,1fr))}}
-  @container (min-width:540px){.cards{grid-template-columns:repeat(2,minmax(0,1fr))}.cards>:first-child{grid-column:1/-1}}
-  @container (min-width:800px){.cards{grid-template-columns:minmax(0,1.2fr) minmax(0,1fr) minmax(0,1fr)}.cards>:first-child{grid-column:auto}}
-  @media(max-width:520px){
-    .views{padding:8px 8px 0}
-    .key{padding:12px 16px}
-    #status{min-height:86px}
-  }
+  #view{cursor:grab}
+  #view[data-turning]{cursor:grabbing}
+  .stage[data-empty] #view{cursor:default}
+  .phases{gap:.3em;padding:.25em}
+  .phases span{display:flex;align-items:center;height:2.2em;padding:0 .85em;border-radius:.72em;transition:color .2s,background .2s}
+  .phases span[data-on]{color:var(--ink);background:color-mix(in srgb,var(--a1) 34%,transparent)}
+  /* How much of the spread the view keeps: the number to play with. */
+  .meter{position:absolute;top:.35em;left:.5em;width:15.5em;max-width:calc(100% - 1em);text-shadow:0 1px 4px var(--plot),0 0 14px var(--plot);pointer-events:none}
+  .meter b{display:block;font-size:3.5em;font-weight:600;line-height:1;letter-spacing:-.045em;font-variant-numeric:tabular-nums}
+  .meter p{color:var(--muted)}
+  .gauge{position:relative;height:.5em;margin:.62em 0 .5em;border-radius:9em;background:rgba(255,255,255,.13);pointer-events:auto}
+  .gauge i{position:absolute;inset:0 auto 0 0;width:var(--w,0%);border-radius:inherit;background:var(--ink)}
+  .gauge u{position:absolute;top:-.3em;bottom:-.3em;left:var(--at,100%);width:2px;margin-left:-1px;border-radius:2px;background:var(--a3);box-shadow:0 0 0 2px var(--plot)}
+  .meter[data-found] .gauge i{background:var(--a3)}
+  .meter-foot{display:flex;align-items:center;justify-content:space-between;gap:.8em;min-height:2.4em}
+  .meter-foot .try{min-height:2.1em;padding:0 .85em;pointer-events:auto}
+  .legend{display:flex;flex-wrap:wrap;gap:.15em .95em;max-width:min(100%,34em);margin:0;color:var(--muted);text-shadow:0 1px 3px var(--plot)}
+  .legend span{display:inline-flex;align-items:center;gap:.4em}
+  .legend canvas{width:1.15em;height:1.15em}
+  .legend .scale-bar{width:7em;height:.45em;border-radius:9px}
+  /* One line per direction, as long as its share of the spread. */
+  .rays{display:grid;gap:.1em;margin:0 -.45em}
+  .ray{display:grid;grid-template-columns:4.6em minmax(0,1fr) 3.4em;align-items:center;gap:.6em;min-height:2.1em;padding:0 .45em;border:0;border-radius:.6em;text-align:left;color:var(--muted);background:none;transition:background .2s,color .2s}
+  button.ray:hover,.ray[data-on]{color:var(--ink);background:rgba(255,255,255,.07)}
+  .ray i{height:.62em;border-radius:.2em .35em .35em .2em;background:rgba(255,255,255,.1);overflow:hidden}
+  .ray i::before{content:'';display:block;width:max(2px,var(--w));height:100%;border-radius:inherit;background:var(--c)}
+  .ray b{font-weight:550;text-align:right;color:var(--ink);font-variant-numeric:tabular-nums}
+  /* How much of every measurement goes into a direction. */
+  .recipe{display:grid;grid-template-columns:minmax(0,1fr) repeat(var(--cols,3),3.7em);gap:2px;font-size:.95em}
+  .recipe>span{overflow:hidden;padding:.35em .3em .35em 0;text-overflow:ellipsis;white-space:nowrap;color:var(--muted)}
+  .recipe>span.top{padding-right:0;text-align:center}
+  .recipe>button{min-height:2em;padding:0;border:0;border-radius:.35em;font-variant-numeric:tabular-nums;color:var(--on);background:var(--c)}
+  .recipe>button:hover{box-shadow:0 0 0 2px var(--plot),0 0 0 3.5px var(--ink)}
+  .chips{display:flex;flex-wrap:wrap;gap:.35em}
+  .chips .chip{overflow:hidden;max-width:100%;text-overflow:ellipsis}
+  .digits{display:grid;grid-template-columns:repeat(10,minmax(0,1fr));gap:.22em}
+  .digits .chip{padding:0;text-align:center}
+  .tiles canvas{image-rendering:pixelated}
+  .drop{position:absolute;inset:0;z-index:5;display:grid;place-items:center;border-radius:1.25em;font-size:1.15em;background:color-mix(in srgb,var(--plot) 86%,transparent);box-shadow:inset 0 0 0 2px var(--a1);pointer-events:none}
+  /* Before there is a table. */
+  .invite{position:absolute;inset:0;display:grid;place-content:center;justify-items:center;gap:.9em;padding:1em;text-align:center;pointer-events:none}
+  .invite h2{font-size:1.9em;font-weight:550;letter-spacing:-.03em}
+  .invite p{max-width:30em;color:var(--muted);text-wrap:balance}
+  .invite div{display:flex;flex-wrap:wrap;justify-content:center;gap:.5em;pointer-events:auto}
+  .invite textarea{width:min(34em,90%);height:9em;pointer-events:auto;font:.93em/1.5 var(--mono);resize:none}
+  @media(max-width:1180px){.meter{font-size:.92em}}
+  @media(max-width:860px){.bar .phases{display:none}.meter b{font-size:2.8em}.legend{max-width:78%}}
 </style>
 </head>
 <body>
+<svg hidden><defs>
+  <symbol id="i-play" viewBox="0 0 24 24"><path fill="currentColor" d="M8 5.2v13.6a.8.8 0 0 0 1.2.7l11-6.8a.8.8 0 0 0 0-1.4l-11-6.8a.8.8 0 0 0-1.2.7z"/></symbol>
+  <symbol id="i-pause" viewBox="0 0 24 24"><path fill="currentColor" d="M7.5 5h3v14h-3zm6 0h3v14h-3z"/></symbol>
+  <symbol id="i-end" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" d="m7 6 7 6-7 6M17.5 6v12"/></symbol>
+  <symbol id="i-start" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" d="m17 6-7 6 7 6M6.5 6v12"/></symbol>
+  <symbol id="i-back" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" d="m14.5 6-6 6 6 6"/></symbol>
+  <symbol id="i-next" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" d="m9.5 6 6 6-6 6"/></symbol>
+</defs></svg>
+
 <div class="lab">
   <header class="lab-head">
-    <div><a class="lab-back" href="../spaces/pca-dimensionality-reduction/">&larr; Back to portfolio</a><h1>PCA dimensionality reduction</h1></div>
+    <h1>PCA playground</h1>
+    <a class="lab-back" href="../spaces/pca-dimensionality-reduction/">&larr; Back to portfolio</a>
   </header>
+  <div class="studio">
+    <section class="stage" id="stage" aria-label="The cloud of points">
+      <canvas id="view" tabindex="0" role="img" aria-label="A cloud of points in three dimensions. Drag it, or use the arrow keys, to turn it."></canvas>
+    </section>
+    <div class="free">
+      <div class="meter handle" id="meter"><b id="kept"></b><p id="keptText"></p><div class="gauge" id="gauge"><i></i><u></u></div><p class="meter-foot"><span id="bestText"></span><button class="try" type="button" id="best">Turn there</button></p></div>
+      <div class="legend corner-left handle" id="legend"></div>
+      <div class="corner handle" id="zoomer"></div>
+      <div class="invite" id="invite" hidden><h2>Your own table</h2><p>Drop a CSV file here. Every column with numbers becomes one direction, and PCA finds the widest two. The file stays on your device.</p><div id="inviteWays"><button class="try is-main" type="button" id="choose">Choose a file</button><button class="try" type="button" id="paste">Paste a table</button></div><textarea id="pasted" hidden aria-label="Your table as text" placeholder="Paste cells from a spreadsheet, or CSV text"></textarea><div id="pasteWays" hidden><button class="try is-main" type="button" id="use">Use this table</button><button class="try" type="button" id="never">Cancel</button></div></div>
+      <p class="drop" id="drop" hidden>Drop your CSV file here</p>
+    </div>
 
-  <div class="lab-app">
-    <aside class="lab-side">
-      <section class="group" aria-labelledby="g-data">
-        <h2 class="group-title" id="g-data">Dataset</h2>
-        <div class="field">
-          <label for="nSlider">Data points (N)</label><output id="nValue" for="nSlider">200</output>
-          <input type="range" id="nSlider" min="50" max="500" step="10" value="200">
+    <div class="bar">
+      <div><div class="pill phases" id="phases"><span data-part="center">Center</span><span data-part="find">Find the widest directions</span><span data-part="flat">Flatten</span></div></div>
+      <div><div class="pill seg" id="views" role="group" aria-label="View"><button type="button" data-value="cloud" aria-pressed="true">Cloud</button><button type="button" data-value="map" aria-pressed="false">Map</button></div></div>
+    </div>
+
+    <div class="card scenes" id="rail" role="group" aria-label="Data"></div>
+
+    <section class="card dock" aria-label="Step by step">
+      <div class="transport">
+        <div class="transport-row">
+          <button class="icon" type="button" id="toStart" aria-label="Back to the start"><svg aria-hidden="true"><use href="#i-start"/></svg></button>
+          <button class="icon" type="button" id="back" aria-label="One step back"><svg aria-hidden="true"><use href="#i-back"/></svg></button>
+          <button class="play" type="button" id="play" aria-label="Play"><svg aria-hidden="true"><use id="playIcon" href="#i-play"/></svg></button>
+          <button class="icon" type="button" id="next" aria-label="One step on"><svg aria-hidden="true"><use href="#i-next"/></svg></button>
+          <button class="icon" type="button" id="toEnd" aria-label="Go to the map"><svg aria-hidden="true"><use href="#i-end"/></svg></button>
         </div>
-        <div class="field">
-          <label for="kSlider">Clusters</label><output id="kValue" for="kSlider">3</output>
-          <input type="range" id="kSlider" min="1" max="5" step="1" value="3">
-        </div>
-        <div class="field">
-          <label for="spreadSlider">Cluster spread</label><output id="spreadValue" for="spreadSlider">1.5</output>
-          <input type="range" id="spreadSlider" min="0.5" max="3" step="0.1" value="1.5">
-          <p class="hint">Points fall uniformly within &plusmn;spread of their cluster centre on every axis. The sliders reshape the current dataset; New data draws fresh centres.</p>
-        </div>
+        <span class="transport-text" id="stepText"></span>
+        <input class="moment" type="range" id="time" min="0" max="1000" value="0" aria-label="Step">
+        <div class="dock-tools"></div>
+      </div>
+      <div class="dock-body"><div class="strip"><canvas id="climb" role="img" aria-label="Spread along the arrow after every step"></canvas></div></div>
+    </section>
+
+    <div class="caption" id="note"><p id="noteText"></p><div class="tries" id="tries"></div></div>
+
+    <aside class="card controls" aria-label="Settings">
+      <section class="sect" id="partDirections">
+        <header><h2>Directions</h2><button class="quiet" type="button" id="reset">Reset</button></header>
+        <div class="rays" id="rays" role="group" aria-label="How much of the spread every direction holds"></div>
+        <div class="pair" id="rowMap"><span class="has-tip">Map</span><div class="seg" id="map" role="group" aria-label="Directions the map shows"><button type="button" data-value="12">1 and 2</button><button type="button" data-value="13">1 and 3</button><button type="button" data-value="23">2 and 3</button></div></div>
       </section>
-
-      <section class="group" aria-labelledby="g-view">
-        <h2 class="group-title" id="g-view">3D view</h2>
-        <div class="field">
-          <label for="speedSlider">Rotation speed</label><output id="speedValue" for="speedSlider">0.5</output>
-          <input type="range" id="speedSlider" min="0" max="2" step="0.1" value="0.5">
-          <p class="hint" id="speedHint">Drag the plot to orbit it. Rotation pauses while the pointer is over the plot.</p>
-        </div>
+      <section class="sect" id="partTable" hidden>
+        <header><h2>Your table</h2><button class="quiet" type="button" id="another">Another table</button></header>
+        <p class="explain" id="tableText"></p>
+        <div class="chips" id="columns" role="group" aria-label="Columns to use"></div>
+        <label class="pair" id="rowColor"><span class="has-tip">Color by</span><select id="color" style="width:11em"></select></label>
+        <div class="chips"><button class="try" type="button" id="save">Save the map as CSV</button></div>
       </section>
-
-      <section class="group" aria-labelledby="g-result">
-        <h2 class="group-title" id="g-result">Result</h2>
-        <div class="stat-grid">
-          <div class="stat"><span class="stat-label">Points</span><span class="stat-value" id="pointCount">0</span></div>
-          <div class="stat"><span class="stat-label">Dimensions</span><span class="stat-value">3 &rarr; 2</span></div>
-          <div class="stat"><span class="stat-label">Variance kept</span><span class="stat-value" id="keptValue">&ndash;</span></div>
-          <div class="stat"><span class="stat-label">Power iterations</span><span class="stat-value" id="iterValue">&ndash;</span></div>
-        </div>
-        <p class="hint">Variance kept is the share of the cloud's total variance that survives the drop from three dimensions to two.</p>
+      <section class="sect" id="partDigits" hidden>
+        <header><h2>Digits</h2></header>
+        <div class="digits" id="digits" role="group" aria-label="Which digits to use"></div>
       </section>
-
-      <details class="group" open>
-        <summary><span class="group-title">How it works</span></summary>
-        <p class="explain">PCA looks for the directions along which the data varies most. It <strong>centres</strong> the points on their mean, builds the 3 &times; 3 <strong>covariance matrix</strong>, then runs <strong>power iteration</strong>: multiply a random vector by the matrix and normalise, again and again, until it settles on the dominant eigenvector, PC1. <strong>Deflation</strong> removes that direction so the next pass finds PC2, then PC3. Keeping only the PC1 and PC2 coordinates turns every 3D point into a 2D one while giving up as little variance as possible.</p>
-      </details>
+      <section class="sect" id="partRebuilt" hidden>
+        <header><h2>Rebuilt from a few numbers</h2></header>
+        <div class="tiles" id="rebuilt" style="--shape:1" role="group" aria-label="The digit you clicked, rebuilt"></div>
+      </section>
+      <section class="sect" id="partRecipe">
+        <header><h2>What goes into them</h2></header>
+        <div class="recipe" id="recipe"></div>
+        <div class="tiles" id="blocks" style="--shape:1" role="group" aria-label="The first six directions as pictures" hidden></div>
+      </section>
+      <section class="sect" id="partData">
+        <header><h2>Data</h2><button class="quiet" type="button" id="again">New points</button></header>
+        <label class="pair" for="standardize" id="rowStandardize"><span class="has-tip">Standardize</span><span class="check"><input type="checkbox" id="standardize"></span></label>
+        <label class="dial" id="rowCount"><span class="has-tip">Points</span><input type="range" id="count" min="50" max="500" step="10"><output for="count"></output></label>
+        <label class="dial" id="rowThick"><span class="has-tip">Thickness</span><input type="range" id="thick" min="0" max="1" step="0.02"><output for="thick"></output></label>
+      </section>
+      <section class="sect" id="partMatrix" data-closed>
+        <header><h2>Covariance</h2></header>
+        <div class="recipe" id="matrix"></div>
+      </section>
+      <section class="sect" id="partShow">
+        <header><h2>Show</h2></header>
+        <label class="pair" for="arrows" id="rowArrows"><span class="has-tip">Arrows</span><span class="check"><input type="checkbox" id="arrows" checked></span></label>
+        <label class="pair" for="plane" id="rowPlane"><span class="has-tip">Plane of the map</span><span class="check"><input type="checkbox" id="plane" checked></span></label>
+        <label class="pair" for="drops" id="rowDrops"><span class="has-tip">Distances to the plane</span><span class="check"><input type="checkbox" id="drops" checked></span></label>
+        <label class="pair" for="axes" id="rowAxes"><span class="has-tip" id="axesName">Measurements</span><span class="check"><input type="checkbox" id="axes" checked></span></label>
+      </section>
     </aside>
-
-    <main class="lab-stage">
-      <div class="panel">
-        <div class="panel-head">
-          <h2>From 3D to 2D</h2>
-          <div class="toolbar">
-            <button class="btn" type="button" id="newData"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7h4l10 10h4m-3-3 3 3-3 3M3 17h4l3-3m4-4 3-3h4m-3-3 3 3-3 3"/></svg>New data</button>
-            <button class="btn btn-primary" type="button" id="run"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path id="runIcon" d="M8 5v14l11-7z"/></svg><span id="runLabel">Run PCA</span></button>
-            <button class="btn" type="button" id="match" disabled><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="2.5"/><path d="M4 12h16M12 4v16"/></svg>Match 2D view</button>
-            <button class="btn btn-ghost" type="button" id="resetView">Reset view</button>
-          </div>
-        </div>
-        <div class="views">
-          <figure class="view">
-            <figcaption class="view-head">
-              <h3>Original data<small>x &middot; y &middot; z</small></h3>
-              <div class="seg" role="group" aria-label="Points shown in the 3D view">
-                <button type="button" id="showOriginal" aria-pressed="true">Original</button>
-                <button type="button" id="showFlat" aria-pressed="false" disabled>Flattened</button>
-              </div>
-            </figcaption>
-            <div class="plot"><canvas id="plot3d" role="img" aria-label="3D scatter plot of the dataset."></canvas></div>
-          </figure>
-          <figure class="view">
-            <figcaption class="view-head">
-              <h3>PCA projection<small>PC1 &times; PC2</small></h3>
-              <span class="chip" id="keptChip" hidden></span>
-            </figcaption>
-            <div class="plot">
-              <canvas id="plot2d" role="img" aria-label="Projection plot, empty until PCA has run."></canvas>
-              <div class="plot-empty" id="empty2d"><b>No projection yet</b><span>It appears here once PC1 and PC2 are known.</span></div>
-            </div>
-          </figure>
-        </div>
-        <div class="key"><ul class="legend" id="legend" aria-label="Clusters"></ul></div>
-        <div class="statusbar" id="status" role="status" aria-live="polite">Press Run PCA to find the directions of greatest variance.</div>
-      </div>
-
-      <div class="cards">
-        <section class="group" aria-labelledby="c-variance">
-          <h2 class="group-title" id="c-variance">Explained variance</h2>
-          <ul class="bars">
-            <li><span class="bar-name">PC1</span><span class="bar-track"><i class="bar-fill" id="bar0"></i></span><span class="bar-value" id="barValue0">&ndash;</span><span class="bar-note"><span id="barNote0">Not found yet</span><span>kept</span></span></li>
-            <li><span class="bar-name">PC2</span><span class="bar-track"><i class="bar-fill" id="bar1"></i></span><span class="bar-value" id="barValue1">&ndash;</span><span class="bar-note"><span id="barNote1">Not found yet</span><span>kept</span></span></li>
-            <li><span class="bar-name">PC3</span><span class="bar-track"><i class="bar-fill" id="bar2"></i></span><span class="bar-value" id="barValue2">&ndash;</span><span class="bar-note"><span id="barNote2">Not found yet</span><span>dropped</span></span></li>
-          </ul>
-          <p class="hint" id="barsNote">Each eigenvalue divided by their sum: the share of the variance that lies along that component.</p>
-        </section>
-
-        <section class="group" aria-labelledby="c-cov">
-          <h2 class="group-title" id="c-cov">Covariance matrix</h2>
-          <table class="matrix" id="covTable" aria-labelledby="c-cov"></table>
-          <p class="hint" id="covNote">The diagonal holds the variance of each axis; the other cells show how two axes move together.</p>
-        </section>
-
-        <section class="group" aria-labelledby="c-axes">
-          <h2 class="group-title" id="c-axes">Principal axes</h2>
-          <table class="matrix" id="axesTable" aria-labelledby="c-axes"></table>
-          <p class="hint">Each row is a unit vector. On the 3D plot the axes are drawn in proportion to the standard deviation along them.</p>
-        </section>
-      </div>
-    </main>
   </div>
+  <p class="sr" id="live" role="status" aria-live="polite"></p>
 </div>
 
+<script src="../assets/vendor/papaparse-5.4.1.min.js"></script>
+<script src="../assets/lab-table.js"></script>
+<script src="../assets/data/samples.js"></script>
+<script src="../assets/digits/strokes.js"></script>
 <script>
 (() => {
   'use strict';
-  const WIDTH = 600, HEIGHT = 500;            // logical size of both plots
-  const MAX_CLUSTERS = 5, MAX_POINTS = 500;
-  const AZ0 = -0.62, EL0 = 0.36;              // resting orbit: a little to the side, a little above
-  const SPIN = 0.6;                           // radians per second at speed 1 (the original's 0.01 rad per 60 Hz frame)
-  const REACH = 184;                          // logical pixels from the centre of the 3D plot to the farthest point
-  const CX = WIDTH / 2, CY = HEIGHT / 2 - 6;
-  const IDENTITY = [[1, 0, 0], [0, 1, 0], [0, 0, 1]];
-  const SANS = 'Geist, system-ui, sans-serif';
-  const MONO = '"Geist Mono", ui-monospace, Consolas, monospace';
   const $ = id => document.getElementById(id);
-
-  let N = 200, K = 3, spread = 1.5;
-  let speed = SGLab.reducedMotion ? 0 : 0.5;
-  let seeds = null;          // cluster centres and unit offsets: the sliders reshape them, New data redraws them
-  let points = [];           // {x, y, z, cluster}
-  let rel = [];              // the same points measured from their mean
-  let centre = [0, 0, 0];    // the mean, which the 3D view orbits
-  let radius = 1;            // distance from the mean to the farthest point
-  let counts = [];
-  let pca = null;
-  let phase = 'idle';        // idle | running | done
-  let token = 0;             // bumping it invalidates every pending step of a run
-  // How much of the result the interface may show. A run raises these one step at a time.
-  const reveal = { origin: 0, cov: false, found: [false, false, false], back: [0, 0, 0], plane: 0, unfold: 0, probe: null };
-
-  let az = AZ0, el = EL0;    // turntable orbit
-  let frameT = 0;            // 0 = the data's own x, y, z frame, 1 = turned into the PC1, PC2, PC3 frame
-  let flat = false, flatT = 0;
-  let savedSpeed = null;     // rotation speed to restore after Match 2D view paused it
-  let hovered = -1, dragging = false, pointerInside = false, onScreen = true;
-  let lastX = 0, lastY = 0;
-  let spots3 = [], spots2 = [], order = [];
-
-  /* ----------------------------------------------------------------- Maths */
-  const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
-  const cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
-  const unit = a => { const l = Math.hypot(a[0], a[1], a[2]) || 1; return [a[0] / l, a[1] / l, a[2] / l]; };
-  const lerp = (a, b, t) => a + (b - a) * t;
-  const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
-  const easeInOut = t => (t < .5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
-  const easeOut = t => 1 - Math.pow(1 - t, 3);
-
-  function columnMeans(rows) {
-    const means = new Array(rows[0].length).fill(0);
-    for (let i = 0; i < rows.length; i++) for (let j = 0; j < rows[0].length; j++) means[j] += rows[i][j];
-    return means.map(m => m / rows.length);
-  }
-  const subtract = (rows, vector) => rows.map(row => row.map((value, i) => value - vector[i]));
-
-  function covariance(centered) {
-    const n = centered.length, d = centered[0].length;
-    const cov = Array(d).fill(0).map(() => Array(d).fill(0));
-    for (let i = 0; i < d; i++) {
-      for (let j = 0; j < d; j++) {
-        let sum = 0;
-        for (let k = 0; k < n; k++) sum += centered[k][i] * centered[k][j];
-        cov[i][j] = sum / (n - 1);
-      }
-    }
-    return cov;
-  }
-
-  // Power iteration with deflation. `record` keeps every iterate so a run can replay them.
-  function eigenDecomposition(matrix, record) {
-    const n = matrix.length, maxIter = 1000, tol = 1e-10;
-    const passes = [];
-    const A = matrix.map(row => [...row]);
-    for (let i = 0; i < n; i++) {
-      let v = Array(n).fill(0).map(() => Math.random());
-      let norm = Math.sqrt(v.reduce((sum, val) => sum + val * val, 0));
-      v = v.map(val => val / norm);
-      const trail = record ? [{ v, lambda: null }] : null;
-      let eigenvalue = 0, iterations = 0;
-      for (let iter = 0; iter < maxIter; iter++) {
-        const Av = A.map(row => row.reduce((sum, val, j) => sum + val * v[j], 0));
-        eigenvalue = v.reduce((sum, val, j) => sum + val * Av[j], 0);
-        norm = Math.sqrt(Av.reduce((sum, val) => sum + val * val, 0));
-        if (!(norm > 0)) break;               // nothing left to find: keep the current vector
-        const next = Av.map(val => val / norm);
-        const diff = next.reduce((sum, val, j) => sum + Math.abs(val - v[j]), 0);
-        if (trail) { trail[trail.length - 1].lambda = eigenvalue; trail.push({ v: next, lambda: null }); }
-        v = next;
-        iterations = iter + 1;
-        if (diff < tol) break;
-      }
-      passes.push({ eigenvalue, vector: v, iterations, trail });
-      for (let j = 0; j < n; j++) for (let k = 0; k < n; k++) A[j][k] -= eigenvalue * v[j] * v[k];
-    }
-    const ranked = passes.map((_, i) => i).sort((a, b) => passes[b].eigenvalue - passes[a].eigenvalue);
-    ranked.forEach((index, rank) => { passes[index].rank = rank; });
-    return { passes, ranked };
-  }
-
-  function performPCA(data, previous, record) {
-    const means = columnMeans(data);
-    const centered = subtract(data, means);
-    const cov = covariance(centered);
-    const { passes, ranked } = eigenDecomposition(cov, record);
-    const eigenvalues = ranked.map(i => passes[i].eigenvalue);
-    const total = eigenvalues.reduce((a, b) => a + b, 0);
-    const explained = eigenvalues.map(value => (total > 0 ? value / total : 0));
-
-    // An eigenvector is only defined up to its sign, and a random start lands on either one. Keep the
-    // sign of the previous result when there is one, else point the largest component the positive way,
-    // so running again never mirrors the projection.
-    const components = ranked.map((index, rank) => {
-      const pass = passes[index], v = pass.vector;
-      const along = previous ? dot(v, previous[rank]) : 0;
-      let flip;
-      if (Math.abs(along) > .2) flip = along < 0;
-      else { let big = 0; for (let i = 1; i < 3; i++) if (Math.abs(v[i]) > Math.abs(v[big])) big = i; flip = v[big] < 0; }
-      pass.sign = flip ? -1 : 1;
-      return flip ? v.map(value => -value) : v;
-    });
-
-    // Projection: each centred point's coordinate along every principal axis.
-    const scores = centered.map(row => components.map(axis => dot(row, axis)));
-    // What the 2D projection leaves behind: the part of each point that sticks out of the PC1-PC2 plane.
-    const residual = centered.map((row, i) => row.map((value, j) => value - scores[i][0] * components[0][j] - scores[i][1] * components[1][j]));
-    const lost = residual.map(r => Math.hypot(r[0], r[1], r[2]));
-
-    // A right-handed, exactly orthonormal copy of the axes for the camera. PC1 and PC2 keep their sign,
-    // so looking down the third axis shows the same picture as the 2D plot.
-    const r1 = unit(components[0]);
-    const k = dot(components[1], r1);
-    const r2 = unit(components[1].map((value, i) => value - k * r1[i]));
-    const r3 = cross(r1, r2);
-    const offPlane = centered.map(row => dot(row, r3));
-    let reach = 0, extentX = 0, extentY = 0;
-    centered.forEach((row, i) => {
-      reach = Math.max(reach, Math.hypot(row[0], row[1], row[2]));
-      extentX = Math.max(extentX, Math.abs(scores[i][0]));
-      extentY = Math.max(extentY, Math.abs(scores[i][1]));
-    });
-    const sigma = eigenvalues.map(value => Math.sqrt(Math.max(0, value)));
-    return {
-      means, cov, eigenvalues, explained, components, scores, residual, lost, offPlane, passes, sigma,
-      frame: [r1, r2, r3],
-      frameQuat: quatFromMatrix([r1, r2, r3]),
-      extent: [extentX || 1, extentY || 1],
-      // Axes are drawn this many standard deviations long: two, or less when that would leave the plot.
-      axisScale: sigma[0] > 0 ? Math.min(2, .95 * reach / sigma[0]) : 1,
-      iterations: ranked.map(i => passes[i].iterations),
-    };
-  }
-
-  // Rotation matrix (rows) to quaternion [w, x, y, z], and back.
-  function quatFromMatrix(m) {
-    const trace = m[0][0] + m[1][1] + m[2][2];
-    let w, x, y, z, s;
-    if (trace > 0) { s = Math.sqrt(trace + 1) * 2; w = s / 4; x = (m[2][1] - m[1][2]) / s; y = (m[0][2] - m[2][0]) / s; z = (m[1][0] - m[0][1]) / s; }
-    else if (m[0][0] > m[1][1] && m[0][0] > m[2][2]) { s = Math.sqrt(1 + m[0][0] - m[1][1] - m[2][2]) * 2; w = (m[2][1] - m[1][2]) / s; x = s / 4; y = (m[0][1] + m[1][0]) / s; z = (m[0][2] + m[2][0]) / s; }
-    else if (m[1][1] > m[2][2]) { s = Math.sqrt(1 + m[1][1] - m[0][0] - m[2][2]) * 2; w = (m[0][2] - m[2][0]) / s; x = (m[0][1] + m[1][0]) / s; y = s / 4; z = (m[1][2] + m[2][1]) / s; }
-    else { s = Math.sqrt(1 + m[2][2] - m[0][0] - m[1][1]) * 2; w = (m[1][0] - m[0][1]) / s; x = (m[0][2] + m[2][0]) / s; y = (m[1][2] + m[2][1]) / s; z = s / 4; }
-    return w < 0 ? [-w, -x, -y, -z] : [w, x, y, z];
-  }
-  function matrixFromQuat([w, x, y, z]) {
-    return [
-      [1 - 2 * (y * y + z * z), 2 * (x * y - z * w), 2 * (x * z + y * w)],
-      [2 * (x * y + z * w), 1 - 2 * (x * x + z * z), 2 * (y * z - x * w)],
-      [2 * (x * z - y * w), 2 * (y * z + x * w), 1 - 2 * (x * x + y * y)],
-    ];
-  }
-  // The frame the 3D view is drawn in: the identity, the PC frame, or a rotation part-way between them.
-  function frameMatrix() {
-    if (!pca || frameT <= 0) return IDENTITY;
-    if (frameT >= 1) return pca.frame;
-    const [w, x, y, z] = pca.frameQuat;
-    const half = Math.acos(Math.min(1, w));
-    if (half < 1e-6) return IDENTITY;
-    const a = Math.sin((1 - frameT) * half) / Math.sin(half), b = Math.sin(frameT * half) / Math.sin(half);
-    return matrixFromQuat([a + b * w, b * x, b * y, b * z]);
-  }
-
-  /* ------------------------------------------------------------------ Data */
-  function newSeeds() {
-    seeds = { centres: [], offsets: [] };
-    for (let c = 0; c < MAX_CLUSTERS; c++) {
-      seeds.centres.push([(Math.random() - 0.5) * 8, (Math.random() - 0.5) * 8, (Math.random() - 0.5) * 8]);
-      const list = [];
-      for (let i = 0; i < MAX_POINTS; i++) list.push([Math.random() - 0.5, Math.random() - 0.5, Math.random() - 0.5]);
-      seeds.offsets.push(list);
-    }
-  }
-
-  function buildPoints() {
-    points = [];
-    counts = [];
-    // Share the remainder out so the dataset holds exactly N points.
-    const base = Math.floor(N / K), extra = N % K;
-    for (let c = 0; c < K; c++) {
-      const [cx, cy, cz] = seeds.centres[c];
-      counts.push(base + (c < extra ? 1 : 0));
-      for (let i = 0; i < counts[c]; i++) {
-        const u = seeds.offsets[c][i];
-        points.push({ x: cx + u[0] * spread * 2, y: cy + u[1] * spread * 2, z: cz + u[2] * spread * 2, cluster: c });
-      }
-    }
-    const data = toRows();
-    centre = columnMeans(data);
-    rel = subtract(data, centre);
-    radius = rel.reduce((max, r) => Math.max(max, Math.hypot(r[0], r[1], r[2])), 0) || 1;
-    spots3 = points.map(() => ({ x: 0, y: 0, z: 0, f: 1, behind: false }));
-    spots2 = points.map(() => ({ x: 0, y: 0 }));
-    order = points.map((_, i) => i);
-    hovered = -1;
-    SGLab.tooltip.hide();
-  }
-  const toRows = () => points.map(p => [p.x, p.y, p.z]);
-
-  /* ------------------------------------------------------------- Animation */
-  // One frame loop serves everything. It runs only while something moves and stops itself afterwards.
-  const tweens = new Map();
-  let raf = 0, lastFrame = 0, dirty3 = true, dirty2 = true;
-
-  function invalidate() { dirty3 = dirty2 = true; schedule(); }
-  function schedule() { if (!raf) raf = requestAnimationFrame(frame); }
-  const spinning = () => speed > 0 && !dragging && !pointerInside && onScreen && !document.hidden;
-
-  function frame(now) {
-    raf = 0;
-    const dt = lastFrame ? Math.min(.05, (now - lastFrame) / 1000) : 0;
-    lastFrame = now;
-    let active = false;
-    if (spinning()) { az += speed * SPIN * dt; dirty3 = true; active = true; }
-    for (const [name, tw] of [...tweens]) {
-      if (!tw.start) tw.start = now;
-      const t = Math.min(1, (now - tw.start) / tw.ms);
-      tw.update(t);
-      dirty3 = dirty2 = true;
-      if (t >= 1) { if (tweens.get(name) === tw) tweens.delete(name); if (tw.done) tw.done(); }
-    }
-    if (tweens.size) active = true;
-    if (dirty3) { dirty3 = false; draw3D(); }
-    if (dirty2) { dirty2 = false; draw2D(); }
-    if (active) raf = requestAnimationFrame(frame); else lastFrame = 0;
-  }
-
-  // A named tween replaces any earlier one of the same name. With reduced motion it lands at once.
-  function tween(name, ms, update, done) {
-    if (SGLab.reducedMotion || ms <= 0) { tweens.delete(name); update(1); if (done) done(); invalidate(); return; }
-    tweens.set(name, { start: 0, ms, update, done });
-    schedule();
-  }
-
-  /* ------------------------------------------------------------------- Run */
-  function cancelRun() {
-    token++;
-    tweens.delete('run');
-    reveal.probe = null;
-    if (phase === 'running') phase = 'idle';
-  }
-  function setReveal(on) {
-    reveal.origin = on ? 1 : 0;
-    reveal.cov = on;
-    reveal.found = [on, on, on];
-    reveal.back = on ? [1, 1, 1] : [0, 0, 0];
-    reveal.plane = on ? 1 : 0;
-    reveal.unfold = on ? 1 : 0;
-    reveal.probe = null;
-  }
-
-  function run() {
-    if (phase === 'running') { finish(); return; }          // second press: skip to the result
-    if (!points.length) { setStatus('warn', 'There is no data to analyse yet. Press New data first.'); return; }
-    cancelRun();
-    const animate = !SGLab.reducedMotion;
-    pca = performPCA(toRows(), pca && pca.components, animate);
-    if (!animate) { finish(); return; }
-    phase = 'running';
-    setReveal(false);
-    setFlat(false, true);
-    if (frameT > 0) resetView(true);
-    renderAll();
-    play();
-  }
-
-  function finish() {
-    cancelRun();
-    phase = 'done';
-    setReveal(true);
-    renderAll();
-    setStatus('done', `Done. PC1 and PC2 keep ${percent(pca.explained[0] + pca.explained[1])} of the variance. Hover a point to find it in both views.`);
-  }
-
-  // Iterates worth showing: early ones turn fast, later ones barely move, so sample them ever more sparsely.
-  function keyframes(pass) {
-    const last = pass.trail.length - 1, picks = [];
-    for (let i = 0; i < last && picks.length < 9; i = Math.max(i + 1, Math.round(i * 1.5))) picks.push(i);
-    picks.push(last);
-    return picks;
-  }
-  function probeAt(pass, picks, t) {
-    const at = t * (picks.length - 1), i = Math.min(picks.length - 2, Math.floor(at)), f = at - i;
-    const a = pass.trail[picks[Math.max(0, i)]], b = pass.trail[picks[Math.min(picks.length - 1, i + 1)]];
-    const lambda = state => (state.lambda === null ? pass.eigenvalue : state.lambda);
-    const dir = unit([0, 1, 2].map(j => lerp(a.v[j], b.v[j], f) * pass.sign));
-    return { dir, sigma: Math.sqrt(Math.max(0, lerp(lambda(a), lambda(b), f))), iteration: picks[Math.round(at)] };
-  }
-
-  function play() {
-    const mine = token;
-    const steps = [
-      {
-        ms: 800,
-        enter() { setStatus('running', `Step 1 of 4 · Centre: subtract the mean (${pca.means.map(v => num(v)).join(', ')}) so the origin moves into the cloud.`); },
-        update(t) { reveal.origin = easeInOut(t); },
-      },
-      {
-        ms: 750,
-        enter() { reveal.cov = true; renderCov(); setStatus('running', 'Step 2 of 4 · Covariance: a 3 × 3 matrix records how x, y and z vary together.'); },
-      },
-    ];
-    pca.passes.forEach((pass, index) => {
-      const picks = keyframes(pass), name = `PC${pass.rank + 1}`;
-      steps.push({
-        ms: Math.max(560, picks.length * 85),
-        enter() { setStatus('running', `Step 3 of 4 · Power iteration, pass ${index + 1} of 3: multiply by the matrix and normalise until the vector stops turning.`); },
-        update(t) { reveal.probe = probeAt(pass, picks, t); },
-        exit() { reveal.probe = null; reveal.found[pass.rank] = true; renderBars(); renderAxes(); renderStats(); },
-      });
-      steps.push({
-        ms: 640,
-        enter() { setStatus('running', `Pass ${index + 1} settled on ${name} after ${plural(pass.iterations, 'iteration')}.${index < 2 ? ' Deflation removes its variance before the next pass.' : ''}`); },
-        update(t) { reveal.back[pass.rank] = easeOut(t); },
-      });
-    });
-    steps.push({
-      ms: 1000,
-      enter() { syncChrome(true); setStatus('running', 'Step 4 of 4 · Project: every point keeps its PC1 and PC2 coordinates and drops PC3.'); },
-      update(t) { reveal.plane = easeOut(Math.min(1, t * 1.6)); reveal.unfold = easeOut(clamp((t - .1) / .9, 0, 1)); },
-    });
-
-    let index = 0;
-    const next = () => {
-      if (mine !== token) return;
-      const step = steps[index++];
-      if (!step) { finish(); return; }
-      if (step.enter) step.enter();
-      tween('run', step.ms, t => { if (mine === token && step.update) step.update(t); }, () => {
-        if (mine !== token) return;
-        if (step.exit) step.exit();
-        next();
-      });
-    };
-    next();
-  }
-
-  // The dataset changed. A finished analysis follows it live; an unfinished one is dropped.
-  function dataChanged(what, fresh) {
-    const wasRunning = phase === 'running';
-    cancelRun();
-    buildPoints();
-    const size = `${points.length} points in ${plural(K, 'cluster')}`;
-    if (phase === 'done') {
-      pca = performPCA(toRows(), fresh ? null : pca.components, false);
-      renderAll();
-      setStatus('done', `${what} PCA follows the data: ${size}, and PC1 with PC2 keep ${percent(pca.explained[0] + pca.explained[1])} of the variance.`);
-      return;
-    }
-    pca = null;
-    setReveal(false);
-    setFlat(false, true);
-    if (frameT > 0 || savedSpeed !== null) { frameT = 0; tweens.delete('frame'); resetView(true); }
-    renderAll();
-    setStatus('idle', wasRunning ? `${what} The run was cancelled: press Run PCA to analyse the ${points.length} points now on the plot.` : `${what} ${size}. Press Run PCA to find the directions of greatest variance.`);
-  }
-
-  /* ------------------------------------------------------------------ View */
-  function orbitTo(targetAz, targetEl, ms) {
-    az = Math.atan2(Math.sin(az), Math.cos(az));           // unwind full turns so the camera takes the short way round
-    const fromAz = az, fromEl = el;
-    const delta = Math.atan2(Math.sin(targetAz - fromAz), Math.cos(targetAz - fromAz));
-    tween('orbit', ms, t => { const e = easeInOut(t); az = fromAz + delta * e; el = lerp(fromEl, targetEl, e); });
-  }
-  function frameTo(target, ms) {
-    const from = frameT;
-    tween('frame', ms, t => { frameT = lerp(from, target, easeInOut(t)); });
-  }
-
-  function matchView() {
-    if (phase !== 'done') return;
-    if (speed > 0) { savedSpeed = speed; setSpeed(0); }     // a turning plot would leave the matched angle at once
-    frameTo(1, 950);
-    orbitTo(0, 0, 950);
-    setStatus('done', 'The 3D view now looks straight down PC3, so it shows the same picture as the projection. Rotation is paused.');
-  }
-
-  function resetView(quiet) {
-    frameTo(0, 800);
-    orbitTo(AZ0, EL0, 800);
-    if (savedSpeed !== null) { setSpeed(savedSpeed); savedSpeed = null; }
-    if (!quiet && phase !== 'running') setStatus(phase === 'done' ? 'done' : 'idle', 'View reset. Drag the 3D plot to orbit it yourself.');
-  }
-
-  function setFlat(on, quiet) {
-    flat = on && phase === 'done';
-    $('showOriginal').setAttribute('aria-pressed', String(!flat));
-    $('showFlat').setAttribute('aria-pressed', String(flat));
-    const from = flatT, to = flat ? 1 : 0;
-    if (quiet) { tweens.delete('flat'); flatT = to; invalidate(); return; }
-    tween('flat', 750, t => { flatT = lerp(from, to, easeInOut(t)); });
-    setStatus('done', flat
-      ? 'Flattened: every point has moved onto the PC1–PC2 plane. The distance it travelled is what the projection discards.'
-      : 'Original positions restored. The shaded sheet is the PC1–PC2 plane the projection keeps.');
-  }
-
-  function setSpeed(value) {
-    speed = value;
-    $('speedSlider').value = value;
-    $('speedValue').textContent = value.toFixed(1);
-    SGLab.syncRanges($('speedSlider').parentElement);
-    schedule();
-  }
-
-  /* --------------------------------------------------------------- Drawing */
-  const view3 = SGLab.fitCanvas($('plot3d'), WIDTH, HEIGHT, () => draw3D());
-  const view2 = SGLab.fitCanvas($('plot2d'), WIDTH, HEIGHT, () => draw2D());
-
-  // Chart chrome is read once per frame rather than once per mark.
-  const chrome = () => ({ ink: SGLab.ink(), muted: SGLab.muted(), faint: SGLab.faint(), grid: SGLab.grid(), axis: SGLab.axis(), plot: SGLab.plot(), live: SGLab.accent(3) });
-
-  function text(ctx, view, string, x, y, color, font, halo) {
-    ctx.font = font;
-    if (halo) { ctx.lineJoin = 'round'; ctx.lineWidth = view.px(4); ctx.strokeStyle = halo; ctx.strokeText(string, x, y); }
-    ctx.fillStyle = color;
-    ctx.fillText(string, x, y);
-  }
-
-  // A line from a to b with an arrowhead at b and a label just beyond it.
-  function arrow(ctx, view, a, b, options) {
-    const dx = b.x - a.x, dy = b.y - a.y, length = Math.hypot(dx, dy) || 1;
-    const ux = dx / length, uy = dy / length, head = length > view.px(14) ? view.px(9) : 0;
-    const ex = b.x - ux * head * .7, ey = b.y - uy * head * .7;
-    ctx.lineCap = 'round';
-    for (const [color, width] of [[options.casing, options.width + view.px(3)], [options.color, options.width]]) {
-      ctx.strokeStyle = color;
-      ctx.lineWidth = width;
-      ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(ex, ey); ctx.stroke();
-    }
-    if (head) {
-      const wx = -uy * head * .48, wy = ux * head * .48;
-      ctx.beginPath();
-      ctx.moveTo(b.x, b.y); ctx.lineTo(b.x - ux * head + wx, b.y - uy * head + wy); ctx.lineTo(b.x - ux * head - wx, b.y - uy * head - wy);
-      ctx.closePath();
-      ctx.lineJoin = 'round'; ctx.lineWidth = view.px(3); ctx.strokeStyle = options.casing; ctx.stroke();
-      ctx.fillStyle = options.color; ctx.fill();
-    }
-    if (options.label) {
-      ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-      text(ctx, view, options.label, b.x + ux * view.px(18), b.y + uy * view.px(14), options.labelColor || options.color, options.font, options.casing);
-    }
-  }
-
-  function draw3D() {
-    const C = chrome(), ctx = view3.ctx, px = view3.px;
-    view3.begin();
-    const scale = REACH / radius;
-    // Matching the 2D view also pulls the camera far back, so perspective fades into a flat projection.
-    const distance = radius * 6 / (1 - .96 * frameT);
-    const F = frameMatrix();
-    const ca = Math.cos(az), sa = Math.sin(az), ce = Math.cos(el), se = Math.sin(el);
-    const turn = (x, y, z) => {
-      const fx = F[0][0] * x + F[0][1] * y + F[0][2] * z, fy = F[1][0] * x + F[1][1] * y + F[1][2] * z, fz = F[2][0] * x + F[2][1] * y + F[2][2] * z;
-      const x1 = fx * ca + fz * sa, z1 = fz * ca - fx * sa;
-      return [x1, fy * ce - z1 * se, fy * se + z1 * ce];
-    };
-    // Coordinates measured from the mean -> logical pixels. `z` grows towards the viewer.
-    const place = (x, y, z, out = {}) => {
-      const v = turn(x, y, z), f = distance / (distance - v[2]);
-      out.x = CX + v[0] * f * scale; out.y = CY - v[1] * f * scale; out.z = v[2]; out.f = f;
-      return out;
-    };
-    const near = distance * .7;                          // anything closer to the camera than this is skipped
-
-    // Floor: a level reference under the cloud. It belongs to x, y, z, so it fades as the view turns to the PC frame.
-    if (frameT < .99) {
-      const half = radius * .8, floorY = -radius * .8, cells = 8;
-      ctx.globalAlpha = 1 - frameT;
-      ctx.lineWidth = px(1);
-      for (let i = 0; i <= cells; i++) {
-        const t = -half + 2 * half * i / cells, edge = i === 0 || i === cells;
-        const a = place(t, floorY, -half), b = place(t, floorY, half), c = place(-half, floorY, t), d = place(half, floorY, t);
-        ctx.strokeStyle = edge ? C.axis : C.grid;
-        ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.moveTo(c.x, c.y); ctx.lineTo(d.x, d.y); ctx.stroke();
-      }
-      ctx.globalAlpha = 1;
-    }
-
-    // The data's own axes. They start at the true origin and ride to the mean when the data is centred.
-    const o = centre.map(value => -value * (1 - reveal.origin));
-    const reachAxis = radius * .42;
-    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-    [['x', [1, 0, 0]], ['y', [0, 1, 0]], ['z', [0, 0, 1]]].forEach(([name, d]) => {
-      const a = place(o[0], o[1], o[2]), b = place(o[0] + d[0] * reachAxis, o[1] + d[1] * reachAxis, o[2] + d[2] * reachAxis);
-      if (a.z > near || b.z > near) return;
-      ctx.strokeStyle = C.faint; ctx.lineWidth = px(1.25); ctx.lineCap = 'round';
-      ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke();
-      const length = Math.hypot(b.x - a.x, b.y - a.y) || 1;
-      text(ctx, view3, name, b.x + (b.x - a.x) / length * px(10), b.y + (b.y - a.y) / length * px(10), C.muted, `500 ${px(11.5)}px ${MONO}`, C.plot);
-    });
-
-    // Points, far to near. Once the plane is up, the ones behind it are drawn first so it can veil them.
-    // Must be a real boolean: `behind` is compared strictly below, and `null && x` is null, not false.
-    const squash = flatT, planeOn = Boolean(pca && reveal.plane > 0);
-    const normalZ = planeOn ? turn(...pca.frame[2])[2] : 0;
-    for (let i = 0; i < points.length; i++) {
-      let [x, y, z] = rel[i];
-      if (squash > 0 && pca) { const r = pca.residual[i]; x -= r[0] * squash; y -= r[1] * squash; z -= r[2] * squash; }
-      place(x, y, z, spots3[i]);
-      spots3[i].behind = planeOn && pca.offPlane[i] * (1 - squash) * normalZ < -1e-9;
-    }
-    order.sort((a, b) => spots3[a].z - spots3[b].z);
-    const r = view3.mark(4.3), ring = px(1.4);
-    const paint = behind => {
-      for (const i of order) {
-        const s = spots3[i];
-        if (s.behind !== behind) continue;
-        ctx.globalAlpha = .5 + .5 * clamp((s.z + radius) / (2 * radius), 0, 1);   // far points recede
-        SGLab.marker(ctx, points[i].cluster, s.x, s.y, r * s.f, { ringWidth: ring, ringColor: C.plot });
-      }
-      ctx.globalAlpha = 1;
-    };
-    if (planeOn) {
-      paint(true);
-      const [u, v] = pca.frame, a = pca.extent[0] * 1.08, b = pca.extent[1] * 1.08;
-      const corners = [[1, 1], [-1, 1], [-1, -1], [1, -1]].map(([i, j]) => place(u[0] * a * i + v[0] * b * j, u[1] * a * i + v[1] * b * j, u[2] * a * i + v[2] * b * j));
-      ctx.beginPath();
-      corners.forEach((c, i) => (i ? ctx.lineTo(c.x, c.y) : ctx.moveTo(c.x, c.y)));
-      ctx.closePath();
-      ctx.globalAlpha = .075 * reveal.plane; ctx.fillStyle = C.ink; ctx.fill();
-      ctx.globalAlpha = .3 * reveal.plane; ctx.strokeStyle = C.ink; ctx.lineWidth = px(1); ctx.lineJoin = 'round'; ctx.stroke();
-      ctx.globalAlpha = 1;
-    }
-    paint(false);
-
-    // The hovered point, with the path it would travel onto the plane.
-    if (hovered >= 0 && spots3[hovered]) {
-      const s = spots3[hovered];
-      if (phase === 'done' && squash < .98) {
-        const p = rel[hovered], q = pca.residual[hovered], foot = place(p[0] - q[0], p[1] - q[1], p[2] - q[2]);
-        ctx.strokeStyle = C.ink; ctx.lineWidth = px(1.25);
-        ctx.beginPath(); ctx.moveTo(s.x, s.y); ctx.lineTo(foot.x, foot.y); ctx.stroke();
-        ctx.fillStyle = C.ink; ctx.beginPath(); ctx.arc(foot.x, foot.y, px(2.2), 0, Math.PI * 2); ctx.fill();
-      }
-      ctx.strokeStyle = C.ink; ctx.lineWidth = px(2);
-      ctx.beginPath(); ctx.arc(s.x, s.y, px(9), 0, Math.PI * 2); ctx.stroke();
-    }
-
-    // Principal axes through the mean, PC1 on top. Length follows the standard deviation along each one.
-    if (pca) {
-      for (let rank = 2; rank >= 0; rank--) {
-        if (!reveal.found[rank]) continue;
-        const e = pca.components[rank], h = pca.sigma[rank] * pca.axisScale, back = h * reveal.back[rank];
-        arrow(ctx, view3, place(-e[0] * back, -e[1] * back, -e[2] * back), place(e[0] * h, e[1] * h, e[2] * h),
-          { color: C.ink, casing: C.plot, width: px(rank === 2 ? 1.6 : 2.2), label: `PC${rank + 1}`, font: `600 ${px(12.5)}px ${SANS}` });
-      }
-      if (reveal.probe) {
-        const d = reveal.probe.dir, h = reveal.probe.sigma * pca.axisScale;
-        arrow(ctx, view3, place(0, 0, 0), place(d[0] * h, d[1] * h, d[2] * h),
-          { color: C.live, casing: C.plot, width: px(2.2), label: `iteration ${reveal.probe.iteration}`, labelColor: C.ink, font: `500 ${px(11.5)}px ${MONO}` });
-      }
-    }
-    if (reveal.origin > 0) {
-      const m = place(0, 0, 0);
-      ctx.globalAlpha = reveal.origin;
-      ctx.beginPath(); ctx.arc(m.x, m.y, px(3.4), 0, Math.PI * 2);
-      ctx.fillStyle = C.ink; ctx.fill();
-      ctx.lineWidth = px(1.5); ctx.strokeStyle = C.plot; ctx.stroke();
-      ctx.globalAlpha = 1;
-    }
-  }
-
-  const niceStep = raw => { const power = Math.pow(10, Math.floor(Math.log10(raw))), f = raw / power; return (f <= 1 ? 1 : f <= 2 ? 2 : f <= 5 ? 5 : 10) * power; };
-
-  function draw2D() {
-    const C = chrome(), ctx = view2.ctx, px = view2.px;
-    view2.begin();
-    const shown = pca && reveal.unfold > 0;
-    // Margins are in screen pixels so labels keep their room whatever size the canvas is.
-    const left = px(46), right = WIDTH - px(12), top = px(12), bottom = HEIGHT - px(42);
-    const ox = (left + right) / 2, oy = (top + bottom) / 2;
-    // One scale for both axes: a unit along PC1 is as long as a unit along PC2, so the spreads compare honestly.
-    const spanX = shown ? pca.extent[0] : radius, spanY = shown ? pca.extent[1] : radius;
-    const scale = Math.min((right - left) / (2.16 * spanX), (bottom - top) / (2.16 * spanY));
-    const step = niceStep((right - left) / scale / clamp((right - left) * view2.scale / 72, 3, 8));
-    const digits = step < 1 ? Math.ceil(-Math.log10(step)) : 0;
-
-    ctx.lineWidth = px(1);
-    ctx.font = `${px(10.5)}px ${MONO}`;
-    ctx.fillStyle = C.muted;
-    for (let k = Math.ceil(-(ox - left) / scale / step); k * step * scale <= right - ox; k++) {
-      const x = ox + k * step * scale;
-      ctx.strokeStyle = k ? C.grid : C.axis;
-      ctx.beginPath(); ctx.moveTo(x, top); ctx.lineTo(x, bottom); ctx.stroke();
-      ctx.textAlign = 'center'; ctx.textBaseline = 'top';
-      ctx.fillText(num(k * step, digits), x, bottom + px(7));
-    }
-    for (let k = Math.ceil(-(bottom - oy) / scale / step); k * step * scale <= oy - top; k++) {
-      const y = oy - k * step * scale;
-      ctx.strokeStyle = k ? C.grid : C.axis;
-      ctx.beginPath(); ctx.moveTo(left, y); ctx.lineTo(right, y); ctx.stroke();
-      ctx.textAlign = 'right'; ctx.textBaseline = 'middle';
-      ctx.fillText(num(k * step, digits), left - px(7), y);
-    }
-    // On a narrow plot the long title would run off the axis, so it shortens to the share alone.
-    const roomy = view2.scale > .62;
-    const title = rank => `PC${rank + 1}` + (phase === 'done' ? ` · ${percent(pca.explained[rank])}${roomy ? ' of variance' : ''}` : '');
-    ctx.textAlign = 'center'; ctx.textBaseline = 'alphabetic';
-    text(ctx, view2, title(0), ox, HEIGHT - px(9), C.ink, `600 ${px(12)}px ${SANS}`);
-    ctx.save();
-    ctx.translate(px(15), oy); ctx.rotate(-Math.PI / 2);
-    text(ctx, view2, title(1), 0, 0, C.ink, `600 ${px(12)}px ${SANS}`);
-    ctx.restore();
-    if (!shown) return;
-
-    const r = view2.mark(4.3), ring = px(1.4), grow = reveal.unfold;
-    for (let i = 0; i < points.length; i++) {
-      const s = spots2[i];
-      s.x = ox + pca.scores[i][0] * scale * grow;
-      s.y = oy - pca.scores[i][1] * scale * grow;
-      SGLab.marker(ctx, points[i].cluster, s.x, s.y, r, { ringWidth: ring, ringColor: C.plot });
-    }
-    if (hovered >= 0 && spots2[hovered]) {
-      const s = spots2[hovered];
-      SGLab.marker(ctx, points[hovered].cluster, s.x, s.y, r, { ringWidth: ring, ringColor: C.plot });
-      ctx.strokeStyle = C.ink; ctx.lineWidth = px(2);
-      ctx.beginPath(); ctx.arc(s.x, s.y, px(9), 0, Math.PI * 2); ctx.stroke();
-    }
-  }
-
-  /* ------------------------------------------------------------- Interface */
-  const num = (value, digits = 2) => { const s = value.toFixed(digits); return (Number(s) === 0 ? s.replace('-', '') : s).replace('-', '−'); };
-  const percent = share => `${(share * 100).toFixed(1)}%`;
-  const plural = (n, word) => `${n} ${word}${n === 1 ? '' : 's'}`;
-  function setStatus(state, message) { SGLab.status($('status'), state, message); }
-
-  function buildMatrix(table, rowNames) {
-    const head = table.createTHead().insertRow();
-    head.innerHTML = '<td></td>' + ['x', 'y', 'z'].map(name => `<th scope="col">${name}</th>`).join('');
-    const body = table.createTBody();
-    rowNames.forEach(name => {
-      body.insertRow().innerHTML = `<th scope="row">${name}</th>` + '<td><span>–</span><i class="mini" aria-hidden="true"></i></td>'.repeat(3);
-    });
-  }
-  function fillMatrix(table, values, limit, rowShown) {
-    [...table.tBodies[0].rows].forEach((row, r) => {
-      for (let c = 0; c < 3; c++) {
-        const cell = row.cells[c + 1], on = Boolean(values) && rowShown(r);
-        const t = on && limit > 0 ? clamp(values[r][c] / limit, -1, 1) : 0;
-        cell.firstChild.textContent = on ? num(values[r][c]) : '–';
-        cell.lastChild.classList.toggle('neg', t < 0);
-        cell.lastChild.style.setProperty('--v', Math.abs(t).toFixed(3));
-        cell.lastChild.style.setProperty('--c', SGLab.diverging(t));
-      }
-    });
-  }
-
-  function renderCov() {
-    const on = pca && reveal.cov;
-    fillMatrix($('covTable'), on ? pca.cov : null, on ? Math.max(...pca.cov.flat().map(Math.abs)) : 0, () => true);
-    $('covNote').textContent = on
-      ? `Computed after subtracting the mean (${pca.means.map(v => num(v)).join(', ')}). The diagonal holds the variance of each axis.`
-      : 'The diagonal holds the variance of each axis; the other cells show how two axes move together.';
-  }
-  function renderAxes() { fillMatrix($('axesTable'), pca ? pca.components : null, 1, rank => reveal.found[rank]); }
-
-  function renderBars() {
-    for (let rank = 0; rank < 3; rank++) {
-      const on = pca && reveal.found[rank];
-      $('bar' + rank).style.width = on ? `${(pca.explained[rank] * 100).toFixed(2)}%` : '0';
-      $('barValue' + rank).textContent = on ? percent(pca.explained[rank]) : '–';
-      $('barNote' + rank).textContent = on ? `eigenvalue ${num(pca.eigenvalues[rank])} · ${plural(pca.iterations[rank], 'iteration')}` : 'Not found yet';
-    }
-    const all = pca && reveal.found.every(Boolean);
-    $('barsNote').textContent = all
-      ? `PC1 and PC2 together keep ${percent(pca.explained[0] + pca.explained[1])}; dropping PC3 gives up ${percent(pca.explained[2])}.`
-      : 'Each eigenvalue divided by their sum: the share of the variance that lies along that component.';
-  }
-
-  function renderStats() {
-    $('pointCount').textContent = points.length;
-    const all = pca && reveal.found.every(Boolean);
-    $('keptValue').textContent = all ? percent(pca.explained[0] + pca.explained[1]) : '–';
-    const spent = pca ? pca.iterations.reduce((sum, n, rank) => sum + (reveal.found[rank] ? n : 0), 0) : 0;
-    $('iterValue').textContent = spent ? spent.toLocaleString('en') : '–';
-  }
-
-  function renderLegend() {
-    const list = $('legend');
-    list.textContent = '';
-    for (let c = 0; c < K; c++) {
-      const item = document.createElement('li');
-      const swatch = document.createElement('canvas');
-      swatch.width = swatch.height = 28;
-      swatch.setAttribute('aria-hidden', 'true');
-      SGLab.marker(swatch.getContext('2d'), c, 14, 14, 9, { ring: false });
-      const count = document.createElement('span');
-      count.className = 'count';
-      count.textContent = `${counts[c]} pts`;
-      item.append(swatch, `Cluster ${c + 1}`, count);
-      list.append(item);
-    }
-  }
-
-  // Buttons, the empty state and the accessible descriptions all follow the phase.
-  function syncChrome(projecting) {
-    const done = phase === 'done';
-    $('runLabel').textContent = phase === 'running' ? 'Skip to result' : done ? 'Replay' : 'Run PCA';
-    $('runIcon').setAttribute('d', phase === 'running' ? 'M6 5v14l9-7zm10 0h2.5v14H16z'
-      : done ? 'M12 5V1L7 6l5 5V7a6 6 0 1 1-6 6H4a8 8 0 1 0 8-8z' : 'M8 5v14l11-7z');
-    $('match').disabled = !done;
-    $('showFlat').disabled = !done;
-    $('empty2d').hidden = done || Boolean(projecting);
-    $('keptChip').hidden = !done;
-    if (done) $('keptChip').textContent = `${percent(pca.explained[0] + pca.explained[1])} variance kept`;
-    const size = `${points.length} points in ${plural(K, 'cluster')}`;
-    $('plot3d').setAttribute('aria-label', `3D scatter plot of ${size}. Each cluster has its own colour and marker shape.`
-      + (done ? ' The principal axes PC1, PC2 and PC3 cross at the mean, and the PC1–PC2 plane is shaded.' : ''));
-    $('plot2d').setAttribute('aria-label', done
-      ? `Scatter plot of the ${size} projected onto PC1, which explains ${percent(pca.explained[0])} of the variance, and PC2, which explains ${percent(pca.explained[1])}.`
-      : 'Projection plot, empty until PCA has run.');
-  }
-
-  function renderAll() {
-    renderStats(); renderBars(); renderCov(); renderAxes(); renderLegend(); syncChrome();
-    invalidate();
-  }
-
-  /* ---------------------------------------------------------------- Events */
-  $('nSlider').addEventListener('input', event => {
-    N = parseInt(event.target.value, 10);
-    $('nValue').textContent = N;
-    dataChanged(`N set to ${N}.`);
+  const { clamp } = SG3D;
+  const lerp = (a, b, t) => a + (b - a) * t, ease = t => t * t * (3 - 2 * t);
+  // What every control means: shown on hover, on keyboard focus, and as a list behind the "?" button.
+  SGLab.studio({
+    left: 'the data', bottom: 'the chart', title: 'What everything does',
+    keys: [['Space', 'Play or pause'], ['←  →', 'One step back or on. They turn the cloud while it has the focus'], ['B', 'Turn to the best view'], ['M', 'Cloud or map']],
+    tips: {
+      '.scene': el => [sceneOf(el.dataset.id).name, sceneOf(el.dataset.id).about],
+      '#phases [data-part=center]': ['Center', 'First, the average is taken off, so that everything is measured from the middle of the cloud.'],
+      '#phases [data-part=find]': ['Find the widest directions', 'An arrow swings until the points are spread as widely along it as possible. The next one has to be at a right angle to it.'],
+      '#phases [data-part=flat]': ['Flatten', 'Every point drops onto the plane that the two widest directions span. That plane is the map.'],
+      '#views [data-value=cloud]': ['Cloud', 'The points in space, ready to be turned.', 'M'],
+      '#views [data-value=map]': ['Map', 'The points on the plane PCA picked, seen from the front.', 'M'],
+      '#gauge': () => ['Spread', `Also called variance. A flat picture always hides one direction, and the spread along it is lost. The mark is the best any view can do: ${percent(best())}.`],
+      '#best': ['Turn there', 'Turns the cloud to the view that shows the most.', 'B'],
+      '#toStart': ['Back to the start', 'The data as it is, before anything was worked out.'],
+      '#back': ['One step back', '', '←'],
+      '#play': () => [playing ? 'Pause' : 'Play', 'Shows how PCA finds the best view, step by step.', 'Space'],
+      '#next': ['One step on', '', '→'],
+      '#toEnd': ['Map', 'Skips to the result.'],
+      '#stepText': ['Where we are', 'PC stands for principal component. That is what the directions PCA finds are called.'],
+      '#time': ['Move through it', 'Drag to any moment.'],
+      '#climb': ['Spread along the arrow', 'Every step multiplies the arrow by the covariance matrix. That turns it towards the widest direction, so the spread along it can only grow. Click to go to a step.'],
+      '#reset': ['Reset', 'Back to the settings this scene opened with.'],
+      '.ray': el => rayTip(el.dataset.pc),
+      '#rowMap': ['Map', 'Which two directions the map uses. 1 and 2 always keep the most, but they don’t always show what you are looking for.'],
+      '#choose': ['Choose a file', 'A CSV file from your device. You can also drop one anywhere on the playground.'],
+      '#paste': ['Paste a table', 'Copy cells from a spreadsheet and paste them here.'],
+      '#use': ['Use this table', 'Reads the text above and works out its map.'],
+      '#never': ['Cancel', 'Back to choosing a file.'],
+      '#another': ['Another table', 'Takes this one away and asks for a new one.'],
+      '#columns .chip': el => [raw?.all?.[el.dataset.i]?.name || '', el.getAttribute('aria-pressed') === 'true' ? 'PCA uses this column. Click to leave it out.' : 'Left out. Click to use it.'],
+      '#rowColor': ['Color by', 'Colors the points by one of your columns. PCA itself never looks at it.'],
+      '#save': ['Save the map as CSV', 'Your table with the new coordinates (PC1, PC2 and so on) as extra columns.'],
+      '#digits .chip': el => [`Digit ${el.dataset.k}`, 'Click to add it or take it away. PCA starts over with the new selection.'],
+      '#rebuilt button': el => rebuiltTip(Number(el.dataset.i)),
+      '#blocks button': el => [`PC${Number(el.dataset.i) + 1} as a picture`, `Moving along this direction adds ink in the ${SGLab.word('pos')} places and takes it away in the ${SGLab.word('neg')} ones. It holds ${percent(share(Number(el.dataset.i)))} of the spread.`],
+      '#recipe button': el => recipeTip(Number(el.dataset.j), Number(el.dataset.pc)),
+      '#matrix button': el => matrixTip(Number(el.dataset.a), Number(el.dataset.b)),
+      '#again': ['New points', 'Draws different points from the same shape. If the arrows stay where they are, they were no accident.'],
+      '#rowStandardize': ['Standardize', 'Divides every measurement by its usual spread, so that grams and millimeters count the same. Without it, whatever has the largest numbers wins.'],
+      '#rowCount': ['Number of points', 'More points make the directions more certain.'],
+      '#rowThick': ['Thickness', 'How far the points reach in the narrowest direction. That is what a flat picture loses.'],
+      '#rowArrows': ['Arrows', 'The directions PCA finds. Each one is as long as the points are spread along it.'],
+      '#rowPlane': ['Plane of the map', 'The plane the points drop onto.'],
+      '#rowDrops': ['Distances to the plane', 'How far every point has to move to get onto the map. PCA picks the plane that keeps these lines as short as possible.'],
+      '#rowAxes': () => (raw?.d > 3 ? ['Measurements', 'Which way every measurement grows. Two that point the same way tend to go up together.'] : ['Axes', 'The three directions the points were measured in.']),
+      '#view': () => null,
+    },
   });
-  $('kSlider').addEventListener('input', event => {
-    K = parseInt(event.target.value, 10);
-    $('kValue').textContent = K;
-    dataChanged(`Clusters set to ${K}.`);
-  });
-  $('spreadSlider').addEventListener('input', event => {
-    spread = parseFloat(event.target.value);
-    $('spreadValue').textContent = spread.toFixed(1);
-    dataChanged(`Spread set to ${spread.toFixed(1)}.`);
-  });
-  $('speedSlider').addEventListener('input', event => {
-    savedSpeed = null;                                    // the visitor has taken the wheel
-    speed = parseFloat(event.target.value);
-    $('speedValue').textContent = speed.toFixed(1);
-    schedule();
-  });
-  $('newData').addEventListener('click', () => { newSeeds(); dataChanged('New dataset.', true); });
-  $('run').addEventListener('click', run);
-  $('match').addEventListener('click', matchView);
-  $('resetView').addEventListener('click', () => resetView(false));
-  $('showOriginal').addEventListener('click', () => { if (flat) setFlat(false); });
-  $('showFlat').addEventListener('click', () => { if (!flat && phase === 'done') setFlat(true); });
 
-  function nearest(spots, view, event) {
-    const p = view.toLogical(event);
-    let best = -1, bestDist = view.px(14);
-    for (let i = 0; i < spots.length; i++) {
-      const d = Math.hypot(spots[i].x - p.x, spots[i].y - p.y);
-      if (d < bestDist) { bestDist = d; best = i; }
+  /* ------------------------------------------------------------------- Random */
+  // A small seeded generator, so the same settings always give the same points.
+  function mulberry(seed) { let a = seed >>> 0; return () => { a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+  const gaussian = random => Math.sqrt(-2 * Math.log(1 - random())) * Math.cos(2 * Math.PI * random());
+
+  /* ------------------------------------------------------------------ Vectors */
+  const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2], cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+  const unit = v => { const l = Math.hypot(...v) || 1; return v.map(q => q / l); }, times = (M, v) => M.map(row => dot(row, v)), along = (M, v) => dot(v, times(M, v));
+
+  /* ------------------------------------------------------ Principal components */
+  // Takes the average off every column and, if asked, divides it by its standard deviation.
+  function centered(X, n, d, standardize) {
+    const mean = new Float64Array(d), sd = new Float64Array(d), Z = new Float64Array(n * d);
+    for (let i = 0; i < n; i++) for (let j = 0; j < d; j++) mean[j] += X[i * d + j] / n;
+    for (let i = 0; i < n; i++) for (let j = 0; j < d; j++) sd[j] += (X[i * d + j] - mean[j]) ** 2 / Math.max(1, n - 1);
+    for (let j = 0; j < d; j++) sd[j] = Math.sqrt(sd[j]); for (let i = 0; i < n; i++) for (let j = 0; j < d; j++) Z[i * d + j] = (X[i * d + j] - mean[j]) / (standardize ? sd[j] || 1 : 1);
+    return { mean, sd, Z };
+  }
+  // How every two columns vary together. The diagonal holds the variance of each one.
+  function covariance(Z, n, d) {
+    const C = Array.from({ length: d }, () => new Float64Array(d)); for (let i = 0; i < n; i++) for (let a = 0; a < d; a++) { const v = Z[i * d + a]; if (v) for (let b = a; b < d; b++) C[a][b] += v * Z[i * d + b]; }
+    for (let a = 0; a < d; a++) for (let b = a; b < d; b++) C[a][b] = C[b][a] = C[a][b] / Math.max(1, n - 1); return C;
+  }
+  // All eigenvectors of a symmetric matrix, largest eigenvalue first: Householder reflections make it tridiagonal, then
+  // implicit QL steps make it diagonal. vectors[k] is the k-th direction.
+  function eigen(C) {
+    const n = C.length, V = C.map(row => Float64Array.from(row)), d = Float64Array.from(V[n - 1]), e = new Float64Array(n);
+    for (let i = n - 1; i > 0; i--) {
+      let scale = 0, h = 0; for (let k = 0; k < i; k++) scale += Math.abs(d[k]);
+      if (scale === 0) { e[i] = d[i - 1]; for (let j = 0; j < i; j++) { d[j] = V[i - 1][j]; V[i][j] = V[j][i] = 0; } }
+      else {
+        for (let k = 0; k < i; k++) { d[k] /= scale; h += d[k] * d[k]; } let f = d[i - 1], g = Math.sqrt(h); if (f > 0) g = -g; e[i] = scale * g; h -= f * g; d[i - 1] = f - g; for (let j = 0; j < i; j++) e[j] = 0;
+        for (let j = 0; j < i; j++) { f = d[j]; V[j][i] = f; g = e[j] + V[j][j] * f; for (let k = j + 1; k < i; k++) { g += V[k][j] * d[k]; e[k] += V[k][j] * f; } e[j] = g; }
+        f = 0; for (let j = 0; j < i; j++) { e[j] /= h; f += e[j] * d[j]; } const hh = f / (h + h); for (let j = 0; j < i; j++) e[j] -= hh * d[j];
+        for (let j = 0; j < i; j++) { f = d[j]; g = e[j]; for (let k = j; k < i; k++) V[k][j] -= f * e[k] + g * d[k]; d[j] = V[i - 1][j]; V[i][j] = 0; }
+      }
+      d[i] = h;
     }
-    return best;
+    for (let i = 0; i < n - 1; i++) {
+      V[n - 1][i] = V[i][i]; V[i][i] = 1; const h = d[i + 1];
+      if (h !== 0) { for (let k = 0; k <= i; k++) d[k] = V[k][i + 1] / h; for (let j = 0; j <= i; j++) { let g = 0; for (let k = 0; k <= i; k++) g += V[k][i + 1] * V[k][j]; for (let k = 0; k <= i; k++) V[k][j] -= g * d[k]; } }
+      for (let k = 0; k <= i; k++) V[k][i + 1] = 0;
+    }
+    for (let j = 0; j < n; j++) { d[j] = V[n - 1][j]; V[n - 1][j] = 0; } V[n - 1][n - 1] = 1; e[0] = 0;
+    for (let i = 1; i < n; i++) e[i - 1] = e[i]; e[n - 1] = 0; let f = 0, tst = 0; const eps = 2 ** -52;
+    for (let l = 0; l < n; l++) {
+      tst = Math.max(tst, Math.abs(d[l]) + Math.abs(e[l])); let m = l; while (m < n - 1 && Math.abs(e[m]) > eps * tst) m++;
+      if (m > l) {
+        let rounds = 0;
+        do {
+          let g = d[l], p = (d[l + 1] - g) / (2 * e[l]), r = Math.hypot(p, 1); if (p < 0) r = -r; d[l] = e[l] / (p + r); d[l + 1] = e[l] * (p + r); const dl1 = d[l + 1]; let h = g - d[l]; for (let i = l + 2; i < n; i++) d[i] -= h; f += h;
+          p = d[m]; let c = 1, c2 = 1, c3 = 1, s = 0, s2 = 0; const el1 = e[l + 1];
+          for (let i = m - 1; i >= l; i--) { c3 = c2; c2 = c; s2 = s; g = c * e[i]; h = c * p; r = Math.hypot(p, e[i]); e[i + 1] = s * r; s = e[i] / r; c = p / r; p = c * d[i] - s * g; d[i + 1] = h + s * (c * g + s * d[i]); for (let k = 0; k < n; k++) { h = V[k][i + 1]; V[k][i + 1] = s * V[k][i] + c * h; V[k][i] = c * V[k][i] - s * h; } }
+          p = -s * s2 * c3 * el1 * e[l] / dl1; e[l] = s * p; d[l] = c * p;
+        } while (Math.abs(e[l]) > eps * tst && ++rounds < 60);
+      }
+      d[l] += f; e[l] = 0;
+    }
+    const order = [...d.keys()].sort((a, b) => d[b] - d[a]); return { values: order.map(k => Math.max(0, d[k])), vectors: order.map(k => V.map(row => row[k])) };
   }
-  function inspect(event, index) {
-    if (index !== hovered) { hovered = index; invalidate(); }
-    if (index < 0) { SGLab.tooltip.hide(); return; }
-    const p = points[index], done = phase === 'done';
-    SGLab.tooltip.show(event.clientX, event.clientY,
-      `<div class="tip-row"><i style="--c:${SGLab.color(p.cluster)}"></i><b>Cluster ${p.cluster + 1}</b></div>`
-      + (done ? `<div>PC1 <b>${num(pca.scores[index][0])}</b> · PC2 <b>${num(pca.scores[index][1])}</b></div>` : '')
-      + `<div class="tip-muted">x ${num(p.x)} · y ${num(p.y)} · z ${num(p.z)}</div>`
-      + (done ? `<div class="tip-muted">${num(pca.lost[index])} from the PC1–PC2 plane</div>` : ''));
+  // Power iteration: multiply a direction by the covariance matrix and it swings towards the widest one. Returns the
+  // directions worth showing, each with the number of its step. `done` are directions that were found before.
+  function swing(C, start, done, most = 7) {
+    const free = v => unit(done.reduce((q, w) => { const s = dot(q, w); return q.map((x, i) => x - s * w[i]); }, v)); let v = free(start), step = 0; const all = [{ v, step }];
+    while (step < 3000) { let next = times(C, v); if (Math.hypot(...next) < 1e-13) break; next = free(next); if (dot(next, v) < 0) next = next.map(q => -q); const turned = 1 - dot(next, v); v = next; all.push({ v, step: ++step }); if (turned < 1e-13) break; }
+    const kept = [all[0]], angle = (a, b) => Math.acos(Math.min(1, Math.abs(dot(a, b)))), end = all.at(-1); let left = angle(all[0].v, end.v);
+    for (const m of all.slice(1, -1)) { if (kept.length > most) break; const now = angle(m.v, end.v); if (now < left * .62 && now > .02) { kept.push(m); left = now; } }
+    const last = all.find(m => angle(m.v, end.v) < .004) || end; if (last !== kept.at(-1)) kept.push({ v: end.v, step: last.step }); return kept;
   }
 
-  const plot3d = $('plot3d'), plot2d = $('plot2d');
-  plot3d.addEventListener('pointerenter', () => { pointerInside = true; });
-  plot3d.addEventListener('pointerdown', event => {
-    if (event.pointerType === 'mouse' && event.button !== 0) return;
-    dragging = true;
-    lastX = event.clientX; lastY = event.clientY;
-    tweens.delete('orbit');
-    plot3d.setPointerCapture(event.pointerId);
-    plot3d.classList.add('is-dragging');
-    inspect(event, -1);
+  /* --------------------------------------------------------------------- Data */
+  // Shapes: every point has an x, a y and a z. `thick` is the setting of the slider, from 0 to 1.
+  const TILT = [[.80, -.48, .36], [.52, .85, -.03], [-.29, .21, .93]].reduce((M, row) => { const v = unit(M.reduce((q, w) => { const s = dot(q, w); return q.map((x, i) => x - s * w[i]); }, row)); return [...M, v]; }, []);
+  const tilted = p => [0, 1, 2].map(i => TILT[0][i] * p[0] + TILT[1][i] * p[1] + TILT[2][i] * p[2]);
+  const cloud = (a, b, c) => (n, thick, random) => Array.from({ length: n }, () => tilted([gaussian(random) * a, gaussian(random) * b, gaussian(random) * c(thick)]));
+  // Two flat groups, one above the other: what tells them apart is the narrowest direction.
+  const layers = (n, thick, random, who) => Array.from({ length: n }, (_, i) => { who[i] = i % 2; return tilted([gaussian(random) * 1.5, gaussian(random) * 1.05, (i % 2 ? .42 : -.42) + gaussian(random) * (.02 + thick * .5)]); });
+  // A sheet that is rolled up. `tint` is how far along the sheet a point lies.
+  const roll = (n, thick, random, who, tint) => Array.from({ length: n }, () => 0).map((_, i) => { const t = Math.PI * (1.5 + 3 * Math.sqrt(random())), r = t + gaussian(random) * thick * 4, h = (random() * 2 - 1) * 16; tint[i] = (t / Math.PI - 1.5) / 3; return tilted([r * Math.cos(t), h, r * Math.sin(t)]).map(q => q / 9); });
+
+  // Handwriting: every digit becomes 14 × 14 pixels, and every pixel one number.
+  const SIDE = 14, WRITING = window.SGDigits, writing = WRITING.text.trim().split('\n'), code = new Map([...WRITING.abc].map((c, i) => [c, i]));
+  const strokesOf = line => line.slice(1).split(' ').map(s => { const out = []; for (let i = 0; i < s.length; i += 2) out.push([code.get(s[i]), code.get(s[i + 1])]); return out; });
+  function handwriting(kinds, each) {
+    const count = new Map(kinds.map(q => [q, 0])), picked = []; for (let i = WRITING.learn; i < writing.length; i++) { const q = Number(writing[i][0]); if (count.has(q) && count.get(q) < each) { count.set(q, count.get(q) + 1); picked.push(i); } }
+    const c = document.createElement('canvas'); c.width = SIDE * picked.length; c.height = SIDE; const g = c.getContext('2d', { willReadFrequently: true }); g.strokeStyle = '#fff'; g.lineWidth = 1.5; g.lineCap = g.lineJoin = 'round';
+    picked.forEach((line, i) => {
+      const s = strokesOf(writing[line]), all = s.flat(), xs = all.map(p => p[0]), ys = all.map(p => p[1]), x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = Math.min(...ys), y1 = Math.max(...ys), k = (SIDE - 3) / Math.max(x1 - x0, y1 - y0, 1);
+      g.save(); g.beginPath(); g.rect(i * SIDE, 0, SIDE, SIDE); g.clip(); g.translate(i * SIDE + SIDE / 2 - (x0 + x1) / 2 * k, SIDE / 2 - (y0 + y1) / 2 * k); for (const stroke of s) { g.beginPath(); stroke.forEach(([x, y], q) => (q ? g.lineTo(x * k, y * k) : g.moveTo(x * k, y * k))); if (stroke.length === 1) g.lineTo(stroke[0][0] * k + .01, stroke[0][1] * k); g.stroke(); } g.restore();
+    });
+    const px = g.getImageData(0, 0, c.width, SIDE).data, n = picked.length, X = new Float64Array(n * SIDE * SIDE); for (let i = 0; i < n; i++) for (let y = 0; y < SIDE; y++) for (let x = 0; x < SIDE; x++) X[i * SIDE * SIDE + y * SIDE + x] = px[(y * c.width + i * SIDE + x) * 4] / 255;
+    return { X, n, d: SIDE * SIDE, who: Uint8Array.from(picked, i => kinds.indexOf(Number(writing[i][0]))), groups: kinds.map(String), names: null, lines: picked };
+  }
+
+  /* ------------------------------------------------------------------- Scenes */
+  const plural = SGTable.plural, percent = v => { const p = v * 100; return `${p >= 100 - 1e-9 || p < 1e-9 ? p.toFixed(0) : p >= 99.5 ? Math.min(99.99, p).toFixed(p >= 99.95 ? 2 : 1) : p < .95 ? (p < .1 ? '<0.1' : p.toFixed(1)) : p.toFixed(0)}%`; };
+  // Numbers in these texts come from the result. A try is [label, what it does, what to say then].
+  const SCENES = [
+    { id: 'flat', name: 'Flat cloud', about: 'Points in space that lie almost in one plane. The plane is tilted, so you have to look for it.', make: cloud(1.5, .92, t => .04 + t * .9), n: 300, thick: .16, waits: true,
+      text: '<strong>Some views show more than others.</strong> Drag to turn the cloud, and watch the number in the corner. Can you find the view that shows the most?',
+      tries: [['Show me', () => turnToBest(), () => `<strong>This is the widest view.</strong> It keeps ${percent(best())} of the spread, and no other view keeps more. The only thing it hides is how thin the cloud is.`], ['Step by step', () => play(true), '<strong>PCA finds it without looking.</strong> One arrow swings to the widest direction, a second one to the widest that is left. Together they span the best view.']] },
+    { id: 'long', name: 'Cigar', about: 'A long, thin cloud. Almost everything happens in one direction.', make: cloud(1.7, .24, t => .02 + t), n: 300, thick: .16,
+      text: () => `<strong>One number is almost enough.</strong> PC1 alone holds ${percent(share(0))} of the spread. If you know how far along it a point lies, you know nearly everything about it.`,
+      tries: [['Make it thicker', () => { state.thick = .8; }, () => `Now the points spread in a second direction, too. PC1 alone holds only ${percent(share(0))}, and it takes PC2 to get to ${percent(best())}.`]] },
+    { id: 'ball', name: 'Ball', about: 'Points that spread evenly in every direction.', make: cloud(1, 1, t => .02 + t * 1.225), n: 300, thick: .8,
+      text: () => `<strong>Here, PCA has nothing to offer.</strong> No direction is much wider than another, so every view shows about two thirds. The best one keeps ${percent(best())}, and where the arrows point is an accident.`,
+      tries: [['Other points', () => { state.sample = state.sample % 99 + 1; }, 'Different points from the same ball, and the arrows point somewhere else. A result you can trust would have stayed.']] },
+    { id: 'layers', name: 'Two layers', about: 'Two flat groups, one above the other.', make: layers, n: 320, thick: .08,
+      text: () => `<strong>The best view hides what matters.</strong> It keeps ${percent(best())} of the spread, and both groups lie on top of each other. PCA only looks for spread. It doesn’t know that there are groups.`,
+      tries: [['Use PC3 instead', () => { state.map = '13'; }, () => `The narrowest direction is the one that tells them apart. It holds only ${percent(share(2))} of the spread, and PCA would have thrown it away.`]] },
+    { id: 'roll', name: 'Rolled sheet', about: 'A sheet that is rolled up like a carpet. The color runs along the sheet.', make: roll, n: 500, thick: .02,
+      text: '<strong>PCA can turn and flatten, but not unroll.</strong> The layers of the roll land on top of each other, and their colors mix. Methods like Isomap and UMAP follow the sheet instead.', tries: [] },
+    { id: 'iris', name: 'Flowers', about: 'Four measurements of 150 iris flowers, in centimeters. PCA’s most famous example.', table: 'iris', color: 'Species',
+      text: () => `<strong>Four measurements, one picture.</strong> Nobody can draw four dimensions, but two directions are enough to keep ${percent(best())} of what sets these flowers apart. PCA was never told about the species.`,
+      tries: [['Standardize', () => { state.standardize = true; }, () => `Now all four measurements count the same, and the map keeps less: ${percent(best())}. These are all in centimeters, so it isn’t really needed.`]] },
+    { id: 'penguins', name: 'Penguins', about: 'Bill, flippers and weight of 342 penguins from Antarctica.', table: 'penguins', color: 'Species',
+      text: () => `<strong>PCA sees nothing but weight.</strong> It’s measured in grams and the rest in millimeters, so its numbers are by far the largest. PC1 holds ${percent(share(0))} of the spread, and three measurements may as well not exist.`,
+      tries: [['Standardize', () => { state.standardize = true; }, () => `Every measurement is divided by its usual spread, so all four count the same. Now the map keeps ${percent(best())}, and the Gentoo penguins stand apart from the other two species.`]] },
+    { id: 'digits', name: 'Handwriting', about: 'Handwritten digits. Each one is 196 pixels, so it takes 196 numbers to describe.', digits: [0, 1, 4],
+      text: () => `<strong>From 196 numbers to two.</strong> Every digit has 14 × 14 pixels, and each pixel is a direction of its own. Two new directions keep ${percent(best())} of the spread, and that already sorts the digits.`,
+      tries: [['All ten digits', () => { state.digits = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9]; }, () => `With ten digits, two directions keep only ${percent(best())}, and most groups run into each other. A map this small can’t hold them all.`]] },
+    { id: 'own', name: 'Your table', about: 'Bring your own data as a CSV file and see it from its widest side.', own: true,
+      text: '<strong>PCA for your own data.</strong> Every row becomes a point. Rows that are alike end up close together on the map.', tries: [] },
+  ];
+  const sceneOf = id => SCENES.find(s => s.id === id) || SCENES[0];
+
+  /* -------------------------------------------------------------------- State */
+  const state = { scene: SCENES[0], n: 300, thick: .16, sample: 1, standardize: false, map: '12', digits: [0, 1, 4], skip: new Set(), color: '', arrows: true, plane: true, drops: true, axes: true };
+  let raw = null, table = null, found = null, moments = [], picked = 0;
+  // raw: the numbers PCA works with, one row per point. found: its result. In `found.P` the total spread is 1.
+  const share = k => found?.shares[k] ?? 0, best = () => share(0) + share(1), pair = () => [Number(state.map[0]) - 1, Number(state.map[1]) - 1], third = () => 3 - pair()[0] - pair()[1], keeps = () => share(pair()[0]) + share(pair()[1]);
+  const isShape = () => Boolean(state.scene.make), isDigits = () => Boolean(state.scene.digits), isOwn = () => Boolean(state.scene.own), MOST_SHOWN = 1500, REST = 'Other';
+
+  function buildData() {
+    const { scene } = state; picked = 0; raw = null;
+    if (scene.make) {
+      const who = new Uint8Array(state.n), tint = new Float32Array(state.n).fill(-1), list = scene.make(state.n, state.thick, mulberry(state.sample * 31 + 4), who, tint);
+      raw = { X: Float64Array.from(list.flat()), n: state.n, d: 3, names: ['x', 'y', 'z'], who, groups: scene.id === 'layers' ? ['Lower layer', 'Upper layer'] : null, tint: tint[0] >= 0 ? tint : null };
+    } else if (scene.digits) raw = handwriting(state.digits, state.digits.length > 5 ? 50 : 80);
+    else { const t = scene.own ? table : SGTable.read(SGSamples[scene.table], scene.name); if (t) raw = fromTable(t); }
+  }
+  // Uses the columns with numbers. Rows with a gap in one of them can't be placed, so they are left out.
+  function fromTable(t) {
+    const all = t.columns, spread = c => { let lo = Infinity, hi = -Infinity; for (const v of c.values) { if (v < lo) lo = v; if (v > hi) hi = v; } return hi > lo; };
+    const numbers = all.filter(c => c.kind === 'number' && spread(c)), used = numbers.filter(c => !state.skip.has(c.name)), rows = []; for (let i = 0; i < t.rows; i++) if (used.every(c => !Number.isNaN(c.values[i]))) rows.push(i);
+    const d = used.length, n = rows.length, out = { all, numbers, used, rows, d, n, names: used.map(c => c.name), missing: t.rows - n, notes: t.notes }; if (d < 2 || n < 3) return { ...out, X: null };
+    out.X = new Float64Array(n * d); rows.forEach((row, i) => used.forEach((c, j) => { out.X[i * d + j] = c.values[row]; }));
+    const c = all.find(q => q.name === state.color); out.who = new Uint8Array(n); out.groups = null; out.tint = null;
+    if (c?.kind === 'text') { const many = c.levels.length > 8, levels = many ? c.levels.slice(0, 7) : c.levels, at = new Map(levels.map((l, i) => [l, i])); let other = many; rows.forEach((row, i) => { const g = at.get(c.values[row]); if (g === undefined) other = true; out.who[i] = g ?? levels.length; }); out.groups = other ? [...levels, REST] : [...levels]; }
+    else if (c) { const v = rows.map(row => c.values[row]), sorted = v.filter(q => !Number.isNaN(q)).sort((a, b) => a - b), lo = sorted[0], hi = sorted.at(-1); out.tint = Float32Array.from(v, q => (Number.isNaN(q) ? 0 : (q - lo) / (hi - lo || 1))); out.scale = [lo, hi]; }
+    return out;
+  }
+  // Which columns to start with: everything with numbers that isn't just a running number, and the first text column with few values for the colors.
+  function guess(t) {
+    state.skip = new Set(t.columns.filter(c => c.kind === 'number' && (/^(id|index|row|nr|no\.?|#|unnamed.*)$/i.test(c.name) || c.values.length > 5 && c.values.every((v, i) => !i || v === c.values[i - 1] + 1))).map(c => c.name));
+    const text = t.columns.filter(c => c.kind === 'text' && c.levels.length > 1 && c.levels.length <= 8 && c.levels.length < t.rows / 2), last = text.at(-1); state.color = last?.name || '';
+  }
+
+  /* ---------------------------------------------------------------------- PCA */
+  function solve() {
+    const old = found; found = null; moments = []; if (!raw?.X) return;
+    const { X, n, d } = raw, base = centered(X, n, d, state.standardize), C = covariance(base.Z, n, d), { values, vectors } = eigen(C), total = values.reduce((s, v) => s + v, 0) || 1, scale = 1 / Math.sqrt(total), shares = values.map(v => v / total);
+    // A direction has no front or back. Its largest weight is positive, or it stays the way it pointed before.
+    const same = old && old.d === d && old.key === state.scene.id; vectors.forEach((v, k) => { let sign; if (same && k < 3) { const s = v.reduce((q, w, j) => q + w * old.vectors[k][j], 0); if (Math.abs(s) > .3) sign = Math.sign(s); } sign ??= Math.sign(v.reduce((m, w) => (Math.abs(w) > Math.abs(m) + 1e-9 ? w : m), 0)) || 1; if (sign < 0) vectors[k] = v.map(w => -w); });
+    // Up to three measurements can be drawn as they are. For more, the three widest directions make the picture, at an angle.
+    const P = new Float64Array(n * 3), full = q => [q[0], q[1], q[2] || 0]; let pcs;
+    if (d <= 3) { pcs = [full(vectors[0]), full(vectors[1])]; pcs.push(cross(pcs[0], pcs[1])); if (d === 3) vectors[2] = [...pcs[2]]; for (let i = 0; i < n; i++) for (let j = 0; j < d; j++) P[i * 3 + j] = base.Z[i * d + j] * scale; }
+    else { pcs = TILT; for (let i = 0; i < n; i++) { const y = [0, 0, 0]; for (let k = 0; k < 3; k++) for (let j = 0; j < d; j++) y[k] += base.Z[i * d + j] * vectors[k][j]; const p = tilted(y); for (let q = 0; q < 3; q++) P[i * 3 + q] = p[q] * scale; } }
+    const cov = [0, 1, 2].map(a => [0, 1, 2].map(b => pcs.reduce((s, v, k) => s + (shares[k] || 0) * v[a] * v[b], 0))), at = (i, k) => P[i * 3] * pcs[k][0] + P[i * 3 + 1] * pcs[k][1] + P[i * 3 + 2] * pcs[k][2];
+    const upTo = (list, part) => { list.sort((a, b) => a - b); return list[Math.min(list.length - 1, Math.floor(list.length * part))] || .01; }, all = Array.from({ length: n }, (_, i) => i), reach = [0, 1, 2].map(k => Math.max(.02, upTo(all.map(i => Math.abs(at(i, k))), .985) * 1.08)), radius = Math.max(.1, upTo(all.map(i => Math.hypot(P[i * 3], P[i * 3 + 1], P[i * 3 + 2])), .975) * 1.05);
+    const low = [0, 1, 2].map(j => Math.min(...all.map(i => P[i * 3 + j]))), high = [0, 1, 2].map(j => Math.max(...all.map(i => P[i * 3 + j])));
+    // More points than a picture can hold: PCA uses all of them, the picture shows some.
+    let shown = all; if (n > MOST_SHOWN) { const random = mulberry(9); shown = all.map(i => [random(), i]).sort((a, b) => a[0] - b[0]).slice(0, MOST_SHOWN).map(q => q[1]); }
+    found = { ...base, C, values, vectors, shares, total, scale, pcs, P, cov, reach, radius, low, high, shown, d, key: state.scene.id, at }; plan();
+  }
+  // The moments of the timeline. Between two arrows of the same direction, the picture turns one into the other.
+  function plan() {
+    const { pcs, cov, d } = found, random = mulberry(state.sample * 13 + 2), dims = Math.min(3, d); moments = [{ kind: 'raw' }, { kind: 'center' }];
+    for (let k = 0; k < dims; k++) {
+      if (k === 2) { moments.push({ kind: 'pc', pc: 2, v: pcs[2], step: 0, share: share(2), first: true, last: true }); break; }
+      // Any start would do. One that lies well off makes the way worth watching.
+      let start = null; for (let i = 0; i < 60; i++) { let v = unit([gaussian(random), gaussian(random), gaussian(random)]); if (k) { const s = dot(v, pcs[0]); v = unit(v.map((q, a) => q - s * pcs[0][a])); } const off = Math.abs(dot(v, pcs[k])); start = v; if (off < .45 && off > .08) break; }
+      const way = swing(cov, start, pcs.slice(0, k)), end = way.at(-1), sign = Math.sign(dot(end.v, pcs[k])) || 1; way.forEach((m, i) => { const last = i === way.length - 1, v = last ? pcs[k] : m.v.map(q => q * sign); moments.push({ kind: 'pc', pc: k, v, step: m.step, share: along(cov, v), first: !i, last }); });
+    }
+    if (dims > 2) moments.push({ kind: 'flat' }); moments.push({ kind: 'map' });
+  }
+  const momentOf = (kind, pc) => moments.findIndex(m => m.kind === kind && (pc === undefined || m.pc === pc && m.last)), solved = () => (momentOf('flat') < 0 ? momentOf('map') : momentOf('flat')) - 1;
+
+  /* ---------------------------------------------------------------- Turning it */
+  // Which way the cloud faces, as a unit quaternion. Its matrix has the directions that point right, up and at the viewer as rows.
+  const spun = (x, y, z, angle) => { const s = Math.sin(angle / 2); return [Math.cos(angle / 2), x * s, y * s, z * s]; };
+  const after = (a, b) => [a[0] * b[0] - a[1] * b[1] - a[2] * b[2] - a[3] * b[3], a[0] * b[1] + a[1] * b[0] + a[2] * b[3] - a[3] * b[2], a[0] * b[2] - a[1] * b[3] + a[2] * b[0] + a[3] * b[1], a[0] * b[3] + a[1] * b[2] - a[2] * b[1] + a[3] * b[0]];
+  const rowsOf = ([w, x, y, z]) => [[1 - 2 * (y * y + z * z), 2 * (x * y - w * z), 2 * (x * z + w * y)], [2 * (x * y + w * z), 1 - 2 * (x * x + z * z), 2 * (y * z - w * x)], [2 * (x * z - w * y), 2 * (y * z + w * x), 1 - 2 * (x * x + y * y)]];
+  function facingOf([r, u, b]) {
+    const t = r[0] + u[1] + b[2]; let q; if (t > 0) { const s = Math.sqrt(t + 1) * 2; q = [s / 4, (b[1] - u[2]) / s, (r[2] - b[0]) / s, (u[0] - r[1]) / s]; } else if (r[0] > u[1] && r[0] > b[2]) { const s = Math.sqrt(1 + r[0] - u[1] - b[2]) * 2; q = [(b[1] - u[2]) / s, s / 4, (r[1] + u[0]) / s, (r[2] + b[0]) / s]; }
+    else if (u[1] > b[2]) { const s = Math.sqrt(1 + u[1] - r[0] - b[2]) * 2; q = [(r[2] - b[0]) / s, (r[1] + u[0]) / s, s / 4, (u[2] + b[1]) / s]; } else { const s = Math.sqrt(1 + b[2] - r[0] - u[1]) * 2; q = [(u[0] - r[1]) / s, (r[2] + b[0]) / s, (u[2] + b[1]) / s, s / 4]; } return whole(q);
+  }
+  const whole = q => { const l = Math.hypot(...q) || 1; return q.map(v => v / l); };
+  function between(a, b, t) { let c = a.reduce((s, v, i) => s + v * b[i], 0), e = b; if (c < 0) { c = -c; e = b.map(v => -v); } if (c > .9995) return whole(a.map((v, i) => lerp(v, e[i], t))); const o = Math.acos(c), s = Math.sin(o); return a.map((v, i) => (v * Math.sin((1 - t) * o) + e[i] * Math.sin(t * o)) / s); }
+  // The view that looks straight at a map: its first direction to the right, its second one up.
+  const facingMap = (name = state.map) => { const r = found.pcs[name[0] - 1], u = found.pcs[name[1] - 1]; return facingOf([r, u, cross(r, u)]); };
+  const askew = () => after(spun(0, 1, 0, -1.02), after(spun(1, 0, 0, .52), after(spun(0, 0, 1, .42), facingMap('12'))));
+
+  /* --------------------------------------------------------------- Stage time */
+  // head counts moments: at 3.4 the picture is on its way from moment 3 to moment 4.
+  const view = SGLab.surface($('view'), () => paint());
+  let head = 0, playing = false, rest = 0, clock = 0, since = 1, before = null, facing = [1, 0, 0, 0], loose = false, zoom = 1, sway = true, alive = 0, aim = null, glide = null, hovered = -1, solo = -1, probe = null, won = false;
+  function where(h = head) { const i = Math.min(Math.floor(h), moments.length - 1), b = moments[i + 1] || null; return { i, a: moments[i], b, f: b ? ease(clamp((h - i) / .86, 0, 1)) : 0 }; }
+  const amount = (now, kind) => { const at = momentOf(kind); return at < 0 ? 0 : now.i >= at ? 1 : now.i === at - 1 ? now.f : 0; };
+  const facingNow = g => (loose || g <= 0 || !found ? facing : between(facing, facingMap(), g));
+  // The arrows of this moment: where they point, and how far they have grown.
+  function arrowsAt(now) {
+    const out = []; for (let k = 0; k < 3; k++) {
+      const first = moments.findIndex(m => m.pc === k), last = momentOf('pc', k); if (first < 0 || now.i < first - 1) continue; if (now.i < first) { if (now.f > 0) out.push({ k, v: moments[first].v, grow: now.f, busy: true }); continue; } if (now.i >= last) { out.push({ k, v: found.pcs[k], grow: 1, busy: false }); continue; }
+      const { a, b, f } = now, o = Math.acos(clamp(dot(a.v, b.v), -1, 1)), s = Math.sin(o); out.push({ k, grow: 1, busy: true, v: s < 1e-4 ? b.v : unit(a.v.map((q, i) => (q * Math.sin((1 - f) * o) + b.v[i] * Math.sin(f * o)) / s)) });
+    } return out;
+  }
+
+  /* ------------------------------------------------------------------ Drawing */
+  const tint = (hex, a) => `rgba(${SGLab.toRGB(hex).join(',')},${a})`, halo = a => tint(SGLab.plot(), a), STEPS = 24;
+  let sprites = null, spots = new Float32Array(0), scaleNow = 1, middle = [0, 0];
+  const fresh = (w, h = w) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; };
+  // Marks are drawn once and then copied. A new theme means new ones.
+  function makeSprites() {
+    const make = paintOn => { const c = fresh(48), g = c.getContext('2d'); g.translate(24, 24); paintOn(g); return c; };
+    sprites = { group: Array.from({ length: 8 }, (_, i) => make(g => SGLab.marker(g, i, 0, 0, 15, { ringWidth: 4.5 }))), other: make(g => SGLab.marker(g, 0, 0, 0, 12, { color: SGLab.faint(), ringWidth: 4.5 })), shade: Array.from({ length: STEPS }, (_, i) => make(g => SGLab.marker(g, 0, 0, 0, 15, { color: `rgb(${SGLab.rampRGB(.22 + .78 * i / (STEPS - 1)).join(',')})`, ringWidth: 4.5 }))), ink: null }; inkSprites();
+  }
+  // Handwritten digits are their own marks.
+  function inkSprites() {
+    if (!sprites) return; sprites.ink = null; if (!isDigits() || !raw) return; const S = 3, size = SIDE * S + 8, tiny = fresh(SIDE), t = tiny.getContext('2d'); sprites.ink = Array.from({ length: raw.n }, (_, i) => {
+      const c = fresh(size), g = c.getContext('2d'), lay = color => { const px = t.createImageData(SIDE, SIDE); for (let q = 0; q < SIDE * SIDE; q++) { px.data.set(color, q * 4); px.data[q * 4 + 3] = clamp(raw.X[i * raw.d + q] * 1.25, 0, 1) * 255; } t.putImageData(px, 0, 0); };
+      lay(SGLab.toRGB(SGLab.plot())); g.imageSmoothingQuality = 'high'; for (const [x, y] of [[-3, 0], [3, 0], [0, -3], [0, 3], [-2, -2], [2, 2], [-2, 2], [2, -2]]) g.drawImage(tiny, 4 + x, 4 + y, SIDE * S, SIDE * S); lay(SGLab.toRGB(colorOf(i))); g.drawImage(tiny, 4, 4, SIDE * S, SIDE * S); return c;
+    });
+  }
+  const spriteOf = i => (sprites.ink ? sprites.ink[i] : raw.tint ? sprites.shade[Math.round(clamp(raw.tint[i], 0, 1) * (STEPS - 1))] : raw.groups ? (raw.groups[raw.who[i]] === REST ? sprites.other : sprites.group[raw.who[i]]) : sprites.group[0]);
+  // Eight digits get a color, the last two are white and grey.
+  const colorOf = i => (raw.who[i] < 8 ? SGLab.color(raw.who[i]) : raw.who[i] === 8 ? SGLab.ink() : SGLab.muted());
+
+  // From the cloud to the screen. The cloud stays the same size while it turns; the map uses the whole box.
+  function lens(g, R) {
+    const em = SGLab.em(), full = view.box, room = full.width < em * 40 ? em * 6.4 : 0, b = { x: full.x, y: full.y + room, width: full.width, height: full.height - room }, w = Math.max(40, b.width / 2 - em * 1.6), h = Math.max(40, b.height / 2 - em * 1.6), [p, q] = pair(), { radius, reach } = found, k = lerp(Math.min(w, h * 1.1) / radius, Math.min(w / reach[p], h / reach[q]) * .93, g) * zoom, far = radius * 7, cx = b.x + b.width / 2, cy = b.y + b.height / 2;
+    middle = [cx, cy]; return { k, cx, cy, at(x, y, z) { const depth = R[2][0] * x + R[2][1] * y + R[2][2] * z, s = k * far / (far - depth); return [cx + (R[0][0] * x + R[0][1] * y + R[0][2] * z) * s, cy - (R[1][0] * x + R[1][1] * y + R[1][2] * z) * s, depth, s / k]; } };
+  }
+  function label(ctx, words, x, y, { color = SGLab.ink(), align = 'center', size = 1, weight = 550 } = {}) { const em = SGLab.em(); ctx.font = `${weight} ${em * size}px Geist, system-ui, sans-serif`; ctx.textAlign = align; ctx.textBaseline = 'middle'; ctx.lineJoin = 'round'; ctx.lineWidth = em * .34; ctx.strokeStyle = halo(.85); ctx.strokeText(words, x, y); ctx.fillStyle = color; ctx.fillText(words, x, y); }
+
+  function paint() {
+    view.begin(); $('stage').toggleAttribute('data-empty', !found); if (!found || !sprites) { drawClimb(); readouts(null); return; }
+    const { ctx } = view, em = SGLab.em(), { P, pcs, cov, shown, reach, radius } = found, now = where(), g = amount(now, 'map'), f = amount(now, 'flat'), R = rowsOf(facingNow(g)), L = lens(loose ? 0 : g, R), normal = pcs[third()], [pa, pb] = pair(), mix = since < 1 && before ? ease(since) : 1, arrows = arrowsAt(now); scaleNow = L.k;
+    if (spots.length !== shown.length * 3) spots = new Float32Array(shown.length * 3); const place = new Float32Array(shown.length), off = new Float32Array(shown.length), feet = state.drops && f < 1 && solvedAt(now) > 0 ? new Float32Array(shown.length * 2) : null;
+    shown.forEach((i, s) => {
+      let x = P[i * 3], y = P[i * 3 + 1], z = P[i * 3 + 2]; if (mix < 1) { const j = s % (before.length / 3); x = lerp(before[j * 3], x, mix); y = lerp(before[j * 3 + 1], y, mix); z = lerp(before[j * 3 + 2], z, mix); }
+      const out = x * normal[0] + y * normal[1] + z * normal[2]; off[s] = out * (1 - f); if (feet) { const q = L.at(x - out * normal[0], y - out * normal[1], z - out * normal[2]); feet[s * 2] = q[0]; feet[s * 2 + 1] = q[1]; } const q = L.at(x - out * f * normal[0], y - out * f * normal[1], z - out * f * normal[2]); spots[s * 3] = q[0]; spots[s * 3 + 1] = q[1]; spots[s * 3 + 2] = q[3]; place[s] = q[2];
+    });
+    const order = Array.from(shown.keys()).sort((a, b) => place[a] - place[b]), towards = Math.sign(dot(R[2], normal)) || 1, sheet = state.plane ? solvedAt(now) : 0, r = isDigits() ? clamp(Math.sqrt(view.box.width * view.box.height / shown.length) * .29, em * .38, em * .95) : clamp(Math.sqrt(view.box.width * view.box.height / shown.length) * .115, em * .22, em * .56);
+    const dots = pick => { for (const s of order) { if (pick && !pick(s)) continue; const i = shown[s], size = r * 1.6 * spots[s * 3 + 2]; ctx.globalAlpha = (solo >= 0 && raw.groups && raw.who[i] !== solo ? .13 : 1) * lerp(clamp(.72 + place[s] / radius * .4, .34, 1), 1, Math.max(g, f * .5)); ctx.drawImage(spriteOf(i), spots[s * 3] - size, spots[s * 3 + 1] - size, size * 2, size * 2); } ctx.globalAlpha = 1; };
+    const names = []; if (state.axes) measures(ctx, L, em, amount(now, 'center'), found.d <= 3 ? 1 - g : lerp(1, .6, g), names);
+    if (sheet > 0) dots(s => off[s] * towards < 0); if (sheet > 0) {
+      const a = pcs[pa].map(v => v * reach[pa] * 1.06), b = pcs[pb].map(v => v * reach[pb] * 1.08), corners = [[1, 1], [-1, 1], [-1, -1], [1, -1]].map(([u, w]) => L.at(...a.map((v, q) => v * u + b[q] * w))); ctx.beginPath(); corners.forEach((c, i) => (i ? ctx.lineTo(c[0], c[1]) : ctx.moveTo(c[0], c[1]))); ctx.closePath(); ctx.fillStyle = tint(SGLab.ink(), lerp(.075, .028, g) * sheet); ctx.fill(); ctx.strokeStyle = tint(SGLab.ink(), lerp(.3, .1, g) * sheet); ctx.lineWidth = Math.max(1, em * .08); ctx.stroke();
+    }
+    if (feet) for (const side of [-1, 1]) { ctx.beginPath(); shown.forEach((_, s) => { if (off[s] * towards * side > 0) { ctx.moveTo(spots[s * 3], spots[s * 3 + 1]); ctx.lineTo(feet[s * 2], feet[s * 2 + 1]); } }); ctx.strokeStyle = tint(SGLab.ink(), (side < 0 ? .16 : .34) * solvedAt(now) * (1 - f)); ctx.lineWidth = Math.max(1, em * .07); ctx.stroke(); }
+    dots(sheet > 0 ? s => off[s] * towards >= 0 : null);
+    if (hovered >= 0) { ctx.beginPath(); ctx.arc(spots[hovered * 3], spots[hovered * 3 + 1], r * (isDigits() ? 1.5 : 2), 0, 7); ctx.strokeStyle = SGLab.ink(); ctx.lineWidth = em * .14; ctx.stroke(); }
+    if (state.arrows || playing) for (const arrow of arrows) if (!(arrow.k === third() && g > .5)) drawArrow(ctx, L, em, arrow, cov, arrow.k === third() ? 1 - g : 1, g, names);
+    settle(names, em).forEach(n => label(ctx, n.words, n.x, n.y, n)); if (probe && g === 1 && !loose && hovered < 0) ghost(ctx, em);
+    drawClimb(); readouts(now, R, g, f);
+  }
+  // How far the plane is worked out: it needs two directions.
+  const solvedAt = now => { const last = momentOf('pc', pair().includes(2) ? 2 : 1), h = now.i + now.f; return clamp(h - last, 0, 1) || (h >= last + 1 ? 1 : 0); };
+  // The directions the data was measured in. Before the average is taken off, they meet in a corner of the cloud.
+  function measures(ctx, L, em, middle, strength, names) {
+    if (strength <= .02) return; const { low, high, d, vectors, pcs, radius } = found, line = (a, b) => { ctx.beginPath(); ctx.moveTo(a[0], a[1]); ctx.lineTo(b[0], b[1]); ctx.stroke(); }; ctx.lineWidth = Math.max(1, em * .09); ctx.strokeStyle = tint(SGLab.muted(), .55 * strength);
+    // No longer than the ball that is always in the picture, so their corner never hides behind a panel.
+    if (d <= 3) { const most = radius * lerp(.57, .94, middle), least = low.map(v => Math.max(v * 1.12, -most)); for (let j = 0; j < d; j++) { const from = least.map((v, q) => (q === j ? v : lerp(v, 0, middle))), to = from.slice(); to[j] = Math.min(high[j] * 1.16, most); const a = L.at(...from), b = L.at(...to); line(a, b); names.push({ words: raw.names[j], x: b[0], y: b[1], from: a, color: SGLab.muted(), weight: 500, size: .95, fade: strength }); } return; }
+    if (d > 12) return; const o = L.at(0, 0, 0); for (let j = 0; j < d; j++) { const v = [0, 1, 2].map(q => pcs.reduce((s, p, k) => s + p[q] * vectors[k][j], 0) * radius * .92 * middle), b = L.at(...v); if (middle > .02) line(o, b); names.push({ words: SGTable.clip(raw.names[j], 22), x: b[0], y: b[1], from: o, color: SGLab.muted(), weight: 500, size: .92, fade: middle }); }
+  }
+  function drawArrow(ctx, L, em, { k, v, grow, busy }, cov, alpha, g, names) {
+    const long = Math.max(.12, Math.min(2.15 * Math.sqrt(along(cov, v)), busy ? 9 : found.reach[k] * .98)) * grow, a = L.at(...v.map(q => -q * long)), b = L.at(...v.map(q => q * long)), far = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, ux = (b[0] - a[0]) / far, uy = (b[1] - a[1]) / far, tip = Math.min(em * .95, far * .22), bold = busy || solo === -2 - k; ctx.globalAlpha = alpha; ctx.lineCap = 'round';
+    for (const [width, color] of [[em * (bold ? .58 : .46), halo(.8)], [em * (bold ? .26 : .18), SGLab.ink()]]) { ctx.strokeStyle = ctx.fillStyle = color; ctx.lineWidth = width; ctx.beginPath(); ctx.moveTo(a[0], a[1]); ctx.lineTo(b[0] - ux * tip * .6, b[1] - uy * tip * .6); ctx.stroke(); const w = width - em * (bold ? .26 : .18); ctx.beginPath(); ctx.moveTo(b[0], b[1]); ctx.lineTo(b[0] - ux * tip - uy * tip * .5, b[1] - uy * tip + ux * tip * .5); ctx.lineTo(b[0] - ux * tip + uy * tip * .5, b[1] - uy * tip - ux * tip * .5); ctx.closePath(); if (w > 0) { ctx.lineWidth = w; ctx.lineJoin = 'round'; ctx.stroke(); } ctx.fill(); } ctx.lineCap = 'butt';
+    // While an arrow turns, dots on it show where every point lies along it.
+    if (busy || bold) { const { P, shown } = found; ctx.fillStyle = tint(SGLab.accent(3), .85); for (const i of shown) { const t = P[i * 3] * v[0] + P[i * 3 + 1] * v[1] + P[i * 3 + 2] * v[2], q = L.at(v[0] * t, v[1] * t, v[2] * t); ctx.beginPath(); ctx.arc(q[0], q[1], em * .1, 0, 7); ctx.fill(); } }
+    ctx.globalAlpha = 1; names.push({ words: g > .6 ? `PC${k + 1}, ${percent(share(k))}` : `PC${k + 1}`, x: b[0], y: b[1], from: a, fade: alpha * grow, size: 1.05, weight: 650, first: true });
+  }
+  // Puts the names beyond the ends of their lines and keeps them apart from each other.
+  function settle(names, em) {
+    const done = [], b = view.box, lines = names.filter(n => n.first).map(n => [n.from, [n.x, n.y]]); for (const n of names.sort((a, c) => (c.first ? 1 : 0) - (a.first ? 1 : 0))) {
+      if ((n.fade ?? 1) < .45) continue; const far = Math.hypot(n.x - n.from[0], n.y - n.from[1]) || 1, ux = (n.x - n.from[0]) / far, uy = (n.y - n.from[1]) / far, wide = n.words.length * em * n.size * .29; n.x = clamp(n.x + ux * (wide + em * .55), b.x + wide, b.x + b.width - wide); n.y = clamp(n.y + uy * em * 1.05, b.y + em * .8, b.y + b.height - em * .8);
+      // A name that would lie on an arrow moves beside it.
+      if (!n.first) for (const [p, q] of lines) { const lx = q[0] - p[0], ly = q[1] - p[1], l = Math.hypot(lx, ly) || 1, t = ((n.x - p[0]) * lx + (n.y - p[1]) * ly) / l; if (t < -wide || t > l + wide) continue; const off = ((n.x - p[0]) * -ly + (n.y - p[1]) * lx) / l, need = em * .85 + wide * Math.abs(ly / l); if (Math.abs(off) < need) { const by = (off < 0 ? -need : need) - off; n.x += -ly / l * by; n.y += lx / l * by; } }
+      for (let tries = 0; tries < 8; tries++) { const hit = done.find(q => Math.abs(q.x - n.x) < q.wide + wide && Math.abs(q.y - n.y) < em * 1.15); if (!hit) break; n.y = hit.y + (n.y >= hit.y ? 1 : -1) * em * 1.2; } done.push(Object.assign(n, { wide }));
+    } return done;
+  }
+
+  /* ------------------------------------------------------ Pictures of the digits */
+  // Values of 14 × 14 pixels as a small picture. `mode`: ink on paper, or a direction in two colors.
+  function pixels(canvas, values, mode = 'ink', color = SGLab.ink()) {
+    if (canvas.width !== SIDE || canvas.height !== SIDE) { canvas.width = canvas.height = SIDE; } const g = canvas.getContext('2d'), px = g.createImageData(SIDE, SIDE), paper = SGLab.toRGB(SGLab.plot()), ink = SGLab.toRGB(color), top = mode === 'ink' ? 1 : Math.max(...Array.from(values, Math.abs)) || 1;
+    for (let q = 0; q < SIDE * SIDE; q++) { const v = values[q] / top, c = mode === 'ink' ? paper.map((p, a) => lerp(p, ink[a], clamp(v, 0, 1))) : SGLab.divergingRGB(v); px.data.set([c[0], c[1], c[2], 255], q * 4); } g.putImageData(px, 0, 0);
+  }
+  // A digit from its first `many` new numbers.
+  function rebuild(i, many) { const { mean, Z, vectors } = found, d = raw.d, out = Float64Array.from(mean); for (let k = 0; k < many; k++) { let y = 0; for (let j = 0; j < d; j++) y += Z[i * d + j] * vectors[k][j]; for (let j = 0; j < d; j++) out[j] += y * vectors[k][j]; } return out; }
+  // The picture that belongs to an empty place on the map.
+  const small = fresh(SIDE);
+  function ghost(ctx, em) {
+    const [a, b] = pair(), { mean, vectors, scale } = found, s = em * 5.4, { x, y } = probe, out = Float64Array.from(mean, (m, j) => m + (probe.a * vectors[a][j] + probe.b * vectors[b][j]) / scale); pixels(small, out); const box = view.box, px = clamp(x + em * 1.2, box.x, box.x + box.width - s), py = clamp(y - s - em * 1.2, box.y, box.y + box.height - s);
+    ctx.save(); ctx.shadowColor = 'rgba(0,0,0,.7)'; ctx.shadowBlur = em * 1.6; ctx.fillStyle = SGLab.plot(); ctx.beginPath(); ctx.roundRect(px, py, s, s, em * .6); ctx.fill(); ctx.restore(); ctx.save(); ctx.beginPath(); ctx.roundRect(px, py, s, s, em * .6); ctx.clip(); ctx.imageSmoothingQuality = 'high'; ctx.drawImage(small, px, py, s, s); ctx.restore(); ctx.beginPath(); ctx.roundRect(px, py, s, s, em * .6); ctx.strokeStyle = tint(SGLab.ink(), .5); ctx.lineWidth = Math.max(1, em * .1); ctx.stroke(); ctx.beginPath(); ctx.arc(x, y, em * .28, 0, 7); ctx.fillStyle = SGLab.ink(); ctx.fill();
+  }
+
+  /* ------------------------------------------------------------------- Panels */
+  const write = (el, value) => { if (el.textContent !== value) el.textContent = value; }, escape = SGLab.escapeHTML, short = v => { const a = Math.abs(v); return (a >= 1e4 ? `${(v / 1000).toFixed(a >= 1e5 ? 0 : 1)}k` : a >= 100 ? v.toFixed(0) : a >= 10 ? v.toFixed(1) : v.toFixed(2)).replace('-', '−'); }, signed = v => v.toFixed(2).replace('-', '−').replace(/^−0\.00$/, '0.00');
+  function drawRays() {
+    if (!found) { $('rays').innerHTML = ''; return; } const dims = Math.min(3, found.d), others = found.d - dims, rest = Math.max(0, 1 - share(0) - share(1) - share(2)), used = pair();
+    $('rays').innerHTML = Array.from({ length: dims }, (_, k) => `<button class="ray" type="button" data-pc="${k}" style="--w:${(share(k) * 100).toFixed(2)}%;--c:${used.includes(k) ? 'var(--a1)' : 'var(--faint)'}"><span>PC${k + 1}</span><i></i><b>${percent(share(k))}</b></button>`).join('') + (others > 0 ? `<div class="ray" data-pc="rest" style="--w:${(rest * 100).toFixed(2)}%;--c:var(--faint)"><span>${others === 1 ? 'PC4' : `${others} more`}</span><i></i><b>${percent(rest)}</b></div>` : '');
+  }
+  function rayTip(pc) { if (!found) return ['', '']; if (pc === 'rest') return [found.d === 4 ? 'PC4' : `PC4 to PC${found.d}`, 'The directions the picture has no room for, all together.']; const k = Number(pc), used = pair().includes(k); return [`PC${k + 1}: ${percent(share(k))} of the spread`, `${k ? `The widest direction at a right angle to ${k === 1 ? 'PC1' : 'PC1 and PC2'}.` : 'The direction along which the points are spread the most.'} ${used ? 'The map uses it.' : 'The map leaves it out.'} Click to lay it across the picture.`]; }
+  // Colored cells: the weights of every measurement, or how two measurements vary together.
+  const cell = (v, words, data) => { const rgb = SGLab.divergingRGB(clamp(v, -1, 1)); return `<button type="button" ${data} style="--c:rgb(${rgb.join(',')});--on:${SGLab.inkOn(rgb)}">${words}</button>`; };
+  function drawRecipe() {
+    $('recipe').hidden = isDigits(); $('blocks').hidden = !isDigits(); if (!found) { $('recipe').innerHTML = ''; return; } const dims = Math.min(3, found.d), { vectors } = found;
+    if (isDigits()) { for (const [i, b] of [...$('blocks').children].entries()) { pixels(b.firstChild, vectors[i], 'direction'); write(b.querySelector('b'), percent(share(i))); } return; }
+    const weight = j => Math.max(...Array.from({ length: dims }, (_, k) => Math.abs(vectors[k][j]))), rows = [...raw.names.keys()].sort((a, b) => weight(b) - weight(a)).slice(0, 12).sort((a, b) => a - b); $('recipe').style.setProperty('--cols', dims);
+    $('recipe').innerHTML = `<span></span>${Array.from({ length: dims }, (_, k) => `<span class="top">PC${k + 1}</span>`).join('')}${rows.map(j => `<span>${escape(raw.names[j])}</span>${Array.from({ length: dims }, (_, k) => cell(vectors[k][j], signed(vectors[k][j]), `data-j="${j}" data-pc="${k}"`)).join('')}`).join('')}${raw.names.length > rows.length ? `<span style="grid-column:1/-1">and ${raw.names.length - rows.length} more with smaller weights</span>` : ''}`;
+  }
+  function recipeTip(j, k) { const w = found?.vectors[k]?.[j]; if (w === undefined || !raw.names?.[j]) return ['', '']; const name = escape(raw.names[j]); return [`${name} in PC${k + 1}: ${signed(w)}`, Math.abs(w) < .1 ? `It hardly plays a part in PC${k + 1}.` : `PC${k + 1} goes ${w > 0 ? 'up' : 'down'} when ${name} goes up. 1 would mean that PC${k + 1} is nothing else.`]; }
+  const together = (a, b) => { const s = Math.sqrt(found.C[a][a] * found.C[b][b]); return s ? found.C[a][b] / s : 0; };
+  function drawMatrix() {
+    $('partMatrix').hidden = !found || found.d > 8; if ($('partMatrix').hidden) return; const { C, d } = found; $('matrix').style.setProperty('--cols', d); $('matrix').style.fontSize = d > 5 ? '.82em' : ''; $('matrix').style.gridTemplateColumns = `repeat(${d},minmax(0,1fr))`;
+    $('matrix').innerHTML = `${raw.names.map(n => `<span class="top">${escape(n.split(' ').map((w, i, all) => (all.length > 1 ? w[0].toUpperCase() : w)).join(''))}</span>`).join('')}${raw.names.map((_, a) => raw.names.map((__, b) => cell(together(a, b), short(C[a][b]), `data-a="${a}" data-b="${b}"`)).join('')).join('')}`;
+  }
+  function matrixTip(a, b) { if (!found || !raw.names?.[a] || !raw.names?.[b]) return ['', '']; const r = together(a, b), x = escape(raw.names[a]), y = escape(raw.names[b]); if (a === b) return [`Variance of ${x}`, `${short(found.C[a][a])}. This is how widely it is spread.`]; return [`${x} and ${y}`, `${Math.abs(r) < .1 ? 'They have next to nothing to do with each other.' : r > 0 ? 'When one is above average, the other tends to be, too.' : 'When one is above average, the other tends to be below.'} Correlation: ${signed(r)}.`]; }
+  const FEW = [0, 2, 5, 10, 25, 60];
+  $('blocks').innerHTML = Array.from({ length: 6 }, (_, i) => `<button type="button" data-i="${i}"><canvas aria-hidden="true"></canvas><span>PC${i + 1}<b></b></span></button>`).join(''); $('rebuilt').innerHTML = FEW.map((many, i) => `<button type="button" data-i="${i}"><canvas aria-hidden="true"></canvas><span><b>${many ? `${many} numbers` : 'written'}</b></span></button>`).join('');
+  function drawRebuilt() { $('partRebuilt').hidden = !isDigits() || !found; if ($('partRebuilt').hidden) return; const i = Math.min(picked, raw.n - 1); [...$('rebuilt').children].forEach((b, q) => pixels(b.firstChild, FEW[q] ? rebuild(i, FEW[q]) : raw.X.subarray(i * raw.d, (i + 1) * raw.d))); }
+  const rebuiltTip = q => (!FEW[q] ? ['As it was written', '196 pixels. Click any digit in the picture to see it here.'] : [`From ${FEW[q]} numbers`, `The first ${FEW[q]} directions hold ${percent(found ? found.shares.slice(0, FEW[q]).reduce((s, v) => s + v, 0) : 0)} of the spread. Added up, they give this picture back.`]);
+  function drawLegend() {
+    const box = $('legend'); box.innerHTML = ''; if (!raw || isDigits()) return; if (raw.tint && raw.scale) { box.innerHTML = `<span>${escape(state.color)}</span><span>${short(raw.scale[0])}</span><span class="scale-bar" style="background:${SGLab.rampCSS}"></span><span>${short(raw.scale[1])}</span>`; return; }
+    if (!raw.groups) return; raw.groups.forEach((name, i) => { const item = document.createElement('span'), c = fresh(32); c.getContext('2d').drawImage(name === REST ? sprites.other : sprites.group[i], 0, 0, 32, 32); item.append(c, SGTable.clip(name, 24)); box.append(item); });
+  }
+
+  /* -------------------------------------------------------------------- Chart */
+  const climb = SGLab.surface($('climb'), () => drawClimb()); let over = -1;
+  function text(ctx, words, x, y, color, align = 'left', base = 'middle', weight = 450, size = .86) { ctx.font = `${weight} ${SGLab.em() * size}px Geist, system-ui, sans-serif`; ctx.textAlign = align; ctx.textBaseline = base; ctx.fillStyle = color; ctx.fillText(words, x, y); }
+  // Only the moments with an arrow have a place in the chart. Between two directions there is a gap.
+  function climbAt(i) { const em = SGLab.em(), list = moments.filter(m => m.kind === 'pc'), gaps = 1.6, spanAll = list.length - 1 + gaps * (Math.min(3, found.d) - 1), m = moments[i], n = list.indexOf(m); return em * 3.4 + (climb.width - em * 6.2) * (n + gaps * m.pc) / Math.max(1, spanAll); }
+  function drawClimb() {
+    if (!SGLab.isOpen('bottom')) return; climb.resize(); climb.begin(); if (!found) return; const { ctx, width, height } = climb, em = SGLab.em(), top = em * 1.7, low = height - em * 1.1, most = Math.max(.05, share(0)), y = v => low - (low - top) * v / most, h = head;
+    ctx.lineWidth = 1; ctx.strokeStyle = SGLab.axis(); ctx.beginPath(); ctx.moveTo(em * 2.8, low + .5); ctx.lineTo(width - em * 1.2, low + .5); ctx.stroke(); text(ctx, `${Math.round(most * 100)}%`, em * 2.4, y(most), SGLab.muted(), 'right'); text(ctx, '0', em * 2.4, low, SGLab.muted(), 'right');
+    for (let k = 0; k < Math.min(3, found.d); k++) {
+      const first = moments.findIndex(m => m.pc === k), last = momentOf('pc', k), go = to => { ctx.beginPath(); for (let i = first; i <= Math.min(last, Math.floor(to)); i++) ctx.lineTo(climbAt(i), y(moments[i].share)); const i = Math.floor(to); if (to > i && i < last && i >= first) ctx.lineTo(lerp(climbAt(i), climbAt(i + 1), to - i), y(lerp(moments[i].share, moments[i + 1].share, to - i))); ctx.stroke(); };
+      ctx.lineJoin = 'round'; ctx.lineWidth = em * .15; ctx.strokeStyle = tint(SGLab.color(0), .3); go(last); if (h >= first) { ctx.strokeStyle = SGLab.color(0); go(Math.min(h, last)); }
+      for (let i = first; i <= last; i++) { ctx.beginPath(); ctx.arc(climbAt(i), y(moments[i].share), em * (i === over ? .42 : .27), 0, 7); ctx.fillStyle = i <= h + .001 ? SGLab.color(0) : SGLab.axis(); ctx.fill(); ctx.strokeStyle = SGLab.plot(); ctx.lineWidth = em * .1; ctx.stroke(); }
+      const x = climbAt(last), v = y(share(k)); text(ctx, `PC${k + 1}`, x + em * .55, v > top + em * .4 || k ? v - em * .72 : v + em * .1, h >= last ? SGLab.ink() : SGLab.muted(), 'left', 'middle', 600);
+    }
+    text(ctx, 'Spread along the arrow', width - em * 1.2, em * .5, SGLab.muted(), 'right', 'top');
+  }
+
+  /* ----------------------------------------------------------------- Playback */
+  const redraw = SGLab.scheduler(tick), wake = () => { alive = performance.now() + 40000; redraw(); };
+  const lasts = i => { const next = moments[i + 1]; if (!next) return 1; if (next.kind === 'center') return 1.1; if (next.kind === 'flat') return 1.5; if (next.kind === 'map') return 1.7; return next.pc === 2 ? 1 : next.first ? .75 : next.last ? .85 : .6; };
+  function tick(now) {
+    const dt = clamp((now - clock) / 1000 || 0, 0, .05); clock = now; if (since < 1) since = SGLab.reducedMotion ? 1 : Math.min(1, since + dt / .9);
+    if (glide) { const way = glide.to - head, by = glide.speed * dt; if (Math.abs(way) <= by || SGLab.reducedMotion) { head = glide.to; const { then } = glide; glide = null; then?.(); } else head += Math.sign(way) * by; }
+    else if (playing && since >= 1) { if (rest > 0) rest -= dt; else { head = Math.min(moments.length - 1, head + dt / lasts(Math.floor(head))); if (head >= moments.length - 1) { setPlaying(false); finished(); } } }
+    if (aim) { aim.t = SGLab.reducedMotion ? 1 : Math.min(1, aim.t + dt / 1.1); facing = between(aim.from, aim.to, ease(aim.t)); if (aim.t >= 1) { const { then } = aim; aim = null; then?.(); } }
+    const idle = sway && !aim && found && now < alive && !SGLab.reducedMotion && !document.hidden && !loose && head < (momentOf('map') - 1 || 1) + .01; if (idle) facing = whole(after(spun(0, 1, 0, dt * (playing ? .16 : .24)), facing));
+    paint(); if (since < 1 || playing || idle || aim || glide) redraw();
+  }
+  function setPlaying(on) { playing = on && moments.length > 1; $('playIcon').setAttribute('href', playing ? '#i-pause' : '#i-play'); $('play').setAttribute('aria-label', playing ? 'Pause' : 'Play'); if (playing) { clock = performance.now(); alive = clock + 40000; redraw(); } }
+  function seek(h) { glide = aim = null; loose = false; head = clamp(h, 0, Math.max(0, moments.length - 1)); redraw(); }
+  function start(wait = .5) { if (!found) return; if (SGLab.reducedMotion) { seek(moments.length - 1); finished(); return; } rest = wait; setPlaying(true); }
+  function play(again = false) { if (playing && !again) { setPlaying(false); return; } if (again || head >= moments.length - 1) seek(0); loose = false; aim = glide = null; start(0); }
+  function step(by) { setPlaying(false); seek(by > 0 ? Math.floor(head + 1e-6) + 1 : Math.ceil(head - 1e-6) - 1); }
+  function finished() { conclude(); SGLab.touched(); if (found) write($('live'), `The map keeps ${percent(keeps())} of the spread.`); }
+  // Cloud: all arrows are there and nothing is flat yet. Map: the last moment.
+  function showMap() { if (!found) return; setPlaying(false); if (head >= moments.length - 1) { if (loose) { aim = { from: facing, to: facingMap(), t: 0, then: () => { loose = false; facing = askew(); } }; redraw(); } return; } seek(Math.max(head, solved())); rest = 0; setPlaying(true); if (SGLab.reducedMotion) start(); }
+  function showCloud() { if (!found || head <= solved()) return; setPlaying(false); aim = null; if (loose) loose = false; glideTo(solved()); }
+  function glideTo(to, then = null) { setPlaying(false); glide = { to, then, speed: Math.max(1.2, Math.abs(to - head) / 1.1) }; clock = performance.now(); redraw(); }
+  function turnToBest() { if (!found) return; setPlaying(false); sway = false; const go = () => { aim = { from: facing, to: facingMap('12'), t: 0 }; clock = performance.now(); redraw(); }; if (head > solved()) { loose = false; glideTo(solved(), go); } else go(); }
+  // Lays one direction across the picture, left to right, without turning more than needed.
+  function layAcross(k) { if (!found) return; setPlaying(false); sway = false; const go = () => { const v = found.pcs[k], R = rowsOf(facing), to = dot(R[0], v) < 0 ? v.map(q => -q) : v, up = unit(R[1].map((q, i) => q - dot(R[1], to) * to[i])); aim = { from: facing, to: facingOf([to, up, cross(to, up)]), t: 0 }; clock = performance.now(); redraw(); }; if (head > solved()) { loose = false; glideTo(solved(), go); } else go(); }
+
+  /* -------------------------------------------------------------- What it says */
+  function readouts(now, R, g = 0, f = 0) {
+    const end = moments.length - 1, h = head, moving = now && (now.f > 0 ? now.b : now.a), kind = moving?.kind;
+    write($('stepText'), !now ? 'No data yet' : kind === 'raw' ? 'Raw data' : kind === 'center' ? 'Centered' : kind === 'flat' ? 'Flattened' : kind === 'map' ? 'The map' : moving.pc === 2 ? 'PC3 is what’s left' : moving.last ? `PC${moving.pc + 1} found` : `PC${moving.pc + 1}, step ${moving.step}`);
+    $('time').max = Math.max(1, end) * 100; $('time').value = Math.round(h * 100); $('time').disabled = !now; $('time').style.setProperty('--p', `${end > 0 ? h / end * 100 : 0}%`); $('time').setAttribute('aria-valuetext', $('stepText').textContent);
+    for (const el of $('phases').children) el.toggleAttribute('data-on', Boolean(now && (playing || h < end && h > 0) && { center: 'center', pc: 'find', flat: 'flat', map: 'flat' }[kind] === el.dataset.part));
+    for (const [id, off] of [['toStart', !now || h <= 0], ['back', !now || h <= 0], ['next', !now || h >= end], ['toEnd', !now || h >= end], ['play', !now]]) if ($(id).disabled !== off) $(id).disabled = off;
+    $('views').hidden = $('meter').hidden = $('zoomer').hidden = !now; if (!now) return; const map = f > .01 || g > .01, seen = map ? keeps() : share(0) + share(1) + share(2) - along(found.cov, R[2]), there = !map && Math.round(seen * 100) >= Math.round(best() * 100), whole = v => `${Math.round(v * 100)}%`;
+    for (const b of $('views').children) b.setAttribute('aria-pressed', String((b.dataset.value === 'map') === (h > solved() + .5)));
+    write($('kept'), whole(seen)); write($('keptText'), map ? `of the spread ${Math.round(seen * 100) === 100 ? 'is' : 'is'} on the map` : 'of the spread shows from here'); $('gauge').style.setProperty('--w', `${(seen * 100).toFixed(1)}%`); $('gauge').style.setProperty('--at', `${(best() * 100).toFixed(1)}%`); $('meter').toggleAttribute('data-found', there || map && state.map === '12');
+    write($('bestText'), map ? (state.map === '12' ? 'No other map keeps more.' : `The best one keeps ${whole(best())}.`) : there ? 'That’s the best view.' : `Best view: ${whole(best())}`); $('best').hidden = map || there || Boolean(aim);
+    // Passing by doesn't count: the view has to stay there for a moment.
+    if (!there || !dragging || playing || h > solved()) arrived = 0; else if (!won && !arrived) { arrived = performance.now(); setTimeout(redraw, 460); } else if (!won && performance.now() - arrived > 440) { won = true; told = false; note(() => `<strong>You found it.</strong> No view keeps more than ${percent(best())} of the spread. PCA gets there without looking: press play.`); }
+  }
+  let dragging = false, arrived = 0, said = '', told = true;
+  // Texts that name a number or a color are functions, so they stay true.
+  function note(words) { said = words; $('noteText').innerHTML = typeof words === 'function' ? words() : words; $('note').dataset.state = ''; }
+  function complain(words) { note(words); $('note').dataset.state = 'error'; }
+  // Once a visitor changes something, the text is worked out from the result.
+  function remark() {
+    if (!found) return raw && !raw.X ? `<strong>PCA needs at least two columns with numbers.</strong> ${raw.numbers.length < 2 ? 'This table doesn’t have them.' : raw.n < 3 && raw.d > 1 ? 'Fewer than three rows have a number in every column. Leave out the columns with gaps.' : 'Switch one more on.'}` : state.scene.text; const [a, b] = pair(), main = k => { const v = found.vectors[k], list = [...raw.names.keys()].sort((x, y) => Math.abs(v[y]) - Math.abs(v[x])), top = list.filter(j => Math.abs(v[j]) > .7 * Math.abs(v[list[0]])).map(j => escape(SGTable.clip(raw.names[j], 28))); return top.length === raw.d ? `is a mix of ${raw.d === 2 ? 'both' : 'all'} columns` : top.length > 2 ? `is a mix of ${top.length} columns` : `mostly follows ${top.join(' and ')}`; };
+    if (state.map !== '12') return `<strong>This map uses PC${a + 1} and PC${b + 1}.</strong> It keeps ${percent(keeps())} of the spread. PC1 and PC2 would keep ${percent(best())}.`;
+    const both = (one, two) => one !== two ? `PC1 ${one}, and PC2 ${two}.` : raw.d === 2 ? 'PC1 and PC2 each mix both columns.' : `PC1 ${one}, and so ${/^is /.test(one) ? 'is' : 'does'} PC2.`;
+    const close = found.d > 2 && share(1) - share(2) < share(1) * .08 ? ' PC2 and PC3 are almost equally wide, so it’s nearly chance which of them comes second.' : ''; return `<strong>The map keeps ${percent(best())} of the spread.</strong> ${raw.names && raw.all ? both(main(0), main(1)) : `PC1 holds ${percent(share(0))}, and PC2 adds ${percent(share(1))}.`}${close}`;
+  }
+  // At the end of a run that a visitor changed.
+  const conclude = () => { if (!told && !playing && head >= moments.length - 1) note(remark); };
+
+  /* ----------------------------------------------------------------- Controls */
+  const pressed = (group, value) => { for (const b of group.children) b.setAttribute('aria-pressed', String(b.dataset.value === value)); }, TABLES = () => Boolean(state.scene.table || state.scene.own);
+  $('digits').innerHTML = Array.from({ length: 10 }, (_, k) => `<button class="chip" type="button" data-k="${k}">${k}</button>`).join('');
+  function syncControls() {
+    const s = state, ready = Boolean(found); for (const [id, value, words] of [['count', s.n], ['thick', s.thick, `${Math.round(s.thick * 100)}%`]]) { $(id).value = value; $(id).nextElementSibling.textContent = words ?? value; }
+    for (const id of ['arrows', 'plane', 'drops', 'axes', 'standardize']) $(id).checked = s[id]; pressed($('map'), s.map); for (const b of $('rail').children) b.setAttribute('aria-pressed', String(b.dataset.id === s.scene.id)); for (const b of $('digits').children) b.setAttribute('aria-pressed', String(s.digits.includes(Number(b.dataset.k))));
+    $('partDirections').hidden = $('partRecipe').hidden = $('partShow').hidden = !ready; $('partDigits').hidden = !isDigits(); $('partTable').hidden = !isOwn() || !table; $('partData').hidden = isDigits() || isOwn() && !table; $('rowStandardize').hidden = !TABLES(); $('rowCount').hidden = $('rowThick').hidden = $('again').hidden = !isShape(); $('rowMap').hidden = !ready || found.d < 3;
+    $('invite').hidden = !isOwn() || Boolean(table); $('rowAxes').hidden = isDigits() || ready && found.d > 12; $('axesName').textContent = ready && found.d > 3 ? 'Measurements' : 'Axes'; if (isOwn() && table) syncTable(); SGLab.syncRanges(); SGLab.touched();
+  }
+  function syncTable() {
+    const lost = raw.missing; $('tableText').innerHTML = `<strong>${escape(table.name)}</strong>: ${plural(table.rows, 'row')}.${raw.d >= 2 && lost ? ` ${plural(lost, 'row')} ${lost === 1 ? 'is' : 'are'} left out because a number is missing.` : ''}${raw.n > MOST_SHOWN ? ` The picture shows ${MOST_SHOWN.toLocaleString('en-US')} of them. PCA uses all.` : ''}${table.notes.map(n => ` ${escape(n)}`).join('')}`;
+    $('columns').innerHTML = raw.numbers.map(c => `<button class="chip" type="button" data-i="${raw.all.indexOf(c)}" aria-pressed="${!state.skip.has(c.name)}">${escape(SGTable.clip(c.name, 26))}</button>`).join('');
+    $('color').innerHTML = '<option value="">Nothing</option>' + raw.all.filter(c => c.kind === 'number' || c.levels.length > 1).map(c => `<option value="${escape(c.name)}">${escape(SGTable.clip(c.name, 30))}</option>`).join(''); $('color').value = state.color; $('save').disabled = !found;
+  }
+  // Where every point is drawn right now, seen from the front. A change starts from there.
+  function drawnNow() { if (!found) return null; const now = where(), g = amount(now, 'map'), f = amount(now, 'flat'), R = rowsOf(facingNow(g)), v = found.pcs[third()], { P, shown } = found, out = new Float64Array(shown.length * 3); shown.forEach((i, s) => { let p = [P[i * 3], P[i * 3 + 1], P[i * 3 + 2]]; const off = dot(p, v) * f; p = p.map((q, a) => q - off * v[a]); for (let a = 0; a < 3; a++) out[s * 3 + a] = dot(R[a], p); }); return out; }
+  // Works everything out again. show: 'start' waits at the beginning, 'play' runs from there, 'cloud' and 'end' go to a moment, 'keep' stays.
+  function rerun({ fresh: again = true, move = false, show = 'keep', turn = false } = {}) {
+    const old = move && !SGLab.reducedMotion ? drawnNow() : null, at = !found ? 'start' : head >= moments.length - 1 ? 'end' : head >= solved() ? 'cloud' : head <= 1 ? 'start' : 'cloud', first = found ? Math.min(1, head) : 0;
+    setPlaying(false); glide = aim = null; hovered = solo = -1; probe = null; SGLab.tooltip.hide(); if (again) buildData(); solve(); if (again) inkSprites(); if (found && turn) { facing = askew(); loose = false; }
+    if (show === 'keep') show = at; head = !found ? 0 : show === 'end' ? moments.length - 1 : show === 'cloud' ? solved() : show === 'start' ? first : 0; if (turn && (show === 'start' || show === 'play')) head = 0;
+    before = null; since = 1; if (old && found) { const R = rowsOf(facingNow(amount(where(), 'map'))), out = new Float64Array(old.length); for (let i = 0; i < old.length; i += 3) for (let a = 0; a < 3; a++) out[i + a] = R[0][a] * old[i] + R[1][a] * old[i + 1] + R[2][a] * old[i + 2]; before = out; since = 0; }
+    syncControls(); drawRays(); drawRecipe(); drawMatrix(); drawRebuilt(); drawLegend(); clock = performance.now(); if (show === 'play') start(.8); redraw();
+  }
+  const usual = scene => ({ n: scene.n || 300, thick: scene.thick ?? .16, standardize: Boolean(scene.standardize), map: '12', digits: [...(scene.digits || [0, 1, 4])] });
+  function openScene(scene, { quiet = false, setup = null } = {}) {
+    Object.assign(state, { scene, ...usual(scene), sample: 1 }); if (scene.table) { state.color = scene.color; state.skip = new Set(); } else if (scene.own && table) guess(table); setup?.(); if (scene.own && table && !setup) state.standardize = true; sway = true; zoom = hand.zoom = 1; won = dragging = false; told = !setup; loose = false;
+    $('tries').innerHTML = scene.tries.map(([label], i) => `<button class="try" type="button" data-try="${i}">${label}</button>`).join('');
+    rerun({ move: true, turn: true, show: scene.waits || quiet ? 'start' : 'play' }); if (quiet && !scene.waits && found) start(.8); note(scene.own && table ? remark : scene.text); wake();
+  }
+  $('rail').innerHTML = SCENES.map(s => `<button class="scene" type="button" data-id="${s.id}" aria-pressed="false"><canvas width="216" height="148" aria-hidden="true"></canvas><span>${s.name}</span></button>`).join('');
+  $('rail').addEventListener('click', event => { const b = event.target.closest('.scene'); if (b) openScene(sceneOf(b.dataset.id)); });
+  $('tries').addEventListener('click', event => {
+    const b = event.target.closest('[data-try]'); if (!b) return; const { scene } = state, [, apply, words] = scene.tries[b.dataset.try], old = JSON.stringify([state.n, state.thick, state.standardize, state.digits, state.sample]), map = state.map, was = head; Object.assign(state, { ...usual(scene), sample: state.sample }); dragging = false;
+    apply(state); const wanted = state.map, changed = JSON.stringify([state.n, state.thick, state.standardize, state.digits, state.sample]) !== old; state.map = map; if (playing || aim || glide && !changed && wanted === map) { told = true; note(words); return; }
+    if (changed) { state.map = wanted; rerun({ move: true, show: scene.id === 'ball' ? 'cloud' : was > 1 ? 'end' : 'play' }); } else if (wanted !== map) { pickMap(wanted, words); return; } else if (head < moments.length - 1) showMap(); told = true; note(words); wake();
   });
-  plot3d.addEventListener('pointermove', event => {
-    pointerInside = true;
-    if (!dragging) { inspect(event, nearest(spots3, view3, event)); return; }
-    az += (event.clientX - lastX) * .01;
-    el = clamp(el + (event.clientY - lastY) * .01, -1.45, 1.45);
-    lastX = event.clientX; lastY = event.clientY;
-    invalidate();
-  });
-  const endDrag = () => { if (!dragging) return; dragging = false; plot3d.classList.remove('is-dragging'); schedule(); };
-  plot3d.addEventListener('pointerup', endDrag);
-  plot3d.addEventListener('pointercancel', endDrag);
-  plot3d.addEventListener('lostpointercapture', endDrag);
-  plot3d.addEventListener('pointerleave', event => { pointerInside = false; inspect(event, -1); schedule(); });
-  plot2d.addEventListener('pointermove', event => inspect(event, pca && reveal.unfold > 0 ? nearest(spots2, view2, event) : -1));
-  plot2d.addEventListener('pointerleave', event => inspect(event, -1));
-
-  // The plot only turns while someone can see it.
-  if ('IntersectionObserver' in window) new IntersectionObserver(entries => { onScreen = entries[entries.length - 1].isIntersecting; if (onScreen) schedule(); }).observe(plot3d);
-  document.addEventListener('visibilitychange', () => { if (!document.hidden) schedule(); });
-  SGLab.onTheme(() => invalidate());
-  if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => invalidate());
-
-  /* ------------------------------------------------------------------ Init */
-  buildMatrix($('covTable'), ['x', 'y', 'z']);
-  buildMatrix($('axesTable'), ['PC1', 'PC2', 'PC3']);
-  if (SGLab.reducedMotion) {
-    setSpeed(0);
-    $('speedHint').textContent = 'Rotation starts at 0 because reduced motion is on. Drag the plot to orbit it, or raise the speed if you want it to turn.';
+  // Changing the map lifts the points off the old plane first and then drops them onto the new one.
+  function pickMap(value, words = null) {
+    if (!found || found.d < 3) return; const go = () => { state.map = value; syncControls(); drawRays(); told = Boolean(words); note(words || remark); redraw(); };
+    if (value === state.map) { if (head < moments.length - 1) showMap(); if (words) note(words); return; } if (head > solved()) { loose = false; glideTo(solved(), () => { go(); rest = .2; setPlaying(true); }); if (SGLab.reducedMotion) redraw(); } else { go(); showMap(); }
   }
-  newSeeds();
-  buildPoints();
-  renderAll();
-  setStatus('idle', `${points.length} points in ${plural(K, 'cluster')}. Press Run PCA to find the directions of greatest variance.`);
+  $('map').addEventListener('click', event => { const b = event.target.closest('button'); if (b) pickMap(b.dataset.value); });
+  $('views').addEventListener('click', event => { const b = event.target.closest('button'); if (b) (b.dataset.value === 'map' ? showMap : showCloud)(); });
+  $('best').addEventListener('click', () => { dragging = false; turnToBest(); told = false; note(() => `<strong>This view keeps ${percent(best())} of the spread.</strong> No other one keeps more, and PCA finds it without looking. Press play to see how.`); });
+  $('reset').addEventListener('click', () => openScene(state.scene));
+  $('again').addEventListener('click', () => { state.sample = state.sample % 99 + 1; told = false; rerun({ move: true }); note(remark); });
+  for (const [id, key] of [['count', 'n'], ['thick', 'thick']]) $(id).addEventListener('input', event => { state[key] = Number(event.target.value); told = false; rerun(); note(remark); });
+  $('standardize').addEventListener('change', event => { state.standardize = event.target.checked; told = false; rerun({ fresh: false, move: true }); note(remark); });
+  for (const id of ['arrows', 'plane', 'drops', 'axes']) $(id).addEventListener('change', event => { state[id] = event.target.checked; SGLab.touched(); redraw(); });
+  $('digits').addEventListener('click', event => {
+    const b = event.target.closest('button'); if (!b) return; const k = Number(b.dataset.k), list = state.digits.includes(k) ? state.digits.filter(q => q !== k) : [...state.digits, k].sort((x, y) => x - y); if (list.length < 2) { complain('<strong>Two digits are the least.</strong> Add another one before you take this one away.'); return; } state.digits = list; told = false; rerun({ move: true }); note(remark);
+  });
+  $('rays').addEventListener('click', event => { const b = event.target.closest('button'); if (b) { dragging = false; layAcross(Number(b.dataset.pc)); } });
+  const point = (box, find) => { box.addEventListener('pointerover', event => { const to = event.pointerType === 'touch' ? -1 : find(event.target); if (to !== solo) { solo = to; redraw(); } }); box.addEventListener('pointerleave', () => { solo = -1; redraw(); }); };
+  point($('rays'), el => { const b = el.closest('button'); return b ? -2 - Number(b.dataset.pc) : -1; }); point($('legend'), el => { const item = el.closest('#legend>span'); return item && raw?.groups ? [...$('legend').children].indexOf(item) : -1; });
+  $('rebuilt').addEventListener('click', () => redraw());
+  $('toStart').addEventListener('click', () => { setPlaying(false); seek(0); }); $('toEnd').addEventListener('click', () => { setPlaying(false); seek(moments.length - 1); finished(); }); $('back').addEventListener('click', () => step(-1)); $('next').addEventListener('click', () => step(1)); $('play').addEventListener('click', () => play());
+  $('time').addEventListener('input', event => { setPlaying(false); seek(Number(event.target.value) / 100); });
+
+  // The chart: point at a step, click to go there.
+  const nearestStep = event => { const { x } = climb.at(event); let to = -1, d = 40; moments.forEach((m, i) => { if (m.kind !== 'pc') return; const q = Math.abs(climbAt(i) - x); if (q < d) { d = q; to = i; } }); return to; };
+  $('climb').addEventListener('pointermove', event => { if (!found) return; over = nearestStep(event); drawClimb(); const m = moments[over]; if (m) SGLab.tooltip.show(event.clientX, event.clientY, `PC${m.pc + 1}${m.pc < 2 ? `, step ${m.step}` : ''}<br><b>${percent(m.share)}</b> of the spread along the arrow`); else SGLab.tooltip.hide(); });
+  $('climb').addEventListener('pointerleave', () => { over = -1; drawClimb(); SGLab.tooltip.hide(); }); $('climb').addEventListener('click', event => { const i = found ? nearestStep(event) : -1; if (i > 0) { setPlaying(false); seek(i); } });
+
+  /* ------------------------------------------------------- Touching the picture */
+  // The kit reports turns as angles around a post. Here the cloud turns freely, so each one is applied to the way it faces now.
+  const hand = { yaw: 0, pitch: 0, zoom: 1 }, held = { yaw: 0, pitch: 0 };
+  const turning = SG3D.orbit($('view'), hand, { pitch: [-1e9, 1e9], tilt: true, enabled: () => Boolean(found), change() {
+    const g = amount(where(), 'map'), dx = held.yaw - hand.yaw, dy = hand.pitch - held.pitch; held.yaw = hand.yaw; held.pitch = hand.pitch; zoom = hand.zoom; if (dx || dy) { if (g > 0 && !loose) { facing = facingNow(g); loose = true; } aim = null; sway = false; dragging = true; probe = null; facing = whole(after(spun(0, 1, 0, dx), after(spun(1, 0, 0, dy), facing))); } SGLab.tooltip.hide(); redraw();
+  }, tap: (x, y, event) => { inspect(x, y, event); if (isDigits() && hovered >= 0) { picked = found.shown[hovered]; drawRebuilt(); } }, hover: (x, y, event) => inspect(x, y, event), leave: () => inspect(0, 0, null) });
+  const onMap = () => found && head >= moments.length - 1 && !loose;
+  function inspect(x, y, event) {
+    if (!found) return; let to = -1, d = (SGLab.em() * (isDigits() ? .95 : 1.1)) ** 2; if (event) for (let s = 0; s < spots.length / 3; s++) { const q = (spots[s * 3] - x) ** 2 + (spots[s * 3 + 1] - y) ** 2; if (q < d) { d = q; to = s; } }
+    const box = view.box, room = isDigits() && event && onMap() && x > box.x && x < box.x + box.width && y > box.y && y < box.y + box.height, next = room && to < 0 ? { x, y, a: (x - middle[0]) / scaleNow, b: (middle[1] - y) / scaleNow } : null; if (to !== hovered || next || probe) { hovered = to; probe = next; redraw(); }
+    if (to < 0) { SGLab.tooltip.hide(); return; } SGLab.tooltip.show(event.clientX, event.clientY, pointTip(found.shown[to]));
+  }
+  function pointTip(i) {
+    const line = (name, value) => `<div class="tip-row">${escape(SGTable.clip(name, 26))}<b>${value}</b></div>`, group = raw.groups?.[raw.who[i]]; if (isDigits()) return `<b>A handwritten ${group}</b>Click to see it rebuilt from a few numbers.`;
+    const title = raw.all ? `Row ${raw.rows[i] + 1}${group && raw.groups[raw.who[i]] !== REST ? `, ${escape(group)}` : ''}` : group || 'One point', values = raw.names.slice(0, 6).map((n, j) => line(n, raw.all ? Number(raw.X[i * raw.d + j].toPrecision(6)).toLocaleString('en-US') : signed(raw.X[i * raw.d + j]))).join(''), at = [0, 1].map(k => { let y = 0; for (let j = 0; j < raw.d; j++) y += found.Z[i * raw.d + j] * found.vectors[pair()[k]][j]; return line(`PC${pair()[k] + 1}`, short(y)); }).join('');
+    return `<b>${title}</b>${values}${raw.names.length > 6 ? `<div class="tip-row">and ${raw.names.length - 6} more</div>` : ''}${head > solved() ? at : ''}`;
+  }
+  $('zoomer').append(SGLab.zoomer(by => { turning.stop(); zoom = hand.zoom = clamp(zoom * by, .6, 4); redraw(); }, () => { turning.stop(); zoom = hand.zoom = 1; aim = null; if (found) { if (head > solved()) loose = false; else { sway = false; aim = { from: facing, to: askew(), t: 0 }; } } clock = performance.now(); redraw(); }));
+  document.addEventListener('keydown', event => {
+    if (event.target.matches('input,select,textarea') && event.target.type !== 'range' || event.ctrlKey || event.metaKey || event.altKey || document.querySelector('dialog[open]') || !found) return; const slider = event.target.type === 'range';
+    if (event.key === ' ' && !event.target.matches('button,summary,input[type=checkbox]')) { event.preventDefault(); play(); } else if (event.key === 'ArrowRight' && !slider) { event.preventDefault(); step(1); } else if (event.key === 'ArrowLeft' && !slider) { event.preventDefault(); step(-1); } else if (event.key.toLowerCase() === 'b') { if (!$('best').hidden) $('best').click(); } else if (event.key.toLowerCase() === 'm') (head > solved() + .5 ? showCloud : showMap)();
+  });
+
+  /* ---------------------------------------------------------------- Your table */
+  function load(text, name) {
+    let next; try { next = SGTable.read(text, name); } catch (error) { complain(`<strong>That didn’t work.</strong> ${escape(error.message)}`); return false; }
+    if (next.columns.filter(c => c.kind === 'number').length < 2) { complain(`<strong>${escape(next.name)} has fewer than two columns with numbers.</strong> PCA needs at least two.${table ? ' Your last table is still here.' : ''}`); return false; }
+    table = next; writing_(false); openScene(sceneOf('own')); return true;
+  }
+  const writing_ = on => { $('pasted').hidden = $('pasteWays').hidden = !on; $('inviteWays').hidden = on; if (on) $('pasted').focus(); else $('pasted').value = ''; };
+  SGTable.receive({ button: $('choose'), done: load, fail: words => complain(`<strong>That didn’t work.</strong> ${escape(words)}`), over: on => { $('drop').hidden = !on; } });
+  $('paste').addEventListener('click', () => writing_(true)); $('never').addEventListener('click', () => writing_(false)); $('use').addEventListener('click', () => load($('pasted').value, 'Pasted table'));
+  $('another').addEventListener('click', () => { table = null; openScene(sceneOf('own')); $('choose').focus({ preventScroll: true }); });
+  $('columns').addEventListener('click', event => { const b = event.target.closest('button'); if (!b) return; const { name } = raw.all[b.dataset.i]; if (!state.skip.delete(name)) state.skip.add(name); told = false; rerun({ move: true }); note(remark); $('columns').querySelector(`[data-i="${b.dataset.i}"]`)?.focus({ preventScroll: true }); });
+  $('color').addEventListener('change', event => { state.color = event.target.value; rerun(); });
+  $('save').addEventListener('click', () => {
+    if (!found) return; const many = Math.min(10, found.d), { Z, vectors, d } = found; SGTable.download('pca-map.csv', SGTable.write([[...raw.all.map(c => c.name), ...Array.from({ length: many }, (_, k) => `PC${k + 1}`)], ...raw.rows.map((row, i) => [...raw.all.map(c => (c.kind === 'number' && Number.isNaN(c.values[row]) ? '' : c.values[row])), ...Array.from({ length: many }, (_, k) => { let y = 0; for (let j = 0; j < d; j++) y += Z[i * d + j] * vectors[k][j]; return Number(y.toPrecision(7)); })])]));
+  });
+
+  /* -------------------------------------------------------------------- Start */
+  // The small pictures on the left: shapes from the side, tables and digits as their map.
+  function drawPicture(s) {
+    const canvas = $('rail').querySelector(`[data-id=${s.id}] canvas`), ctx = canvas.getContext('2d'), { width: w, height: h } = canvas; ctx.clearRect(0, 0, w, h);
+    if (s.own) { for (let y = 0; y < 4; y++) for (let x = 0; x < 3; x++) { ctx.fillStyle = y ? tint(SGLab.muted(), .3) : tint(SGLab.accent(1), .8); ctx.beginPath(); ctx.roundRect(46 + x * 43, 24 + y * 27, 38, y ? 20 : 20, 5); ctx.fill(); } return; }
+    const kept = { ...state }, was = [raw, found, moments, picked], ink = sprites.ink; sprites.ink = null; Object.assign(state, { scene: s, ...usual(s), sample: 1, standardize: Boolean(s.table), color: s.color || '', skip: new Set() }); buildData(); found = null; solve(); const flat = !s.make, R = rowsOf(flat ? facingMap('12') : askew()), { P, reach, radius } = found, k = flat ? Math.min(82 / reach[0], 60 / reach[1]) : 72 / radius, order = [...found.shown].sort((a, b) => dot(R[2], P.subarray(a * 3, a * 3 + 3)) - dot(R[2], P.subarray(b * 3, b * 3 + 3)));
+    if (s.digits) inkSprites(); for (const i of s.digits ? order.filter((_, q) => q % 7 === 0) : order) { const p = P.subarray(i * 3, i * 3 + 3), x = w / 2 + dot(R[0], p) * k, y = h / 2 - dot(R[1], p) * k, r = s.digits ? 17 : 5.4; ctx.drawImage(spriteOf(i), x - r, y - r, r * 2, r * 2); }
+    Object.assign(state, kept); [raw, found, moments, picked] = was; sprites.ink = ink;
+  }
+  const drawPictures = () => SCENES.reduce((wait, s) => wait.then(() => new Promise(done => { setTimeout(() => { drawPicture(s); done(); }, 0); })), Promise.resolve());
+  const FLAGS = ['arrows', 'plane', 'drops', 'axes'];
+  SGLab.share(() => {
+    const s = state, base = usual(s.scene), q = new URLSearchParams({ s: s.scene.id }), put = (key, value, old) => { if (value !== old) q.set(key, value); };
+    put('m', s.map, '12'); if (s.scene.make) { put('n', s.n, base.n); put('t', Math.round(s.thick * 100), Math.round(base.thick * 100)); put('p', s.sample, 1); } if (s.scene.table) put('z', Number(s.standardize), 0); if (s.scene.digits) put('d', s.digits.join(''), base.digits.join('')); put('f', FLAGS.map(id => Number(s[id])).join(''), '1111'); return q.toString();
+  });
+  function restore(q) {
+    const scene = SCENES.find(s => s.id === q.get('s')); if (!scene) return false; const get = (key, lo, hi, old) => { const v = parseFloat(q.get(key)); return Number.isFinite(v) ? Math.round(clamp(v, lo, hi)) : old; }, base = usual(scene), digits = [...new Set((q.get('d') || '').match(/\d/g) || [])].map(Number).sort((a, b) => a - b);
+    if (/^[01]{4}$/.test(q.get('f') || '')) FLAGS.forEach((id, i) => { state[id] = q.get('f')[i] === '1'; });
+    openScene(scene, { quiet: true, setup() { Object.assign(state, { map: ['13', '23'].includes(q.get('m')) ? q.get('m') : '12', sample: scene.make ? get('p', 1, 99, 1) : 1, n: Math.round(get('n', 50, 500, base.n) / 10) * 10, thick: Math.round(get('t', 0, 100, base.thick * 100) / 2) * 2 / 100, standardize: Boolean(scene.table) && q.get('z') === '1', digits: scene.digits && digits.length > 1 ? digits : base.digits }); } });
+    told = JSON.stringify([state.n, state.thick, state.standardize, state.map, state.digits, state.sample]) === JSON.stringify([base.n, base.thick, base.standardize, base.map, base.digits, 1]); note(told ? scene.text : remark); return true;
+  }
+  makeSprites(); if (!restore(SGLab.saved)) openScene(SCENES[0]); const loading = drawPictures();
+  SGLab.onTheme(() => { makeSprites(); drawPictures(); drawRays(); drawRecipe(); drawMatrix(); drawRebuilt(); drawLegend(); note(said); redraw(); }); addEventListener('visibilitychange', wake); document.fonts?.ready.then(redraw);
+  // For the picture script, and for the checks described in docs/verification.md.
+  window.lab = { state, SCENES, loading, get raw() { return raw; }, get found() { return found; }, get moments() { return moments; }, get head() { return head; }, get facing() { return facing; }, set facing(q) { facing = whole(q); redraw(); }, get playing() { return playing; }, get busy() { return Boolean(glide || aim || since < 1); }, get table() { return table; }, get zoom() { return zoom; }, get spots() { return spots; }, share, best, keeps, solved, percent, openScene, sceneOf, seek, setPlaying, step, showMap, showCloud, turnToBest, pickMap, load, after, spun, askew, facingMap, still(at = solved()) { sway = false; setPlaying(false); since = 1; aim = glide = null; seek(at); } };
 })();
 </script>
 </body>

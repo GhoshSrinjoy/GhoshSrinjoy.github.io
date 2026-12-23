@@ -111,12 +111,13 @@ Defects fixed, by lab:
 
 23 December 2026
 
-- Gradient descent, manifold learning, attention, the neural network and K-Means moved to the second lab kit (`assets/lab-kit.css`, `assets/lab-kit.js`): the picture fills the window, and the panels around it fold away.
-- Each of the five was driven with a real mouse and keyboard in headless Chrome: every button, slider and switch, all scenes and one-click experiments, dragging on the picture, links with settings (including malformed ones), and changing the color theme while it runs. No console errors.
+- Gradient descent, manifold learning, attention, the neural network, K-Means and PCA moved to the second lab kit (`assets/lab-kit.css`, `assets/lab-kit.js`): the picture fills the window, and the panels around it fold away.
+- Each of the six was driven with a real mouse and keyboard in headless Chrome: every button, slider and switch, all scenes and one-click experiments, dragging on the picture, links with settings (including malformed ones), and changing the color theme while it runs. No console errors.
 - Every visible control in every playground shows an explanation on hover. A test walks through all of them.
 - The page around them: shared links, Copy link, full screen, the theme button while a playground runs, a playground that doesn't arrive, and a playground with a missing script. A page loads only the picture of the current theme.
 - The neural network was tested at 52 combinations of window size (330 to 2,300 pixels wide) and network size (2 to 128 neurons): nothing sticks out and nothing overlaps the panels.
 - K-Means was checked at ten window sizes from 360 to 2,039 pixels wide, with pictures from 1 × 1 to 2,400 × 900 pixels, a file that isn’t a picture, and 300 sprayed points. The text of every scene was compared with what the run really does there.
+- PCA's eigenvalues and eigenvectors agree with NumPy to 14 digits on the iris, penguin and car tables, raw and standardized, and on a table with 196 columns. Its CSV reader was tried with commas, semicolons and tabs, decimal commas, missing names, gaps, uneven rows, 20,000 rows, HTML in names, and files that aren’t tables.
 - Data colors were run through the palette validator for each of the three themes on its own plot surface.
 
 What the neural network can do, measured with the code that visitors run:

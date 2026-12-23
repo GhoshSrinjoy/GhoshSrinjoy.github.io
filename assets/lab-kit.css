@@ -206,6 +206,7 @@ html[data-theme=acid] .check input:checked::after{background:#0a110e}
 .play>svg{width:1.4em;height:1.4em}
 .play:hover{background:#fff;box-shadow:0 0 0 .35em color-mix(in srgb,var(--a1) 38%,transparent)}
 .play:active{transform:scale(.94)}
+.play:disabled{opacity:.34;cursor:default;background:var(--ink);box-shadow:none;transform:none}
 .transport-text{flex:none;min-width:8.4em;color:var(--muted);font-variant-numeric:tabular-nums}
 .moment{flex:1 1 8em;min-width:4em}
 .dock-title{flex:1 1 auto;min-width:0;overflow:hidden;color:var(--muted);text-align:right;text-overflow:ellipsis;white-space:nowrap}

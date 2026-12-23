@@ -12,7 +12,7 @@
   {
     "source": "https://sites.google.com/view/srinjoy-ghosh/spaces/pca-dimensionality-reduction",
     "file": "labs/pca-dimensionality-reduction.html",
-    "kind": "playground rebuilt on the lab kit; algorithm retained from the original embedded application"
+    "kind": "playground written anew on the lab kit in December 2026; it shares only its topic with the original embedded application. Its data is described in assets/data/NOTICE.md and assets/digits/NOTICE.md"
   },
   {
     "source": "https://sites.google.com/view/srinjoy-ghosh/spaces/decision-tree-builder",
