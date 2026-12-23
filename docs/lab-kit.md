@@ -7,7 +7,7 @@ Every playground in `labs/` is a standalone HTML document built on two shared fi
 
 Labs with a 3D view add a third: `assets/lab-3d.js` supplies `window.SG3D`, an orbit camera and its pointer handling.
 
-The K-Means, PCA and decision tree labs still run on an older pair, `assets/lab.css` and `assets/lab-bridge.js`. It goes when the last of them has moved.
+The PCA and decision tree labs still run on an older pair, `assets/lab.css` and `assets/lab-bridge.js`. It goes when the last of them has moved.
 
 Read a finished lab before building or changing one. `labs/gradient-descent-visualizer.html` has a 3D stage and a chart that folds away, `labs/manifold-learning-visualizer.html` shows results side by side in a panel, and `labs/attention-visualization.html` puts real buttons on the picture.
 

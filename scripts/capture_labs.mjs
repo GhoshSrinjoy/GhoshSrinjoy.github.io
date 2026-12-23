@@ -18,6 +18,7 @@ const THEMES = ['aurora', 'ember', 'acid'];
 // state: settings the lab opens with, in the form of a shared link. wait: milliseconds until it looks its best.
 // before: optional script to run in the lab before the picture is taken.
 const LABS = {
+  'k-means': { wait: 700, before: 'lab.still(); lab.finishAll()' },
   'gradient-descent-visualizer': { wait: 900, before: 'lab.setPlaying(false); lab.seek(lab.total)' },
   'neural-network-playground': { wait: 700, before: 'lab.still()' },
   'attention-visualization': { wait: 500, before: "lab.openScene(lab.sceneOf('tie')); lab.still()" },

@@ -4,388 +4,762 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="robots" content="noindex">
-<title>K-Means clustering playground | Srinjoy Ghosh</title>
+<title>K-Means playground | Srinjoy Ghosh</title>
 <link rel="icon" type="image/svg+xml" href="../assets/favicon.svg">
-<link rel="stylesheet" href="../assets/lab.css">
-<script src="../assets/lab-bridge.js"></script>
+<link rel="stylesheet" href="../assets/lab-kit.css">
+<script src="../assets/lab-kit.js"></script>
+<script src="../assets/lab-3d.js"></script>
+<script src="../assets/pictures/wave.js"></script>
 <style>
-  #canvas{cursor:crosshair}
-  .legend{display:grid;gap:10px}
-  .legend li{justify-content:flex-start}
-  .legend .count{margin-left:auto;font:12.5px var(--mono);color:var(--faint)}
+  .stage[data-view=space] #view{cursor:grab}
+  .stage[data-view=space] #view[data-turning]{cursor:grabbing}
+  .stage[data-spray] #view{cursor:crosshair}
+  /* A handle on every center. The center itself is drawn on the canvas. */
+  .core{position:absolute;z-index:1;top:0;left:0;width:48px;height:48px;margin:-24px 0 0 -24px;padding:0;border:0;border-radius:50%;background:none;cursor:grab;touch-action:none}
+  .core:active{cursor:grabbing}
+  /* The two steps of the method. The one that is happening lights up. */
+  .phases{gap:.3em;padding:.25em}
+  .phases span{display:flex;align-items:center;height:2.2em;padding:0 .85em;border-radius:.72em;transition:color .2s,background .2s}
+  .phases .more{display:contents}
+  .phases span[data-on]{color:var(--ink);background:color-mix(in srgb,var(--a1) 34%,transparent)}
+  .credit{font-size:.9em;color:var(--muted);text-shadow:0 1px 3px #000}
+  /* Groups side by side, each as wide as its share of the points. */
+  .sizes{display:flex;gap:2px;height:2.3em}
+  .sizes button{flex:1 1 0;min-width:.5em;padding:0;border:0;border-radius:.3em;font-size:.88em;font-weight:600;line-height:1;overflow:hidden;color:var(--on);background:var(--c);transition:opacity .2s,box-shadow .2s}
+  .sizes button:first-child{border-radius:.7em .3em .3em .7em}
+  .sizes button:last-child{border-radius:.3em .7em .7em .3em}
+  .sizes button:only-child{border-radius:.7em}
+  .sizes button:hover{box-shadow:0 0 0 2px var(--plot),0 0 0 4px var(--ink)}
+  .choices{display:flex;flex-wrap:wrap;gap:.5em}
+  .chart{position:relative;height:9.4em}
+  .chart>canvas{position:absolute;inset:0;width:100%;height:100%;cursor:pointer}
+  .drop{position:absolute;inset:0;z-index:5;display:grid;place-items:center;border-radius:1.25em;font-size:1.15em;background:color-mix(in srgb,var(--plot) 86%,transparent);box-shadow:inset 0 0 0 2px var(--a1);pointer-events:none}
+  @media(max-width:1180px){.phases .more{display:none}}
+  @media(max-width:860px){.bar:has(#views:not([hidden])) .phases{display:none}}
+  @media(max-width:520px){.phases span{padding:0 .6em}}
 </style>
 </head>
 <body>
+<svg hidden><defs>
+  <symbol id="i-play" viewBox="0 0 24 24"><path fill="currentColor" d="M8 5.2v13.6a.8.8 0 0 0 1.2.7l11-6.8a.8.8 0 0 0 0-1.4l-11-6.8a.8.8 0 0 0-1.2.7z"/></symbol>
+  <symbol id="i-pause" viewBox="0 0 24 24"><path fill="currentColor" d="M7.5 5h3v14h-3zm6 0h3v14h-3z"/></symbol>
+  <symbol id="i-end" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" d="m7 6 7 6-7 6M17.5 6v12"/></symbol>
+  <symbol id="i-start" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" d="m17 6-7 6 7 6M6.5 6v12"/></symbol>
+  <symbol id="i-back" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" d="m14.5 6-6 6 6 6"/></symbol>
+  <symbol id="i-next" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" d="m9.5 6 6 6-6 6"/></symbol>
+</defs></svg>
 <div class="lab">
   <header class="lab-head">
-    <div><a class="lab-back" href="../spaces/k-means/">&larr; Back to portfolio</a><h1>K-Means clustering</h1></div>
+    <h1>K-Means playground</h1>
+    <a class="lab-back" href="../spaces/k-means/">&larr; Back to portfolio</a>
   </header>
+  <div class="studio">
+    <section class="stage" id="stage" aria-label="Points and centers">
+      <canvas id="view" tabindex="0" role="img" aria-label="Points in a plane, colored by group, with a center in every group."></canvas>
+      <div class="handle" id="cores"></div>
+    </section>
+    <div class="free">
+      <p class="credit corner-left handle" id="credit" hidden></p>
+      <div class="corner handle" id="zoomer" hidden></div>
+      <p class="drop" id="drop" hidden>Drop your picture here</p>
+    </div>
 
-  <div class="lab-app">
-    <aside class="lab-side">
-      <section class="group" aria-labelledby="g-params">
-        <h2 class="group-title" id="g-params">Parameters</h2>
-        <div class="field">
-          <label for="kSlider">Clusters (K)</label><output id="kValue" for="kSlider">3</output>
-          <input type="range" id="kSlider" min="2" max="8" value="3">
+    <div class="bar">
+      <div><div class="pill phases" id="phases"><span data-kind="join">Points join&nbsp;<span class="more">their nearest center</span></span><span data-kind="move">Centers move&nbsp;<span class="more">to the middle</span></span></div></div>
+      <div><button class="pill" type="button" id="clear" hidden>Clear</button><div class="pill seg" id="views" role="group" aria-label="View" hidden><button type="button" data-value="picture" aria-pressed="true">Result</button><button type="button" data-value="original" aria-pressed="false">Original</button><button type="button" data-value="space" aria-pressed="false">Colors in space</button></div></div>
+    </div>
+
+    <div class="card scenes" id="rail" role="group" aria-label="Data"></div>
+
+    <section class="card dock" aria-label="Step by step">
+      <div class="transport">
+        <div class="transport-row">
+          <button class="icon" type="button" id="toStart" aria-label="Back to the start"><svg aria-hidden="true"><use href="#i-start"/></svg></button>
+          <button class="icon" type="button" id="back" aria-label="One step back"><svg aria-hidden="true"><use href="#i-back"/></svg></button>
+          <button class="play" type="button" id="play" aria-label="Play"><svg aria-hidden="true"><use id="playIcon" href="#i-play"/></svg></button>
+          <button class="icon" type="button" id="next" aria-label="One step on"><svg aria-hidden="true"><use href="#i-next"/></svg></button>
+          <button class="icon" type="button" id="toEnd" aria-label="Go to the result"><svg aria-hidden="true"><use href="#i-end"/></svg></button>
         </div>
-        <div class="field">
-          <label for="nSlider">Data points (N)</label><output id="nValue" for="nSlider">150</output>
-          <input type="range" id="nSlider" min="50" max="400" step="50" value="150">
-          <p class="hint">Changing K restarts the run on the same data. Changing N draws a new dataset.</p>
-        </div>
+        <span class="transport-text" id="stepText"></span>
+        <input class="moment" type="range" id="time" min="0" max="1000" value="0" aria-label="Step">
+        <div class="dock-tools"></div>
+      </div>
+      <div class="dock-body" id="dockBody"><div class="strip"><canvas id="falls" role="img" aria-label="Inertia after every step"></canvas></div></div>
+    </section>
+
+    <div class="caption" id="note"><p id="noteText"></p><div class="tries" id="tries"></div></div>
+
+    <aside class="card controls" aria-label="Settings">
+      <section class="sect">
+        <header><h2>Groups</h2><button class="quiet" type="button" id="reset">Reset</button></header>
+        <label class="dial" id="rowK"><span class="has-tip">Groups (K)</span><input type="range" id="k" min="1" max="8" step="1"><output for="k"></output></label>
+        <div class="sizes" id="sizes" role="group" aria-label="The groups, by size"></div>
+        <dl class="figures">
+          <div id="figInertia"><dt><span class="has-tip">Inertia</span></dt><dd id="inertia"></dd></div>
+          <div id="figSeparation"><dt><span class="has-tip">Separation</span></dt><dd id="separation"></dd></div>
+        </dl>
       </section>
-
-      <section class="group" aria-labelledby="g-run">
-        <h2 class="group-title" id="g-run">Run</h2>
-        <div class="stat-grid">
-          <div class="stat"><span class="stat-label">Iterations</span><span class="stat-value" id="iterCount">0</span></div>
-          <div class="stat"><span class="stat-label">State</span><span class="stat-value" id="statusText">Ready</span></div>
-          <div class="stat"><span class="stat-label">Points</span><span class="stat-value" id="pointCount">0</span></div>
-          <div class="stat"><span class="stat-label">Inertia</span><span class="stat-value" id="inertia">&ndash;</span></div>
-        </div>
-        <p class="hint">Inertia is the summed squared distance from each point to its centroid. Every iteration can only lower it.</p>
+      <section class="sect" id="partPicture" hidden>
+        <header><h2>Picture</h2></header>
+        <div class="choices"><button class="try" type="button" id="choose">Use your own</button><button class="try" type="button" id="save">Save the result</button></div>
+        <p class="explain">Your picture stays on your device.</p>
+        <input type="file" id="file" accept="image/*" hidden aria-label="Choose a picture">
       </section>
-
-      <section class="group" aria-labelledby="g-legend">
-        <h2 class="group-title" id="g-legend">Clusters</h2>
-        <ul class="legend" id="legend"></ul>
+      <section class="sect">
+        <header><h2>Starting centers</h2><button class="quiet" type="button" id="more">Six others</button></header>
+        <div class="pair" id="rowStart"><span class="has-tip">Placed</span><div class="seg" id="start" role="group" aria-label="How the centers are placed"><button type="button" data-value="random">At random</button><button type="button" data-value="spread">Spread out</button></div></div>
+        <div class="tiles" id="tiles" role="group" aria-label="Six starts and where each one ends"></div>
+        <p class="explain" id="odds"></p>
+      </section>
+      <section class="sect" id="partMany">
+        <header><h2>How many groups?</h2></header>
+        <div class="pair" id="rowMeasure"><span class="has-tip">Compare</span><div class="seg" id="measure" role="group" aria-label="Compare by"><button type="button" data-value="inertia">Inertia</button><button type="button" data-value="separation">Separation</button></div></div>
+        <div class="chart"><canvas id="elbow" tabindex="0" role="img" aria-label="Results for every number of groups"></canvas></div>
+      </section>
+      <section class="sect" id="partShow">
+        <header><h2>Show</h2></header>
+        <label class="pair" for="regions" id="rowRegions"><span class="has-tip">Territories</span><span class="check"><input type="checkbox" id="regions" checked></span></label>
+        <label class="pair" for="links" id="rowLinks"><span class="has-tip">Lines to the centers</span><span class="check"><input type="checkbox" id="links" checked></span></label>
+        <label class="pair" for="trails" id="rowTrails"><span class="has-tip">Paths of the centers</span><span class="check"><input type="checkbox" id="trails" checked></span></label>
+      </section>
+      <section class="sect" id="partPoints">
+        <header><h2>Points</h2><button class="quiet" type="button" id="again">New points</button></header>
+        <label class="dial" id="rowCount"><span class="has-tip">Number</span><input type="range" id="count" min="50" max="1000" step="10"><output for="count"></output></label>
+        <label class="dial" id="rowWide"><span class="has-tip">Spread</span><input type="range" id="wide" min="0.3" max="2.5" step="0.05"><output for="wide"></output></label>
+        <label class="dial" id="rowSqueeze"><span class="has-tip">Width</span><input type="range" id="squeeze" min="0.1" max="1" step="0.05"><output for="squeeze"></output></label>
       </section>
     </aside>
-
-    <main class="lab-stage">
-      <div class="panel">
-        <div class="panel-head">
-          <h2>Feature space</h2>
-          <div class="toolbar">
-            <button class="btn" type="button" id="newData"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7h4l10 10h4m-3-3 3 3-3 3M3 17h4l3-3m4-4 3-3h4m-3-3 3 3-3 3"/></svg>New data</button>
-            <button class="btn btn-primary" type="button" id="run"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path id="runIcon" d="M8 5v14l11-7z"/></svg><span id="runLabel">Run</span></button>
-            <button class="btn" type="button" id="step"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M6 5v14l9-7zm10 0h2.5v14H16z"/></svg>Step</button>
-            <button class="btn btn-ghost" type="button" id="reset">Reset</button>
-          </div>
-        </div>
-        <div class="plot"><canvas id="canvas" role="img" aria-label="Scatter plot of the dataset. Each cluster has its own colour and marker shape; centroids are ringed and numbered."></canvas></div>
-        <div class="statusbar" id="mainStatus" role="status" aria-live="polite">Press Run to watch the centroids converge, or Step to move one iteration at a time.</div>
-      </div>
-    </main>
   </div>
+  <p class="sr" id="live" role="status" aria-live="polite"></p>
 </div>
 
 <script>
 (() => {
   'use strict';
-  const WIDTH = 800, HEIGHT = 600;
   const $ = id => document.getElementById(id);
-  const compact = new Intl.NumberFormat('en', { notation: 'compact', maximumFractionDigits: 1 });
+  const { clamp } = SG3D;
+  const lerp = (a, b, t) => a + (b - a) * t, ease = t => t * t * (3 - 2 * t);
+  // What every control means: shown on hover, on keyboard focus, and as a list behind the "?" button.
+  SGLab.studio({
+    left: 'the data', bottom: 'the inertia chart', title: 'What everything does',
+    keys: [['Space', 'Play or pause'], ['←  →', 'One step back or on. Moves a center while it has the focus'], ['1 – 8', 'Number of groups'], ['N', 'Another start']],
+    tips: {
+      '.scene': el => [sceneOf(el.dataset.id).name, sceneOf(el.dataset.id).about],
+      '.core': el => coreTip(Number(el.dataset.c)),
+      '#phases [data-kind=join]': ['Points join', 'Step one: every point takes the color of the center closest to it.'],
+      '#phases [data-kind=move]': ['Centers move', 'Step two: every center goes to the average position of its points.'],
+      '#clear': ['Clear', 'Takes all points away, so you can start again.'],
+      '#views [data-value=picture]': ['Result', 'The picture with as many colors as there are groups.'],
+      '#views [data-value=original]': ['Original', 'The picture before. Pressing on the result shows it too, for as long as you hold.'],
+      '#views [data-value=space]': ['Colors in space', 'Every color of the picture as a point. How much red, green, and blue it has says where it lies.'],
+      '#toStart': ['Back to the start', 'The centers in place, before any point has joined.'],
+      '#back': ['One step back', '', '←'],
+      '#play': () => [playing ? 'Pause' : 'Play', 'Repeats the two steps until no point switches any more.', 'Space'],
+      '#next': ['One step on', 'Points join, or centers move.', '→'],
+      '#toEnd': ['Result', 'Skips to the end.'],
+      '#stepText': ['Where we are', 'One round is both steps: points join, then centers move.'],
+      '#time': ['Move through it', 'Drag to any moment of the run.'],
+      '#falls': ['Inertia after every step', 'It can only fall. The dashed line is the best result found for this number of groups. Click to go to a step.'],
+      '#reset': ['Reset', 'Back to the settings this scene opened with.'],
+      '#rowK': ['Groups (K)', 'How many centers there are. K-means always finds exactly this many groups, whether they are there or not.', '1 – 8'],
+      '.sizes button': el => sizeTip(Number(el.dataset.c)),
+      '#figInertia': ['Inertia', 'How far the points are from their centers: all distances squared, then added up. 100% would be one center for everything. Lower is tighter.'],
+      '#figSeparation': ['Separation', 'Also called silhouette. How much closer points are to their own group than to the next one. 1 is far apart, 0 means the groups touch.'],
+      '#choose': ['Use your own picture', 'Pick a file, or drop one anywhere on the playground.'],
+      '#save': ['Save the result', 'Downloads the picture with its few colors.'],
+      '#rowStart': ['Where the centers start', 'At random: on any points. Spread out: each next center is likely to be far from the others. That trick is called k-means++.'],
+      '#more': ['Six other starts', 'Places the centers somewhere else, six more times.', 'N'],
+      '#tiles button': el => tileTip(Number(el.dataset.i)),
+      '#rowMeasure': ['Compare', 'Inertia always falls with more groups, so look for the bend. Separation has a peak where the groups stand apart best.'],
+      '#elbow': ['Every number of groups', 'The best result found for each. Click one to use it.'],
+      '#rowRegions': ['Territories', 'The part of the plane that is closest to each center. The borders are always straight lines.'],
+      '#rowLinks': ['Lines to the centers', 'Inertia is the length of all these lines, each one squared, added up.'],
+      '#rowTrails': ['Paths of the centers', 'The way every center has gone since the start.'],
+      '#again': ['New points', 'Draws different points from the same shape, to check that a result was no accident.'],
+      '#rowCount': ['Number of points', 'More points make the middle of a group more certain.'],
+      '#rowWide': ['Spread', 'How widely the points of a group are scattered. Wide groups run into each other.'],
+      '#rowSqueeze': ['Width', 'Squeezes everything sideways, as if the horizontal axis were measured in a larger unit. For K-means that changes which points are close.'],
+      '#view': () => null,
+    },
+  });
 
-  let K = 3;
-  let N = 150;
-  let points = [];
-  let centroids = [];
-  let assignments = [];
-  let trails = [];        // every position each centroid has held
-  let shown = [];         // centroid positions as drawn, easing toward `centroids`
-  let iteration = 0;
-  let isRunning = false;
-  let converged = false;
-  let busy = false;       // between the assignment and update halves of an iteration
-  let timer = 0;
-  let token = 0;          // bumping it invalidates any step that is still waiting
-  let hovered = -1;
-  let easing = 0;
+  /* ------------------------------------------------------------------- Random */
+  // A small seeded generator, so the same settings always give the same picture.
+  function mulberry(seed) { let a = seed >>> 0; return () => { a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+  const gaussian = random => Math.sqrt(-2 * Math.log(1 - random())) * Math.cos(2 * Math.PI * random());
 
-  const view = SGLab.fitCanvas($('canvas'), WIDTH, HEIGHT, () => draw());
-  const ctx = view.ctx;
-
-  /* ------------------------------------------------------------- Algorithm */
-  function generateData() {
-    cancel();
-    points = [];
-    const numClusters = Math.min(K + 1, 6);
-    // Share the remainder out so the dataset holds exactly N points.
-    const base = Math.floor(N / numClusters), extra = N % numClusters;
-    const centers = [];
-    for (let i = 0; i < numClusters; i++) {
-      let x, y, tries = 0, gap = 150;
-      do {
-        x = 100 + Math.random() * 600;
-        y = 100 + Math.random() * 400;
-        if (++tries % 200 === 0) gap *= .85;   // relax rather than search forever on a crowded canvas
-      } while (centers.some(c => Math.hypot(x - c.x, y - c.y) <= gap));
-      centers.push({ x, y });
-    }
-    centers.forEach((center, i) => {
-      for (let j = 0; j < base + (i < extra ? 1 : 0); j++) {
-        const angle = Math.random() * Math.PI * 2;
-        const radius = Math.random() * 60 + 20;
-        points.push({ x: center.x + Math.cos(angle) * radius, y: center.y + Math.sin(angle) * radius });
-      }
-    });
-    resetRun('New dataset ready. Press Run to start clustering.');
-  }
-
-  function initCentroids() {
-    centroids = [];
-    for (let i = 0; i < K; i++) centroids.push({ x: 50 + Math.random() * 700, y: 50 + Math.random() * 500 });
-    shown = centroids.map(c => ({ ...c }));
-    trails = centroids.map(c => [{ ...c }]);
-  }
-
-  function assign() {
-    for (let i = 0; i < points.length; i++) {
-      let minDist = Infinity;
-      let closest = 0;
-      for (let k = 0; k < K; k++) {
-        const dist = Math.hypot(points[i].x - centroids[k].x, points[i].y - centroids[k].y);
-        if (dist < minDist) { minDist = dist; closest = k; }
-      }
-      assignments[i] = closest;
-    }
-  }
-
-  // Moves every centroid to the mean of its points and returns the largest move.
-  function update() {
-    let maxMove = 0;
-    for (let k = 0; k < K; k++) {
-      const cluster = points.filter((_, i) => assignments[i] === k);
-      if (!cluster.length) continue;   // an empty cluster keeps its centroid where it is
-      const next = {
-        x: cluster.reduce((s, p) => s + p.x, 0) / cluster.length,
-        y: cluster.reduce((s, p) => s + p.y, 0) / cluster.length,
-      };
-      maxMove = Math.max(maxMove, Math.hypot(next.x - centroids[k].x, next.y - centroids[k].y));
-      centroids[k] = next;
-      trails[k].push({ ...next });
-    }
-    return maxMove;
-  }
-
-  function inertia() {
+  /* ------------------------------------------------------------------ K-means */
+  // A data set is { X, W, n, d }: n points with d numbers each in one flat array, and how much each point counts.
+  // In a picture many pixels share a color, so there one point stands for all of them.
+  const apart = (X, i, C, c, d) => { let s = 0; for (let q = 0; q < d; q++) { const v = X[i * d + q] - C[c * d + q]; s += v * v; } return s; };
+  // Step one: every point joins its nearest center. Returns the squared distances, added up.
+  function join({ X, W, n, d }, C, k, who) {
     let sum = 0;
-    for (let i = 0; i < points.length; i++) {
-      const c = centroids[assignments[i]];
-      if (c) sum += (points[i].x - c.x) ** 2 + (points[i].y - c.y) ** 2;
-    }
+    for (let i = 0; i < n; i++) { let best = Infinity, own = 0; for (let c = 0; c < k; c++) { const s = apart(X, i, C, c, d); if (s < best) { best = s; own = c; } } who[i] = own; sum += best * W[i]; }
     return sum;
   }
-
-  /* ---------------------------------------------------------------- Runner */
-  function cancel() {
-    token++;
-    clearTimeout(timer);
-    isRunning = false;
-    busy = false;
+  // Step two: every center moves to the middle of its points. A center without points stays where it is.
+  function middles({ X, W, n, d }, C, k, who) {
+    const out = new Float64Array(k * d), mass = new Float64Array(k);
+    for (let i = 0; i < n; i++) { const c = who[i]; mass[c] += W[i]; for (let q = 0; q < d; q++) out[c * d + q] += X[i * d + q] * W[i]; }
+    for (let c = 0; c < k; c++) for (let q = 0; q < d; q++) out[c * d + q] = mass[c] ? out[c * d + q] / mass[c] : C[c * d + q];
+    return out;
   }
-  function later(fn, ms) {
-    const mine = token;
-    timer = setTimeout(() => { if (mine === token) fn(); }, ms);
-  }
-
-  // One Lloyd iteration, shown as its two halves: assign, then update.
-  function iterate(continuous) {
-    if (continuous && !isRunning) return;
-    busy = true;
-    iteration++;
-    assign();
-    refresh();
-    setStatus('running', `Iteration ${iteration}: every point joins its nearest centroid.`);
-    later(() => {
-      busy = false;
-      converged = update() < 0.5;
-      if (converged) isRunning = false;
-      refresh();
-      if (converged) setStatus('done', `Converged in ${iteration} ${iteration === 1 ? 'iteration' : 'iterations'}. Run again to try a different random start.`);
-      else if (isRunning) { setStatus('running', `Iteration ${iteration}: centroids move to the mean of their points.`); later(() => iterate(true), 500); }
-      else setStatus('idle', `Paused after iteration ${iteration}.`);
-    }, 250);
-  }
-
-  function toggleRun() {
-    if (isRunning) { isRunning = false; refresh(); if (!busy) setStatus('idle', `Paused after iteration ${iteration}.`); return; }
-    if (converged) resetRun();
-    if (!centroids.length) initCentroids();
-    isRunning = true;
-    if (!busy) { token++; clearTimeout(timer); iterate(true); }
-    refresh();
-  }
-
-  function step() {
-    if (busy) return;
-    if (converged) resetRun();
-    token++;
-    clearTimeout(timer);
-    isRunning = false;
-    if (!centroids.length) initCentroids();
-    iterate(false);
-  }
-
-  function resetRun(message) {
-    cancel();
-    centroids = [];
-    shown = [];
-    trails = [];
-    assignments = new Array(points.length).fill(-1);
-    iteration = 0;
-    converged = false;
-    hovered = -1;
-    refresh();
-    setStatus('idle', message || 'Run cleared. The next run starts from new random centroids.');
-  }
-
-  /* --------------------------------------------------------------- Drawing */
-  function draw() {
-    view.begin();
-    ctx.lineWidth = view.px(1);
-    ctx.strokeStyle = SGLab.grid();
-    ctx.beginPath();
-    for (let x = 100; x < WIDTH; x += 100) { ctx.moveTo(x, 0); ctx.lineTo(x, HEIGHT); }
-    for (let y = 100; y < HEIGHT; y += 100) { ctx.moveTo(0, y); ctx.lineTo(WIDTH, y); }
-    ctx.stroke();
-
-    // Membership links double as a second, colour-independent encoding.
-    if (shown.length) {
-      ctx.globalAlpha = .2;
-      for (let k = 0; k < K; k++) {
-        ctx.strokeStyle = SGLab.color(k);
-        ctx.beginPath();
-        for (let i = 0; i < points.length; i++) {
-          if (assignments[i] !== k) continue;
-          ctx.moveTo(points[i].x, points[i].y);
-          ctx.lineTo(shown[k].x, shown[k].y);
-        }
-        ctx.stroke();
-      }
-      ctx.globalAlpha = 1;
+  function inertiaOf({ X, W, n, d }, C, who) { let s = 0; for (let i = 0; i < n; i++) s += apart(X, i, C, who[i], d) * W[i]; return s; }
+  // The whole run, moment by moment: centers in place, points join, centers move, points join again, until nobody switches.
+  function run(data, start, k, limit = 300) {
+    const moments = [{ kind: 'start', C: start, who: null, inertia: NaN, switched: 0, round: 0 }]; let C = start, who = null;
+    for (let round = 1; round <= limit; round++) {
+      const next = new Uint8Array(data.n), inertia = join(data, C, k, next); let switched = 0; if (who) for (let i = 0; i < data.n; i++) switched += who[i] !== next[i];
+      moments.push({ kind: 'join', C, who: next, inertia, switched, round }); if (who && !switched) break;
+      who = next; C = middles(data, C, k, who); moments.push({ kind: 'move', C, who, inertia: inertiaOf(data, C, who), switched: 0, round });
     }
-
-    const r = view.mark(4.5);
-    for (let i = 0; i < points.length; i++) {
-      if (assignments[i] >= 0) SGLab.marker(ctx, assignments[i], points[i].x, points[i].y, r, { ringWidth: view.px(1.5) });
-      else SGLab.marker(ctx, 0, points[i].x, points[i].y, r, { color: SGLab.unassigned(), shape: 'circle', ringWidth: view.px(1.5) });
+    return moments;
+  }
+  // Starting centers: k of the points, picked at random. With `spread` every next one is likelier the further it is
+  // from those already there (k-means++).
+  function startAt({ X, W, n, d }, k, spread, seed) {
+    const random = mulberry(seed * 7919 + k * 104729), C = new Float64Array(k * d), near = new Float64Array(n).fill(1), taken = new Uint8Array(n);
+    for (let c = 0; c < k; c++) {
+      let total = 0, pick = 0; for (let i = 0; i < n; i++) if (!taken[i]) total += near[i] * W[i]; let r = random() * total;
+      for (let i = 0; i < n; i++) { if (taken[i] || !near[i]) continue; pick = i; r -= near[i] * W[i]; if (r < 0) break; }
+      taken[pick] = 1; for (let q = 0; q < d; q++) C[c * d + q] = X[pick * d + q];
+      if (spread) for (let i = 0; i < n; i++) { const s = apart(X, i, C, c, d); near[i] = c ? Math.min(near[i], s) : s; }
     }
-    if (hovered >= 0 && points[hovered]) {
-      ctx.lineWidth = view.px(2);
-      ctx.strokeStyle = SGLab.ink();
-      ctx.beginPath();
-      ctx.arc(points[hovered].x, points[hovered].y, view.px(9), 0, Math.PI * 2);
-      ctx.stroke();
+    return C;
+  }
+  // Silhouette: how much closer a point is to its own group than to the next one. 1 is far apart, 0 is right on the border.
+  function separation({ X, n, d }, who, k) {
+    const size = new Float64Array(k), sum = new Float64Array(k); let total = 0; for (let i = 0; i < n; i++) size[who[i]]++;
+    for (let i = 0; i < n; i++) {
+      const own = who[i]; if (size[own] < 2) continue; sum.fill(0); for (let j = 0; j < n; j++) sum[who[j]] += Math.sqrt(apart(X, i, X, j, d));
+      const a = sum[own] / (size[own] - 1); let b = Infinity; for (let c = 0; c < k; c++) if (c !== own && size[c]) b = Math.min(b, sum[c] / size[c]); if (b < Infinity) total += (b - a) / Math.max(a, b, 1e-12);
     }
-
-    for (let k = 0; k < shown.length; k++) {
-      const c = shown[k];
-      // Path travelled so far.
-      ctx.lineWidth = view.px(2);
-      ctx.strokeStyle = SGLab.color(k);
-      ctx.globalAlpha = .55;
-      ctx.beginPath();
-      trails[k].slice(0, -1).forEach((p, i) => (i ? ctx.lineTo(p.x, p.y) : ctx.moveTo(p.x, p.y)));
-      if (trails[k].length > 1) ctx.lineTo(c.x, c.y);
-      ctx.stroke();
-      ctx.globalAlpha = 1;
-
-      ctx.fillStyle = SGLab.plot();
-      ctx.beginPath();
-      ctx.arc(c.x, c.y, view.px(13), 0, Math.PI * 2);
-      ctx.fill();
-      ctx.lineWidth = view.px(2.5);
-      ctx.strokeStyle = SGLab.color(k);
-      ctx.stroke();
-      SGLab.marker(ctx, k, c.x, c.y, view.px(5.5), { ring: false });
-      ctx.font = `600 ${view.px(12)}px Geist, system-ui, sans-serif`;
-      ctx.fillStyle = SGLab.ink();
-      ctx.textBaseline = 'middle';
-      ctx.fillText(`C${k + 1}`, c.x + view.px(18), c.y - view.px(12));
+    return total / n;
+  }
+  // The best answer for every number of groups up to `most`. Each one also starts from the best answer before it plus one
+  // more center, so more groups never come out worse.
+  function* everyK(data, most, starts, withSeparation, keep) {
+    let before = null;
+    for (let k = 1; k <= Math.min(most, data.n); k++) {
+      let best = null; const attempt = start => { const end = run(data, start, k).at(-1); if (!best || end.inertia < best.inertia - 1e-12) best = end; };
+      if (before) { let far = 0, d2 = -1; for (let i = 0; i < data.n; i++) { const s = apart(data.X, i, before.C, before.who[i], data.d); if (s > d2) { d2 = s; far = i; } } const C = new Float64Array(k * data.d); C.set(before.C); for (let q = 0; q < data.d; q++) C[(k - 1) * data.d + q] = data.X[far * data.d + q]; attempt(C); yield; }
+      for (let s = 0; s < (k > 1 ? starts : 1); s++) { attempt(startAt(data, k, true, 1000 + s)); yield; }
+      before = best; keep(k, { C: best.C, who: best.who, inertia: best.inertia, separation: withSeparation && k > 1 ? separation(data, best.who, k) : NaN }); yield;
     }
   }
 
-  // Centroids glide to their new position; the algorithm state itself never eases.
-  function ease() {
-    easing = 0;
-    let moving = false;
-    shown.forEach((c, k) => {
-      const target = centroids[k];
-      if (!target) return;
-      const dx = target.x - c.x, dy = target.y - c.y;
-      if (SGLab.reducedMotion || Math.hypot(dx, dy) < .3) { c.x = target.x; c.y = target.y; return; }
-      c.x += dx * .2;
-      c.y += dy * .2;
-      moving = true;
+  /* --------------------------------------------------------------------- Data */
+  // The plane is 3.2 wide and 2 high, with the origin in the middle.
+  const WORLD = [1.6, 1], inside = (x, y) => Math.abs(x) < 1.57 && Math.abs(y) < .97;
+  // Groups of points: x, y, width, height, turn, and how many of the points belong to it.
+  function groups(parts) {
+    return (n, wide, random) => {
+      const total = parts.reduce((s, p) => s + (p[5] ?? 1), 0), X = []; let left = n;
+      parts.forEach(([x, y, w, h = w, turn = 0, share = 1], g) => {
+        const count = g === parts.length - 1 ? left : Math.round(n * share / total), c = Math.cos(turn), s = Math.sin(turn); left -= count;
+        for (let i = 0; i < count; i++) { let px, py, tries = 0; do { const a = gaussian(random) * w * wide, b = gaussian(random) * h * wide; px = x + a * c - b * s; py = y + a * s + b * c; } while (!inside(px, py) && ++tries < 60); X.push(Math.max(-1.57, Math.min(1.57, px)), Math.max(-.97, Math.min(.97, py))); }
+      });
+      return X;
+    };
+  }
+  const FIVE = [[-1.06, .47, .16], [-.72, -.5, .16], [.08, .1, .16], [.86, .56, .16], [1.0, -.47, .16]];
+  const ring = (n, wide, random) => { const X = [], core = Math.round(n * .3); for (let i = 0; i < core; i++) X.push(gaussian(random) * .13 * wide, gaussian(random) * .13 * wide); for (let i = core; i < n; i++) { const a = (i + random()) / (n - core) * 2 * Math.PI, r = .76 + gaussian(random) * .05 * wide; X.push(r * Math.cos(a), r * Math.sin(a)); } return X; };
+  // No groups at all: points spread evenly, shaken a little so no rows show.
+  const flat = (n, wide, random) => { const a = random(), b = random(), shake = .35 / Math.sqrt(n), X = [], fold = v => (v < 0 ? -v : v > 1 ? 2 - v : v); for (let i = 1; i <= n; i++) X.push((fold((a + i * .7548776662466927) % 1 + gaussian(random) * shake) - .5) * 3.1, (fold((b + i * .5698402909980532) % 1 + gaussian(random) * shake) - .5) * 1.9); return X; };
+
+  /* ------------------------------------------------------------------- Scenes */
+  // Numbers in these texts come from the result. A try is [label, what it changes, what to say then].
+  const plural = (n, word) => `${n} ${word}${n === 1 ? '' : 's'}`, words = ['no', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten'], say = n => words[n] ?? String(n);
+  const SCENES = [
+    { id: 'five', name: 'Round groups', about: 'Five round groups with room between them. This is what K-means is made for.', make: groups(FIVE), n: 500, k: 5, start: 'random', seed: 5,
+      text: () => `<strong>Two steps, over and over.</strong> Every point joins its nearest center, then every center moves to the middle of its points. In round ${say(rounds())}, no point switches any more, and it’s done.`,
+      tries: [['4 groups', s => { s.k = 4; s.start = 'spread'; s.seed = 1; }, 'Now one center has to cover two groups, so it settles between them. Nothing tells you that a group is missing.'], ['7 groups', s => { s.k = 7; s.start = 'spread'; s.seed = 2; }, 'Seven centers for five groups: some groups get cut into pieces. K-means never says that you asked for too many.']] },
+    { id: 'luck', name: 'Bad luck', about: 'The same five groups, but the centers start in the wrong places.', make: groups(FIVE), n: 500, k: 5, start: 'random', seed: 3,
+      text: '<strong>Finished, but wrong.</strong> Two centers share one group, and a third has to cover two. Every step made things better, but no step can jump across to where a center is missing.',
+      tries: [['Move one center', s => { s.placed = rescue(); }, 'One center moved to where it was missing, and the same two steps find all five groups.'], ['Spread them out', s => { s.start = 'spread'; s.seed = 4; }, 'The first center is a random point, and each next one is likely to be far from those already there. Here, every group gets its own.']] },
+    { id: 'many', name: 'How many?', about: 'Three groups, or seven small ones? You decide.', make: groups([[-1.12, .42, .085], [-.78, .16, .085], [.36, .62, .085], [.72, .44, .085], [.42, -.44, .085], [.8, -.62, .085], [.86, -.24, .085]]), n: 490, k: 3, start: 'spread', seed: 2,
+      text: '<strong>Three groups, or seven?</strong> Both answers make sense. K-means can’t choose for you: it finds exactly as many groups as you ask for.',
+      tries: [['7 groups', s => { s.k = 7; s.start = 'spread'; s.seed = 6; }, 'Seven works as well. In the chart “How many groups?”, inertia bends at three and again at seven.'], ['5 groups', s => { s.k = 5; s.start = 'spread'; s.seed = 4; }, 'Five fits neither: some of the small groups share a center, others have their own.']] },
+    { id: 'uneven', name: 'Big and small', about: 'One wide group, and two small ones beside it.', make: groups([[-.5, 0, .42, .42, 0, 7], [1.06, .3, .07, .07, 0, 1.5], [1.12, -.24, .07, .07, 0, 1.5]]), n: 600, k: 3, start: 'spread', seed: 6,
+      text: '<strong>It cuts the big group in half.</strong> Only distances count, and splitting the wide group saves more of them than telling the two small ones apart. So those have to share a center.',
+      tries: [['4 groups', s => { s.k = 4; s.start = 'spread'; s.seed = 3; }, 'The two small groups still share a center. The fourth one goes to the big group, which is now cut in three.'], ['5 groups', s => { s.k = 5; s.start = 'spread'; s.seed = 4; }, 'Only the fifth center tells the small groups apart. The price is a big group in three pieces.']] },
+    { id: 'long', name: 'Stretched', about: 'Three long groups, one above the other.', make: groups([[0, .58, .72, .07], [0, 0, .72, .07], [0, -.58, .72, .07]]), n: 480, k: 3, start: 'spread', seed: 2,
+      text: '<strong>Straight across the rows.</strong> K-means looks for round groups, so each of its three takes points from more than one row.',
+      tries: [['Squeeze the width', s => { s.squeeze = .2; s.start = 'spread'; s.seed = 1; }, 'The same points, with a larger unit on the horizontal axis. Now up and down count for more, and K-means finds all three. This is why data gets scaled first.']] },
+    { id: 'ring', name: 'Ring', about: 'A ring of points around a dot.', make: ring, n: 500, k: 2, start: 'random', seed: 14,
+      text: '<strong>You see a ring and a dot. K-means doesn’t.</strong> The border between two centers is always a straight line, so it cuts through both.',
+      tries: [['8 groups', s => { s.k = 8; s.start = 'spread'; s.seed = 1; }, 'The dot gets a group of its own, and the ring is cut into seven pieces. Some methods go on from here and join the pieces that touch.']] },
+    { id: 'flat', name: 'No groups', about: 'Points spread evenly. There is nothing to find.', make: flat, n: 500, k: 4, start: 'random', seed: 9,
+      text: '<strong>There are no groups here, and K-means finds four.</strong> It always does as told. What gives it away is the low separation, and a chart without a bend.',
+      tries: [['8 groups', s => { s.k = 8; s.start = 'spread'; s.seed = 1; }, 'Eight neat territories, and none of them means anything.']] },
+    { id: 'wave', name: 'A picture', about: 'Reduce a picture to a few colors. Use the print by Hokusai, or a picture of yours.', make: null, n: 0, k: 5, start: 'spread', seed: 2,
+      text: () => (mine ? `<strong>Your picture in ${say(k())} color${k() === 1 ? '' : 's'}.</strong> Every pixel is a point: its red, green, and blue say where it lies. Press on the picture to see it as it was.` : `<strong>Every pixel is a point.</strong> Its red, green, and blue say where it lies, and each group gets the average of its colors. ${cap(say(k()))} are enough for Hokusai’s wave, which was printed with only a few inks.`),
+      tries: [['3 colors', s => { s.k = 3; s.start = 'spread'; s.seed = 1; }, 'Three are enough to recognize it: cream, dark blue, and one grey for everything in between.'], ['12 colors', s => { s.k = 12; s.start = 'spread'; s.seed = 8; }, 'With twelve, the light blue in the foam comes back, and the yellow of the boats and the sky.'], ['Colors in space', s => { s.view = 'space'; }, 'Every color of the picture as a point: more red to one side, more green to the other, more blue upwards. The large dots are the centers, in the color their group gets.']] },
+    { id: 'own', name: 'Your own', about: 'An empty plane. Spray points onto it and see what K-means makes of them.', make: null, n: 0, k: 3, start: 'spread', seed: 1,
+      text: '<strong>Drag across the picture to spray points.</strong> Lines, letters, two moons: try to draw groups that you can see and K-means can’t.', tries: [] },
+  ];
+  const cap = s => s[0].toUpperCase() + s.slice(1), sceneOf = id => SCENES.find(s => s.id === id) || SCENES[0];
+
+  /* -------------------------------------------------------------------- State */
+  const DEFAULTS = { wide: 1, squeeze: 1, sample: 1 }, MOST_OWN = 300;
+  const state = { scene: SCENES[0], k: 5, start: 'random', seed: 5, placed: null, n: 500, ...DEFAULTS, regions: true, links: true, trails: true, view: 'picture', measure: 'inertia', sprayed: [] };
+  const isPicture = () => state.scene.id === 'wave', isOwn = () => state.scene.id === 'own', most = () => (isPicture() ? 16 : 8);
+  let data = null, total = 1, moments = [], best = [], tiles = Array(6).fill(null), odds = null, apartness = null, picture = null, mine = false;
+  const wanted = new Set(); let job = null;       // comparisons still to be worked out
+  // How clearly the groups stand apart at one moment of the run, worked out when it is first asked for.
+  const aparts = new WeakMap(), apartAt = m => { if (!aparts.has(m.who)) aparts.set(m.who, separation(data, m.who, k())); return aparts.get(m.who); };
+  // The number of centers actually used: with fewer points than groups, some would have nowhere to go.
+  const k = () => Math.min(state.k, data?.n || 1), last = () => moments.at(-1), rounds = () => last()?.round ?? 0, batch = () => Math.floor((state.seed - 1) / 6);
+
+  function buildData(sceneData = state) {
+    const { scene } = sceneData;
+    if (scene.id === 'wave') data = picture?.data || null;
+    else {
+      const X = Float64Array.from(scene.id === 'own' ? sceneData.sprayed : scene.make(sceneData.n, sceneData.wide, mulberry(sceneData.sample * 31))); for (let i = 0; i < X.length; i += 2) X[i] *= sceneData.squeeze;
+      data = X.length ? { X, W: new Float64Array(X.length / 2).fill(1), n: X.length / 2, d: 2 } : null;
+    }
+    best = []; total = 1; wanted.clear(); job = null; if (!data) return;
+    total = inertiaOf(data, middles(data, new Float64Array(data.d), 1, new Uint8Array(data.n)), new Uint8Array(data.n)) || 1;
+  }
+  // The run on the stage. Moving a center by hand starts a new one from there.
+  function solve() {
+    apartness = null; if (!data) { moments = []; return; }
+    if (state.placed && state.placed.length !== k() * data.d) state.placed = null;
+    moments = run(data, state.placed ? Float64Array.from(state.placed) : startAt(data, k(), state.start === 'spread', state.seed), k());
+    if (best[k()] && last().inertia < best[k()].inertia) best[k()] = { ...last(), separation: NaN };
+  }
+  // How much worse a result is than the best one known for this many groups: 0 is as good.
+  const worse = inertia => (best[k()] ? Math.max(0, inertia / Math.max(best[k()].inertia, 1e-12) - 1) : NaN);
+
+  /* --------------------------------------------------------- Behind the scenes */
+  // The comparisons in the panel take a moment, so they are worked out in small portions between frames.
+  function compare(...parts) { for (const p of parts) wanted.add(p); job = null; redraw(); }
+  function* work() {
+    const spread = state.start === 'spread', many = k(); if (wanted.has('odds') && !best[many]) wanted.add('every');
+    if (wanted.has('tiles')) { for (let i = 0; i < 6; i++) { const seed = batch() * 6 + i + 1; tiles[i] = { seed, ...run(data, startAt(data, many, spread, seed), many).at(-1) }; note1(tiles[i]); drawTile(i); yield; } wanted.delete('tiles'); }
+    if (wanted.has('every')) { best = []; yield* everyK(data, most(), isPicture() ? 2 : 8, !isPicture(), (n, result) => { best[n] = result; }); tiles.forEach(t => t && note1(t)); note1(last()); wanted.delete('every'); drawElbow(); }
+    if (wanted.has('one')) { apartness = many > 1 && !isPicture() ? apartAt(last()) : null; wanted.delete('one'); yield; }
+    if (wanted.has('odds')) {
+      const good = [0, 0]; odds = null;
+      if (!isPicture()) { for (let s = 1; s <= 100; s++) { for (const g of [0, 1]) good[g] += run(data, startAt(data, many, g === 1, s), many).at(-1).inertia <= best[many].inertia * 1.01; if (s % 4 === 0) yield; } odds = good; }
+      wanted.delete('odds');
+    }
+  }
+  // A start that beats everything known so far becomes the new best.
+  function note1(result) { const n = k(); if (best[n] && result.inertia < best[n].inertia) best[n] = { ...best[n], inertia: result.inertia, C: result.C, who: result.who }; }
+  function pump(budget) {
+    if (!wanted.size || !data) { wanted.clear(); return; } const end = performance.now() + budget; job ??= work();
+    while (performance.now() < end) if (job.next().done) { job = null; if (!wanted.size) { for (let i = 0; i < 6; i++) drawTile(i); compared(); return; } job = work(); }
+  }
+  // Which center is spare, and where one is missing: the one that costs least to lose goes to the furthest point of the
+  // widest group.
+  function rescue() {
+    const { C, who } = last(), many = k(), d = data.d; let spare = 0, near = Infinity; for (let a = 0; a < many; a++) for (let b = 0; b < many; b++) if (a !== b) { const s = apart(C, a, C, b, d); if (s < near) { near = s; spare = a; } }
+    const cost = new Float64Array(many); for (let i = 0; i < data.n; i++) cost[who[i]] += apart(data.X, i, C, who[i], d); const widest = cost.indexOf(Math.max(...cost)); let far = 0, d2 = -1; for (let i = 0; i < data.n; i++) if (who[i] === widest) { const s = apart(data.X, i, C, widest, d); if (s > d2) { d2 = s; far = i; } }
+    const out = [...C]; for (let q = 0; q < d; q++) out[spare * d + q] = data.X[far * d + q]; return out;
+  }
+
+  /* ------------------------------------------------------------------ Pictures */
+  // Colors that look the same become one point: 32 steps for each of red, green, and blue, or 16 if that is still too many.
+  function readPicture(canvas, info) {
+    const w = canvas.width, h = canvas.height, raw = canvas.getContext('2d', { willReadFrequently: true }).getImageData(0, 0, w, h).data, bins = new Uint16Array(w * h); let sums = [];
+    for (const bits of [5, 4]) {
+      const slot = new Int32Array(1 << bits * 3).fill(-1), cut = 8 - bits; sums = [];
+      for (let p = 0; p < w * h; p++) { const r = raw[p * 4], g = raw[p * 4 + 1], b = raw[p * 4 + 2], key = r >> cut << bits * 2 | g >> cut << bits | b >> cut; let s = slot[key]; if (s < 0) { s = slot[key] = sums.length; sums.push([0, 0, 0, 0]); } const q = sums[s]; q[0] += r; q[1] += g; q[2] += b; q[3]++; bins[p] = s; }
+      if (sums.length <= 3200) break;
+    }
+    const n = sums.length, X = new Float64Array(n * 3), W = new Float64Array(n); sums.forEach(([r, g, b, c], i) => { X[i * 3] = r / c / 127.5 - 1; X[i * 3 + 1] = g / c / 127.5 - 1; X[i * 3 + 2] = b / c / 127.5 - 1; W[i] = c / (w * h); });
+    return { ...info, w, h, bins, canvas, data: { X, W, n, d: 3 } };
+  }
+  function shrink(source, w, h) {
+    const s = Math.min(1, 1000 / Math.max(w, h)), canvas = document.createElement('canvas'); canvas.width = Math.max(1, Math.round(w * s)); canvas.height = Math.max(1, Math.round(h * s));
+    const ctx = canvas.getContext('2d', { willReadFrequently: true }); ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, canvas.width, canvas.height); ctx.imageSmoothingQuality = 'high'; ctx.drawImage(source, 0, 0, canvas.width, canvas.height); return canvas;
+  }
+  async function builtIn() {
+    if (!window.SGPicture) return null; const image = new Image(); image.src = SGPicture.src; await image.decode(); return readPicture(shrink(image, image.naturalWidth, image.naturalHeight), { credit: `${SGPicture.by}: ${SGPicture.name}` });
+  }
+  async function bring(file) {
+    let bitmap = null; try { bitmap = await createImageBitmap(file); } catch { /* Said below. */ }
+    if (!bitmap) { openScene(sceneOf('wave')); complain(`“${SGLab.escapeHTML(file.name || 'This file')}” isn’t a picture this browser can read. JPG, PNG, and WebP work.`); return; }
+    picture = readPicture(shrink(bitmap, bitmap.width, bitmap.height), { credit: '' }); bitmap.close(); mine = true; openScene(sceneOf('wave'));
+  }
+  const hex = (C, c) => `#${[0, 1, 2].map(q => Math.round(clamp((C[c * 3 + q] + 1) * 127.5, 0, 255)).toString(16).padStart(2, '0')).join('')}`;
+
+  /* --------------------------------------------------------------- Stage time */
+  // head counts moments: at 3.4 the run is on its way from moment 3 to moment 4.
+  const view = SGLab.surface($('view'), () => paint()), eye = SG3D.camera({ fov: .5 }), pose = { yaw: .72, pitch: .3, zoom: 1 };
+  let head = 0, playing = false, rest = 0, clock = 0, since = 1, before = null, hovered = -1, solo = -1, held = null, peeking = false, alive = 0, sway = true, phase = 0;
+  function where(h = head) { const i = Math.min(Math.floor(h), moments.length - 1), b = moments[i + 1] || null; return { i, a: moments[i], b, f: b ? h - i : 0 }; }
+  function centersAt({ a, b, f }) { if (b?.kind !== 'move' || !f) return a.C; const e = ease(f), out = new Float64Array(a.C.length); for (let q = 0; q < out.length; q++) out[q] = lerp(a.C[q], b.C[q], e); return out; }
+  // Points close to their center join first, so the color runs outwards.
+  function delays(b) {
+    if (b.wait) return b.wait; const { X, n, d } = data, w = new Float32Array(n); let far = 1e-12; for (let i = 0; i < n; i++) { w[i] = Math.sqrt(apart(X, i, b.C, b.who[i], d)); far = Math.max(far, w[i]); } for (let i = 0; i < n; i++) w[i] = .06 + .7 * w[i] / far; return (b.wait = w);
+  }
+  function ownersAt({ a, b, f }) { if (b?.kind !== 'join' || !f) return a.who; const wait = delays(b), out = new Int16Array(data.n); for (let i = 0; i < data.n; i++) out[i] = f >= wait[i] ? b.who[i] : a.who ? a.who[i] : -1; return out; }
+
+  /* ------------------------------------------------------------------ Drawing */
+  const alpha = (hex, a) => `rgba(${SGLab.toRGB(hex).join(',')},${a})`, halo = a => alpha(SGLab.plot(), a);
+  let sprites = null;
+  // Marks are drawn once per group and then copied. A new theme means new ones.
+  function makeSprites() {
+    const make = paintOn => { const c = document.createElement('canvas'); c.width = c.height = 48; const g = c.getContext('2d'); g.translate(24, 24); paintOn(g); return c; };
+    sprites = { group: Array.from({ length: 8 }, (_, i) => make(g => SGLab.marker(g, i, 0, 0, 16, { ringWidth: 4.5 }))), none: make(g => SGLab.marker(g, 0, 0, 0, 14, { color: SGLab.faint(), ringWidth: 4.5 })) };
+  }
+  // The plane, as large as the free part of the window allows. On a tall screen it lies on its side: distances stay the same.
+  function lens(box = view.box, pad = SGLab.em() * 1.1) {
+    const w = box.width - 2 * pad, h = box.height - 2 * pad, turned = h > w * 1.05, s = Math.min(w / 2 / WORLD[turned ? 1 : 0], h / 2 / WORLD[turned ? 0 : 1]), cx = box.x + box.width / 2, cy = box.y + box.height / 2;
+    return turned ? { s, turned, at: (x, y) => [cx + y * s, cy + x * s], back: (px, py) => [(py - cy) / s, (px - cx) / s] } : { s, turned, at: (x, y) => [cx + x * s, cy - y * s], back: (px, py) => [(px - cx) / s, (cy - py) / s] };
+  }
+  // The territory of a center: the whole canvas, cut off halfway to every other center.
+  function territory(S, c, w, h) {
+    let shape = [[0, 0], [w, 0], [w, h], [0, h]];
+    S.forEach(([ox, oy], o) => {
+      if (o === c || !shape.length) return; const [x, y] = S[c], nx = ox - x, ny = oy - y, m = (ox * ox + oy * oy - x * x - y * y) / 2; if (Math.abs(nx) + Math.abs(ny) < 1e-9) { if (o < c) shape = []; return; }
+      const out = [], side = p => nx * p[0] + ny * p[1] - m; shape.forEach((p, i) => { const q = shape[(i + 1) % shape.length], a = side(p), b = side(q); if (a <= 0) out.push(p); if (a * b < 0) { const t = a / (a - b); out.push([lerp(p[0], q[0], t), lerp(p[1], q[1], t)]); } }); shape = out;
     });
-    draw();
-    if (moving) easing = requestAnimationFrame(ease);
+    return shape;
+  }
+  const outline = (ctx, shape) => { ctx.beginPath(); shape.forEach((p, i) => (i ? ctx.lineTo(...p) : ctx.moveTo(...p))); ctx.closePath(); };
+  const spots = new Map();       // where every point is on screen right now
+  function place(L) { const { X, n } = data, out = new Float32Array(n * 2), mix = since < 1 && before ? ease(since) : 1; for (let i = 0; i < n; i++) { let x = X[i * 2], y = X[i * 2 + 1]; if (mix < 1) { const j = i % (before.length / 2); x = lerp(before[j * 2], x, mix); y = lerp(before[j * 2 + 1], y, mix); } const p = L.at(x, y); out[i * 2] = p[0]; out[i * 2 + 1] = p[1]; } return out; }
+  let P = new Float32Array(0);
+
+  function paintPlane() {
+    const { ctx, width, height } = view, L = lens(), em = SGLab.em(), { n } = data, now = where(), C = centersAt(now), who = ownersAt(now), many = k(), S = Array.from({ length: many }, (_, c) => L.at(C[c * 2], C[c * 2 + 1])), arrived = clamp(since * 2.4 - 1.4, 0, 1);
+    P = place(L);
+    // Territories light up from their centers once points have started to join.
+    const lit = (now.a.who ? 1 : now.b?.kind === 'join' ? now.f : 0) * arrived;
+    if (state.regions && lit > 0 && many > 1) S.forEach((p, c) => {
+      const shape = territory(S, c, width, height); if (shape.length < 3) return; const glow = ctx.createRadialGradient(...p, 0, ...p, L.s * 1.5), color = SGLab.color(c), dim = solo >= 0 && solo !== c ? .3 : 1;
+      glow.addColorStop(0, alpha(color, .30 * lit * dim)); glow.addColorStop(.55, alpha(color, .13 * lit * dim)); glow.addColorStop(1, alpha(color, .075 * lit * dim)); outline(ctx, shape); ctx.fillStyle = glow; ctx.fill(); ctx.strokeStyle = alpha(SGLab.ink(), .2 * lit); ctx.lineWidth = Math.max(1, em * .08); ctx.stroke();
+    });
+    if (state.links && who) for (let c = 0; c < many; c++) { if (solo >= 0 && solo !== c) continue; ctx.beginPath(); for (let i = 0; i < n; i++) if (who[i] === c) { ctx.moveTo(P[i * 2], P[i * 2 + 1]); ctx.lineTo(...S[c]); } ctx.strokeStyle = alpha(SGLab.color(c), .2 * arrived * (solo === c ? 2 : 1)); ctx.lineWidth = Math.max(.8, em * .062); ctx.stroke(); }
+    const r = clamp(L.s * Math.sqrt(6.4 / n) * .15, em * .2, em * .52), joining = now.b?.kind === 'join' && now.f > 0 ? delays(now.b) : null;
+    for (let i = 0; i < n; i++) {
+      const c = who ? who[i] : -1; let size = r; if (joining && (!now.a.who || now.a.who[i] !== now.b.who[i])) { const t = (now.f - joining[i]) / .16; if (t > 0 && t < 1) size *= 1 + .8 * Math.sin(Math.PI * t); }
+      ctx.globalAlpha = solo >= 0 && c !== solo ? .16 : 1; const s = size * 1.5; ctx.drawImage(c < 0 ? sprites.none : sprites.group[c], P[i * 2] - s, P[i * 2 + 1] - s, s * 2, s * 2);
+    }
+    ctx.globalAlpha = 1;
+    // After the centers have moved, some points are closer to another one. They switch in the next step.
+    const next = now.b?.kind === 'join' && now.a.who ? now.b : null; if (next?.switched && now.f < .5) { ctx.beginPath(); for (let i = 0; i < n; i++) if (next.who[i] !== now.a.who[i] && !(joining && now.f >= joining[i])) { const [x, y] = [P[i * 2], P[i * 2 + 1]]; ctx.moveTo(x + r * 1.7, y); ctx.arc(x, y, r * 1.7, 0, 7); } ctx.strokeStyle = SGLab.ink(); ctx.lineWidth = Math.max(1.2, em * .1); ctx.stroke(); }
+    if (state.trails) for (let c = 0; c < many; c++) {
+      const way = moments.slice(0, now.i + 1).filter(m => m.kind !== 'join').map(m => L.at(m.C[c * 2], m.C[c * 2 + 1])); way.push(S[c]); if (way.length < 2) continue; const go = () => { ctx.beginPath(); way.forEach((p, i) => (i ? ctx.lineTo(...p) : ctx.moveTo(...p))); ctx.stroke(); };
+      ctx.lineJoin = ctx.lineCap = 'round'; ctx.strokeStyle = halo(.7); ctx.lineWidth = em * .36; go(); ctx.strokeStyle = alpha(SGLab.ink(), .85); ctx.lineWidth = em * .14; go(); ctx.lineCap = 'butt'; ctx.fillStyle = SGLab.ink(); for (const p of way.slice(0, -1)) { ctx.beginPath(); ctx.arc(...p, em * .2, 0, 7); ctx.fill(); }
+    }
+    if (hovered >= 0 && hovered < n) { const x = P[hovered * 2], y = P[hovered * 2 + 1], c = who ? who[hovered] : -1; if (c >= 0) { ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(...S[c]); ctx.strokeStyle = SGLab.ink(); ctx.lineWidth = em * .13; ctx.stroke(); } ctx.beginPath(); ctx.arc(x, y, r * 2, 0, 7); ctx.strokeStyle = SGLab.ink(); ctx.lineWidth = em * .14; ctx.stroke(); }
+    S.forEach((p, c) => center(ctx, p[0], p[1], em * .66 * (since < 1 ? arrived : 1) * (held?.c === c ? 1.25 : 1), c));
+    handles(S);
+  }
+  // A center: the mark of its group in a ring.
+  function center(ctx, x, y, r, c, color = null) {
+    if (r <= 0) return; ctx.beginPath(); ctx.arc(x, y, r * 1.62, 0, 7); ctx.fillStyle = halo(.92); ctx.fill(); ctx.strokeStyle = SGLab.ink(); ctx.lineWidth = r * .27; ctx.stroke();
+    if (color) { ctx.beginPath(); ctx.arc(x, y, r * 1.2, 0, 7); ctx.fillStyle = color; ctx.fill(); } else SGLab.marker(ctx, c, x, y, r * .82, { ring: false });
+  }
+  function handles(S) {
+    const list = $('cores'); while (list.children.length > S.length) { if (list.lastChild === document.activeElement) $('view').focus({ preventScroll: true }); list.lastChild.remove(); }
+    while (list.children.length < S.length) { const b = document.createElement('button'); b.type = 'button'; b.className = 'core'; b.dataset.c = list.children.length; b.setAttribute('aria-label', `Center ${list.children.length + 1}. Drag it, or move it with the arrow keys.`); list.append(b); }
+    S.forEach(([x, y], c) => { list.children[c].style.transform = `translate(${x.toFixed(1)}px,${y.toFixed(1)}px)`; });
   }
 
-  /* ------------------------------------------------------------- Interface */
-  function setStatus(state, message) { SGLab.status($('mainStatus'), state, message); }
+  /* ----------------------------------------------------------------- A picture */
+  const sheet = document.createElement('canvas'); let ink32 = null;
+  const pack = (r, g, b) => (255 << 24 | b << 16 | g << 8 | r) >>> 0;
+  // The picture with the colors of the centers, in the size of the original.
+  function recolor(now) {
+    const { w, h, bins, data: { X, n } } = picture, C = centersAt(now), who = ownersAt(now), many = k(), tone = v => clamp((v + 1) * 127.5, 0, 255), group = Array.from({ length: many }, (_, c) => [0, 1, 2].map(q => tone(C[c * 3 + q]))), colors = new Uint32Array(n);
+    for (let i = 0; i < n; i++) { const c = who ? who[i] : -1; let [r, g, b] = c < 0 ? [0, 1, 2].map(q => tone(X[i * 3 + q])) : group[c]; if (solo >= 0 && c !== solo) { const grey = (r * .3 + g * .59 + b * .11) * .28 + 14; r = g = b = grey; } colors[i] = pack(r, g, b); }
+    if (sheet.width !== w || sheet.height !== h) { sheet.width = w; sheet.height = h; ink32 = null; } const ctx = sheet.getContext('2d'); if (!ink32) ink32 = ctx.createImageData(w, h); const out = new Uint32Array(ink32.data.buffer); for (let p = 0; p < out.length; p++) out[p] = colors[bins[p]]; ctx.putImageData(ink32, 0, 0);
+  }
+  const showsOriginal = () => state.view === 'original' || peeking;
+  function frameOf(pad = SGLab.em() * .6) { const b = view.box, s = Math.min((b.width - 2 * pad) / picture.w, (b.height - 2 * pad - ($('credit').hidden ? 0 : SGLab.em() * 1.7)) / picture.h), w = picture.w * s, h = picture.h * s; return { x: b.x + (b.width - w) / 2, y: b.y + pad + Math.max(0, (b.height - 2 * pad - ($('credit').hidden ? 0 : SGLab.em() * 1.7) - h) / 2), w, h, s }; }
+  function paintPicture() {
+    const { ctx } = view, box = frameOf(), em = SGLab.em(); if (!showsOriginal()) recolor(where());
+    ctx.save(); ctx.shadowColor = 'rgba(0,0,0,.6)'; ctx.shadowBlur = em * 3; ctx.shadowOffsetY = em; ctx.beginPath(); ctx.roundRect(box.x, box.y, box.w, box.h, em * .7); ctx.fillStyle = SGLab.plot(); ctx.fill(); ctx.restore();
+    ctx.save(); ctx.beginPath(); ctx.roundRect(box.x, box.y, box.w, box.h, em * .7); ctx.clip(); ctx.imageSmoothingQuality = 'high'; ctx.drawImage(showsOriginal() ? picture.canvas : sheet, box.x, box.y, box.w, box.h); ctx.restore(); handles([]);
+  }
+  // Every color of the picture in a cube: red, green, and blue are the three directions.
+  const CUBE = [0, 1, 2, 3, 4, 5, 6, 7].map(i => [i & 1 ? 1 : -1, i & 2 ? 1 : -1, i & 4 ? 1 : -1]), EDGES = CUBE.flatMap((_, i) => [1, 2, 4].filter(b => !(i & b)).map(b => [i, i | b]));
+  function paintSpace() {
+    const { ctx, width, height, box } = view, em = SGLab.em(), { X, W, n } = data, now = where(), C = centersAt(now), who = ownersAt(now), many = k(), wide = { x: box.x + em * 2.4, y: box.y + em * 1.6, width: Math.max(60, box.width - em * 4.8), height: Math.max(60, box.height - em * 3.2) };
+    Object.assign(eye, pose, { yaw: pose.yaw + (sway ? .22 * Math.sin(phase) : 0) }); Object.assign(eye, SG3D.camera({ fov: eye.fov, yaw: .72, pitch: .3 }).frame(CUBE, wide, width, height)); eye.update(width, height);
+    const line = (a, b) => { const p = eye.project(...a), q = eye.project(...b); ctx.beginPath(); ctx.moveTo(p[0], p[1]); ctx.lineTo(q[0], q[1]); ctx.stroke(); }; ctx.lineWidth = Math.max(1, em * .08); ctx.strokeStyle = alpha(SGLab.muted(), .28); EDGES.forEach(([a, b]) => line(CUBE[a], CUBE[b]));
+    const mid = eye.project(0, 0, 0)[2], places = Array.from({ length: n }, (_, i) => [i, ...eye.project(X[i * 3], X[i * 3 + 1], X[i * 3 + 2])]).sort((a, b) => b[3] - a[3]), S = Array.from({ length: many }, (_, c) => eye.project(C[c * 3], C[c * 3 + 1], C[c * 3 + 2]));
+    if (state.links && who) for (let c = 0; c < many; c++) { if (solo >= 0 && solo !== c) continue; ctx.beginPath(); for (const [i, x, y] of places) if (who[i] === c && W[i] > 4e-5) { ctx.moveTo(x, y); ctx.lineTo(S[c][0], S[c][1]); } ctx.strokeStyle = alpha(SGLab.muted(), .1); ctx.lineWidth = 1; ctx.stroke(); }
+    for (const [i, x, y, z] of places) { const r = clamp(Math.sqrt(W[i]) * em * 7, em * .11, em * .95) * mid / z; ctx.globalAlpha = solo >= 0 && who?.[i] !== solo ? .12 : 1; ctx.beginPath(); ctx.arc(x, y, r, 0, 7); ctx.fillStyle = hex(X, i); ctx.fill(); if (r > em * .2) { ctx.strokeStyle = 'rgba(255,255,255,.22)'; ctx.lineWidth = 1; ctx.stroke(); } } ctx.globalAlpha = 1;
+    ctx.font = `500 ${em * .95}px Geist, system-ui, sans-serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; for (const [name, at] of [['more red', [0, -1.16, -1.1]], ['more green', [-1.16, 0, -1.1]], ['more blue', [-1.2, -1.2, 0]]]) { const p = eye.project(...at); ctx.lineWidth = em * .3; ctx.lineJoin = 'round'; ctx.strokeStyle = halo(.8); ctx.strokeText(name, p[0], p[1]); ctx.fillStyle = SGLab.muted(); ctx.fillText(name, p[0], p[1]); }
+    [...S.keys()].sort((a, b) => S[b][2] - S[a][2]).forEach(c => center(ctx, S[c][0], S[c][1], em * .66 * mid / S[c][2], c, hex(C, c))); handles([]);
+  }
+  function paint() {
+    view.begin(); if (!sprites) return; $('stage').dataset.view = isPicture() ? state.view : 'plane';
+    if (!data) { handles([]); if (isOwn()) emptyPlane(); return; }
+    if (!isPicture()) paintPlane(); else if (state.view === 'space') paintSpace(); else paintPicture();
+    drawFalls(); readouts();
+  }
+  function emptyPlane() {
+    const { ctx } = view, em = SGLab.em(), L = lens(), random = mulberry(4); ctx.globalAlpha = .5; for (let i = 0; i < 26; i++) { const t = i / 25, [x, y] = L.at(-.9 + 1.8 * t + gaussian(random) * .05, .25 * Math.sin(t * 7) + gaussian(random) * .05), s = em * .55; ctx.drawImage(sprites.none, x - s, y - s, s * 2, s * 2); } ctx.globalAlpha = 1; readouts();
+  }
 
-  function renderLegend() {
-    const counts = new Array(K).fill(0);
-    assignments.forEach(a => { if (a >= 0 && a < K) counts[a]++; });
-    const list = $('legend');
-    list.textContent = '';
-    for (let k = 0; k < K; k++) {
-      const item = document.createElement('li');
-      const swatch = document.createElement('canvas');
-      swatch.width = swatch.height = 28;
-      swatch.setAttribute('aria-hidden', 'true');
-      SGLab.marker(swatch.getContext('2d'), k, 14, 14, 9, { ring: false });
-      const count = document.createElement('span');
-      count.className = 'count';
-      count.textContent = centroids.length ? `${counts[k]} pts` : '–';
-      item.append(swatch, `Cluster ${k + 1}`, count);
-      list.append(item);
+  /* ------------------------------------------------------------ Small pictures */
+  // A result in a small box: the plane with its groups, or the picture in its colors.
+  function miniature(ctx, w, h, set, result, { dot = 1.7, shot = picture, many = result.C.length / set.d } = {}) {
+    if (set.d === 3) {
+      const s = Math.max(w / shot.w, h / shot.h), ox = (shot.w - w / s) / 2, oy = (shot.h - h / s) / 2, out = ctx.createImageData(w, h), px = new Uint32Array(out.data.buffer), tone = v => clamp((v + 1) * 127.5, 0, 255), colors = Array.from({ length: many }, (_, c) => pack(...[0, 1, 2].map(q => tone(result.C[c * 3 + q]))));
+      for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) px[y * w + x] = colors[result.who[shot.bins[Math.min(shot.h - 1, Math.floor(oy + (y + .5) / s)) * shot.w + Math.min(shot.w - 1, Math.floor(ox + (x + .5) / s))]]]; ctx.putImageData(out, 0, 0); return;
+    }
+    const s = Math.min(w / 3.3, h / 2.08), at = (x, y) => [w / 2 + x * s, h / 2 - y * s], S = Array.from({ length: many }, (_, c) => at(result.C[c * 2], result.C[c * 2 + 1]));
+    S.forEach((_, c) => { const shape = territory(S, c, w, h); if (shape.length < 3) return; outline(ctx, shape); ctx.fillStyle = alpha(SGLab.color(c), .2); ctx.fill(); });
+    for (let i = 0; i < set.n; i++) { const [x, y] = at(set.X[i * 2], set.X[i * 2 + 1]); ctx.fillStyle = SGLab.color(result.who[i]); ctx.fillRect(x - dot / 2, y - dot / 2, dot, dot); }
+    S.forEach(([x, y]) => { ctx.beginPath(); ctx.arc(x, y, dot * 1.9, 0, 7); ctx.fillStyle = SGLab.ink(); ctx.fill(); ctx.lineWidth = dot * .8; ctx.strokeStyle = SGLab.plot(); ctx.stroke(); });
+  }
+  $('tiles').innerHTML = Array.from({ length: 6 }, (_, i) => `<button type="button" data-i="${i}" aria-pressed="false"><canvas aria-hidden="true"></canvas><span><b></b></span></button>`).join('');
+  const boxes = [...$('tiles').children].map((el, i) => SGLab.surface(el.firstChild, () => drawTile(i)));
+  const verdict = inertia => { const w = worse(inertia); return Number.isNaN(w) ? '…' : w < .01 ? 'best' : `+${Math.round(w * 100)}%`; };
+  function drawTile(i) {
+    const box = boxes[i], t = tiles[i], el = $('tiles').children[i]; box.resize(); box.begin(); if (!data || !t || t.who.length !== data.n || t.C.length !== k() * data.d) { el.querySelector('b').textContent = '…'; return; }
+    if (data.d === 3) { const small = document.createElement('canvas'); small.width = Math.max(1, Math.round(box.width * box.dpr)); small.height = Math.max(1, Math.round(box.height * box.dpr)); miniature(small.getContext('2d'), small.width, small.height, data, t); box.ctx.drawImage(small, 0, 0, box.width, box.height); } else miniature(box.ctx, box.width, box.height, data, t, { dot: Math.max(1.5, box.width / 62) });
+    el.querySelector('b').textContent = verdict(t.inertia); el.setAttribute('aria-pressed', String(!state.placed && t.seed === state.seed)); el.setAttribute('aria-label', `Start ${t.seed}: ${verdict(t.inertia) === 'best' ? 'as good as the best' : `${verdict(t.inertia)} inertia`}`);
+  }
+
+  /* ------------------------------------------------------------------- Charts */
+  const falls = SGLab.surface($('falls'), () => drawFalls()), elbow = SGLab.surface($('elbow'), () => drawElbow()); let over = -1, overK = 0;
+  const percent = v => `${(v * 100).toFixed(v < .0995 ? 1 : 0)}%`;
+  function text(ctx, words, x, y, color, align = 'left', base = 'middle', weight = 450, size = .86) { ctx.font = `${weight} ${SGLab.em() * size}px Geist, system-ui, sans-serif`; ctx.textAlign = align; ctx.textBaseline = base; ctx.fillStyle = color; ctx.fillText(words, x, y); }
+  const fallsAt = i => { const em = SGLab.em(), x0 = em * 3.4, x1 = falls.width - em * 1.6; return moments.length > 2 ? x0 + (x1 - x0) * (i - 1) / (moments.length - 2) : (x0 + x1) / 2; };
+  function drawFalls() {
+    if (!SGLab.isOpen('bottom')) return; falls.resize(); falls.begin(); if (!data || moments.length < 2) return; const { ctx, width, height } = falls, em = SGLab.em(), top = em * 1.5, low = height - em * 1.1, most = moments[1].inertia || 1, y = v => low - (low - top) * v / most, h = where().i + where().f;
+    ctx.lineWidth = 1; ctx.strokeStyle = SGLab.axis(); ctx.beginPath(); ctx.moveTo(em * 3.4, low + .5); ctx.lineTo(width - em * 1.6, low + .5); ctx.stroke(); text(ctx, percent(most / total), em * 2.9, y(most), SGLab.muted(), 'right'); text(ctx, '0', em * 2.9, low, SGLab.muted(), 'right');
+    const ground = best[k()]?.inertia; if (ground !== undefined) { ctx.setLineDash([em * .3, em * .3]); ctx.strokeStyle = SGLab.muted(); ctx.beginPath(); ctx.moveTo(em * 3.4, y(ground)); ctx.lineTo(width - em * 1.6, y(ground)); ctx.stroke(); ctx.setLineDash([]); }
+    const go = (from, to) => { ctx.beginPath(); for (let i = from; i <= to; i++) ctx.lineTo(fallsAt(i), y(moments[i].inertia)); }, end = moments.length - 1, i0 = clamp(Math.floor(h), 1, end); ctx.lineJoin = 'round';
+    ctx.lineWidth = em * .15; ctx.strokeStyle = alpha(SGLab.color(0), .3); go(1, end); ctx.stroke(); if (h >= 1) { go(1, i0); if (i0 < end) { const f = h - i0; ctx.lineTo(lerp(fallsAt(i0), fallsAt(i0 + 1), f), lerp(y(moments[i0].inertia), y(moments[i0 + 1].inertia), f)); } ctx.strokeStyle = SGLab.color(0); ctx.stroke(); }
+    const r = Math.min(em * .3, (fallsAt(2) - fallsAt(1)) * .34 || em * .3); for (let i = 1; i <= end; i++) { ctx.beginPath(); ctx.arc(fallsAt(i), y(moments[i].inertia), i === over ? r * 1.7 : r, 0, 7); ctx.fillStyle = i <= h + .001 ? SGLab.color(0) : SGLab.axis(); ctx.fill(); }
+    text(ctx, 'Inertia after every step', width - em * 1.6, em * .5, SGLab.muted(), 'right', 'top'); const x = h < 1 ? fallsAt(1) : lerp(fallsAt(i0), fallsAt(Math.min(end, i0 + 1)), h - i0); ctx.strokeStyle = alpha(SGLab.ink(), .5); ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(x, top - em * .3); ctx.lineTo(x, low); ctx.stroke();
+  }
+  const column = n => { const em = SGLab.em(), x0 = em * 2.7, x1 = elbow.width - em * .7; return x0 + (x1 - x0) * (n - 1) / (most() - 1); };
+  function drawElbow() {
+    elbow.resize(); elbow.begin(); if (!data) return; const { ctx, width, height } = elbow, em = SGLab.em(), top = em * .9, low = height - em * 1.7, bySeparation = state.measure === 'separation' && !isPicture(), list = best.map((b, n) => (b ? (bySeparation ? b.separation : b.inertia / total) : NaN)), high = bySeparation ? 1 : 1, y = v => low - (low - top) * clamp(v, 0, high) / high;
+    ctx.lineWidth = 1; for (const v of [0, .5, 1]) { ctx.strokeStyle = v ? SGLab.grid() : SGLab.axis(); ctx.beginPath(); ctx.moveTo(em * 2.7, Math.round(y(v)) + .5); ctx.lineTo(width - em * .3, Math.round(y(v)) + .5); ctx.stroke(); text(ctx, bySeparation ? String(v) : `${v * 100}%`, em * 2.3, y(v), SGLab.muted(), 'right'); }
+    for (let n = 1; n <= most(); n += most() > 8 ? 3 : 1) text(ctx, n, column(n), height - em * .75, n === state.k ? SGLab.ink() : SGLab.muted(), 'center', 'middle', n === state.k ? 650 : 450);
+    const known = list.map((v, n) => [n, v]).filter(([, v]) => Number.isFinite(v)); ctx.beginPath(); known.forEach(([n, v]) => ctx.lineTo(column(n), y(v))); ctx.strokeStyle = SGLab.color(0); ctx.lineWidth = em * .15; ctx.lineJoin = 'round'; ctx.stroke();
+    for (const [n, v] of known) { const here = n === state.k; ctx.beginPath(); ctx.arc(column(n), y(v), em * (here ? .42 : n === overK ? .38 : .27), 0, 7); ctx.fillStyle = here ? SGLab.ink() : SGLab.color(0); ctx.fill(); ctx.strokeStyle = SGLab.plot(); ctx.lineWidth = em * .12; ctx.stroke(); }
+    const here = list[state.k]; if (Number.isFinite(here)) { const right = column(state.k) > width * .72, up = y(here) - em * .95 > top - em * .4; text(ctx, bySeparation ? here.toFixed(2) : percent(here), column(state.k) + em * (right ? -.1 : .1), up ? y(here) - em * .95 : y(here) + em * 1.05, SGLab.ink(), right ? 'right' : 'left', 'middle', 600, .95); }
+  }
+
+  /* ----------------------------------------------------------------- Playback */
+  const redraw = SGLab.scheduler(tick), wake = () => { alive = performance.now() + 15000; redraw(); };
+  // Long runs go faster after the first rounds, so nobody has to wait for the last few points.
+  function pace(i) { const next = moments[i + 1]; if (!next) return 1; const base = next.kind === 'join' ? 1.35 : 1.15, slow = i < 6 ? 1 : 1.8, rest = Math.max(1, (moments.length - 7) / 14); return base * slow * (i < 6 ? 1 : rest); }
+  function tick(now) {
+    const dt = clamp((now - clock) / 1000 || 0, 0, .05); clock = now; if (wanted.size) pump(playing || since < 1 ? 6 : 12);
+    if (since < 1) since = SGLab.reducedMotion ? 1 : Math.min(1, since + dt / .9);
+    if (playing && since >= 1) { if (rest > 0) rest -= dt; else { head = Math.min(moments.length - 1, head + dt * pace(Math.floor(head))); if (head >= moments.length - 1) { setPlaying(false); finished(); } } }
+    const idle = isPicture() && state.view === 'space' && sway && now < alive && !SGLab.reducedMotion && !document.hidden; if (idle) phase += dt * .6;
+    paint(); if (wanted.size || since < 1 || playing || idle) redraw();
+  }
+  function setPlaying(on) { playing = on && moments.length > 1; $('playIcon').setAttribute('href', playing ? '#i-pause' : '#i-play'); $('play').setAttribute('aria-label', playing ? 'Pause' : 'Play'); if (playing) { clock = performance.now(); redraw(); } }
+  function seek(h) { head = clamp(h, 0, Math.max(0, moments.length - 1)); redraw(); }
+  function start(wait = .35) { if (!data) return; if (SGLab.reducedMotion) { seek(moments.length - 1); finished(); return; } rest = wait; setPlaying(true); }
+  function play() { if (playing) { setPlaying(false); return; } if (head >= moments.length - 1) seek(0); start(0); }
+  function step(by) { setPlaying(false); seek(by > 0 ? Math.floor(head + 1e-6) + 1 : Math.ceil(head - 1e-6) - 1); SGLab.touched(); }
+  function finished() { conclude(); SGLab.touched(); if (data && last()) write($('live'), `Done after ${plural(rounds(), 'round')}. Inertia ${percent(last().inertia / total)}.`); }
+
+  /* -------------------------------------------------------------- What it says */
+  const write = (el, value) => { if (el.textContent !== value) el.textContent = value; };
+  function readouts() {
+    const now = data && moments.length ? where() : null, h = head, a = now?.a, b = now?.b, end = moments.length - 1, moving = now && now.f > 0 ? b : a;
+    write($('stepText'), !now ? 'No points yet' : !moving || moving.kind === 'start' ? 'Centers in place' : h >= end ? `Done in ${plural(rounds(), 'round')}` : `Round ${moving.round}, ${moving.kind === 'join' ? 'points join' : 'centers move'}`);
+    $('time').max = Math.max(1, end) * 100; $('time').value = Math.round(h * 100); $('time').disabled = !now; $('time').style.setProperty('--p', `${end > 0 ? h / end * 100 : 0}%`); $('time').setAttribute('aria-valuetext', $('stepText').textContent);
+    for (const el of $('phases').children) el.toggleAttribute('data-on', Boolean(now && since >= 1 && (playing || now.f > 0 || h < end) && moving?.kind === el.dataset.kind));
+    for (const [id, off] of [['toStart', !now || h <= 0], ['back', !now || h <= 0], ['next', !now || h >= end], ['toEnd', !now || h >= end], ['play', !now]]) if ($(id).disabled !== off) $(id).disabled = off;
+    const shown = moving?.who ? moving : null; write($('inertia'), !now ? '–' : percent((shown || moments[1]).inertia / total)); write($('separation'), !now || k() < 2 || isPicture() ? '–' : apartAt(shown || moments[1]).toFixed(2).replace('-', '−'));
+    drawSizes(shown || moments[1]);
+  }
+  let sized = '';
+  function drawSizes(at) {
+    if (!at) { $('sizes').innerHTML = ''; sized = ''; return; } const many = k(), share = new Float64Array(many), color = isPicture() ? c => hex(at.C, c) : c => SGLab.color(c); for (let i = 0; i < data.n; i++) share[at.who[i]] += data.W[i]; const sum = share.reduce((s, v) => s + v, 0), order = [...share.keys()]; if (isPicture()) order.sort((a, b) => share[b] - share[a]);
+    const key = order.map(c => `${c}${color(c)}${share[c].toFixed(4)}`).join(); if (key === sized) return; sized = key; const list = $('sizes'); while (list.children.length > many) list.lastChild.remove(); while (list.children.length < many) { const b = document.createElement('button'); b.type = 'button'; list.append(b); }
+    order.forEach((c, i) => { const b = list.children[i], part = share[c] / sum; b.dataset.c = c; b.style.flexGrow = Math.max(part, .001); b.style.setProperty('--c', color(c)); b.style.setProperty('--on', SGLab.inkOn(SGLab.toRGB(color(c)))); b.textContent = !isPicture() && part > .07 ? Math.round(share[c]) : ''; b.setAttribute('aria-label', sizeTip(c)[0]); });
+  }
+  const shareOf = c => { const at = moments[Math.max(1, Math.ceil(head))] || last(); let own = 0, all = 0; for (let i = 0; i < data.n; i++) { all += data.W[i]; if (at.who[i] === c) own += data.W[i]; } return { own, part: own / all, at }; };
+  function sizeTip(c) {
+    if (!data || c >= k()) return ['', '']; const { own, part, at } = shareOf(c); if (isPicture()) return [`${hex(at.C, c)}, ${percent(part)} of the picture`, 'Click to copy the color.'];
+    return [`Group ${c + 1}: ${plural(Math.round(own), 'point')}`, own ? `${percent(part)} of all points, drawn in ${SGLab.nameOf(c)}.` : 'No point is closest to this center, so it stays where it is.'];
+  }
+  const coreTip = c => (data && c < k() ? [`Center ${c + 1}`, `Drag it somewhere else, and the run starts over from there. ${plural(Math.round(shareOf(c).own), 'point')} right now.`] : ['', '']);
+  const tileTip = i => { const t = tiles[i]; if (!t) return ['', '']; const v = verdict(t.inertia); return [`Start ${t.seed}`, v === 'best' ? `Ends at the best result known, after ${plural(t.round, 'round')}. Click to watch it.` : `Ends with ${v.slice(1)} more inertia than the best result known. Click to watch it.`]; };
+
+  // Texts that name a number or a color are functions, so they stay true.
+  let said = '', told = true;
+  function note(words) { said = words; $('noteText').innerHTML = (typeof words === 'function' ? words() : words).replaceAll('K-means', 'K-\u2060means'); $('note').dataset.state = ''; }
+  function complain(words) { note(words); $('note').dataset.state = 'error'; }
+  // Once a visitor changes something, the text is worked out from the result.
+  function remark() {
+    if (!data) return state.scene.text; const many = k(), gap = worse(last().inertia), empty = Array.from({ length: many }, (_, c) => c).filter(c => !last().who.includes(c)).length, end = `In round ${say(rounds())}, no point switches any more.`;
+    if (state.k > data.n) return `<strong>More centers than points.</strong> With ${plural(data.n, 'point')} there can’t be more than ${plural(data.n, 'group')}.`;
+    if (many === 1) return '<strong>One group.</strong> Its center is simply the average of all points, and that is what 100% inertia means here.';
+    if (empty) return `<strong>${cap(say(empty))} ${empty === 1 ? 'center has' : 'centers have'} no points.</strong> No point is closest to ${empty === 1 ? 'it, so it stays' : 'them, so they stay'} where ${empty === 1 ? 'it is' : 'they are'}.`;
+    if (Number.isNaN(gap)) return `<strong>${cap(say(many))} groups.</strong> ${end}`;
+    if (gap >= .01) return `<strong>Finished, but not the best.</strong> Inertia is ${Math.round(gap * 100)}% above the best result known for ${say(many)} groups. Drag a center to where one is missing, or pick another start.`;
+    if (isPicture()) return `<strong>${cap(say(many))} colors.</strong> They keep ${percent(1 - last().inertia / total)} of the differences between the pixels.`;
+    const loose = apartness !== null && apartness < .5 ? ` Separation is only ${apartness.toFixed(2)}, so the borders run through places where points lie close together.` : ''; return `<strong>The best result known for ${say(many)} groups.</strong> ${end}${loose}`;
+  }
+  // At the end of a run that a visitor changed.
+  const conclude = () => { if (!told && !playing && data && head >= moments.length - 1) note(remark); };
+  // The comparisons are ready.
+  function compared() {
+    drawElbow(); if (told && typeof said === 'function') note(said); conclude();
+    $('odds').innerHTML = isPicture() || !odds || k() < 2 ? '' : `Out of 100 starts, <strong>${odds[0]}</strong> at random and <strong>${odds[1]}</strong> spread out end at the best result known.`; $('odds').hidden = !$('odds').innerHTML; redraw();
+  }
+
+  /* ----------------------------------------------------------------- Controls */
+  const RINGS = '<strong>From here the two steps start over.</strong> Points with a white ring are closer to another center now. They switch in the next step.';
+  const pressed = (group, value) => { for (const b of group.children) b.setAttribute('aria-pressed', String(b.dataset.value === value)); };
+  function syncControls() {
+    const s = state, picked = isPicture(); $('k').max = most(); for (const [id, value, words] of [['k', s.k], ['count', s.n], ['wide', s.wide, s.wide.toFixed(2)], ['squeeze', s.squeeze, `${Math.round(s.squeeze * 100)}%`]]) { $(id).value = value; $(id).nextElementSibling.textContent = words ?? value; }
+    for (const id of ['regions', 'links', 'trails']) $(id).checked = s[id]; pressed($('start'), s.start); pressed($('measure'), s.measure); pressed($('views'), s.view); for (const b of $('rail').children) b.setAttribute('aria-pressed', String(b.dataset.id === s.scene.id));
+    $('partPicture').hidden = $('views').hidden = !picked; $('partShow').hidden = $('rowMeasure').hidden = $('figSeparation').hidden = picked; $('partPoints').hidden = picked || isOwn(); $('clear').hidden = !isOwn() || !s.sprayed.length; $('stage').toggleAttribute('data-spray', isOwn());
+    $('zoomer').hidden = !picked || s.view !== 'space'; $('credit').textContent = picked && picture?.credit ? picture.credit : ''; $('credit').hidden = !$('credit').textContent || s.view === 'space'; for (let i = 0; i < 6; i++) drawTile(i); SGLab.syncRanges(); SGLab.touched();
+  }
+  // Works the run out again. `fresh`: the points changed as well. It either plays from the start or shows the result at once.
+  function rerun({ fresh = false, move = false, show = 'end' } = {}) {
+    setPlaying(false); solo = hovered = -1; if (fresh) { const old = data?.d === 2 ? Float64Array.from(data.X) : null; buildData(); before = move && old && data?.d === 2 ? old : null; since = before && !SGLab.reducedMotion ? 0 : 1; tiles.fill(null); }
+    solve(); odds = null; syncControls(); if (!data) { wanted.clear(); $('odds').hidden = true; drawElbow(); redraw(); return; } compare(...(fresh ? ['tiles', 'every', 'one', 'odds'] : ['tiles', 'one', 'odds'])); if (show === 'play') { head = 0; start(); } else seek(moments.length - 1);
+  }
+  function openScene(scene, { quiet = false, setup = null } = {}) {
+    Object.assign(state, { scene, k: scene.k, start: scene.start, seed: scene.seed, placed: null, n: scene.n, ...DEFAULTS, view: 'picture' }); setup?.(); Object.assign(pose, { yaw: .72, pitch: .3, zoom: 1 }); sway = true; phase = 0; told = !setup;
+    $('tries').innerHTML = scene.tries.map(([label], i) => `<button class="try" type="button" data-try="${i}">${label}</button>`).join('');
+    rerun({ fresh: true, move: true, show: quiet ? 'end' : 'play' }); note(scene.text); wake();
+  }
+  $('rail').innerHTML = SCENES.map(s => `<button class="scene" type="button" data-id="${s.id}" aria-pressed="false"><canvas width="216" height="148" aria-hidden="true"></canvas><span>${s.name}</span></button>`).join('');
+  $('rail').addEventListener('click', event => { const b = event.target.closest('.scene'); if (b) openScene(sceneOf(b.dataset.id)); });
+  $('tries').addEventListener('click', event => {
+    const b = event.target.closest('[data-try]'); if (!b) return; const s = state.scene, [, apply, words] = s.tries[b.dataset.try], old = { ...state }; Object.assign(state, { k: s.k, start: s.start, seed: s.seed, placed: null, squeeze: 1, view: 'picture' });
+    // Moving a center only makes sense after a run that ended badly.
+    if (old.k !== state.k || old.start !== state.start || old.seed !== state.seed || old.placed) solve(); apply(state); const usual = state.n === s.n && state.wide === 1 && state.sample === 1 && !mine;
+    if (state.k === old.k && state.start === old.start && state.seed === old.seed && state.squeeze === old.squeeze && !state.placed && !old.placed && state.view !== old.view) syncControls(); else rerun({ fresh: state.squeeze !== old.squeeze, move: true, show: 'play' });
+    told = usual && words !== ''; note(told ? words : remark); wake();
+  });
+  $('k').addEventListener('input', event => pickK(Number(event.target.value)));
+  function pickK(n) { state.k = clamp(n, 1, most()); state.placed = null; told = false; rerun(); note(remark); }
+  $('start').addEventListener('click', event => { const b = event.target.closest('button'); if (!b) return; state.start = b.dataset.value; state.placed = null; told = false; rerun({ show: 'play' }); note(RINGS); });
+  function pickStart(seed) { state.seed = (seed - 1) % 996 + 1; state.placed = null; told = false; rerun({ show: 'play' }); note(RINGS); }
+  $('tiles').addEventListener('click', event => { const b = event.target.closest('button'), t = b && tiles[b.dataset.i]; if (t) pickStart(t.seed); });
+  $('more').addEventListener('click', () => pickStart((batch() + 1) * 6 + 1));
+  $('reset').addEventListener('click', () => openScene(state.scene));
+  $('again').addEventListener('click', () => { state.sample = state.sample % 999 + 1; state.placed = null; told = false; rerun({ fresh: true, move: true, show: 'play' }); note(RINGS); });
+  for (const [id, key] of [['count', 'n'], ['wide', 'wide'], ['squeeze', 'squeeze']]) $(id).addEventListener('input', event => { state[key] = Number(event.target.value); state.placed = null; told = false; rerun({ fresh: true }); note(remark); });
+  for (const id of ['regions', 'links', 'trails']) $(id).addEventListener('change', event => { state[id] = event.target.checked; syncControls(); redraw(); });
+  $('measure').addEventListener('click', event => { const b = event.target.closest('button'); if (b) { state.measure = b.dataset.value; syncControls(); drawElbow(); } });
+  $('views').addEventListener('click', event => { const b = event.target.closest('button'); if (b) { state.view = b.dataset.value; syncControls(); wake(); } });
+  $('sizes').addEventListener('pointerover', event => { const b = event.target.closest('button'), c = b && event.pointerType !== 'touch' ? Number(b.dataset.c) : -1; if (c !== solo) { solo = c; redraw(); } });
+  $('sizes').addEventListener('pointerleave', () => { solo = -1; redraw(); });
+  $('sizes').addEventListener('click', event => {
+    const b = event.target.closest('button'); if (!b) return; const c = Number(b.dataset.c); if (!isPicture()) { solo = solo === c && event.pointerType === 'touch' ? -1 : c; redraw(); return; }
+    // The sandbox has no clipboard access, but copying a selection works.
+    const field = document.createElement('textarea'), color = hex(shareOf(c).at.C, c); field.value = color; field.style.cssText = 'position:fixed;opacity:0'; document.body.append(field); field.select(); let done = false; try { done = document.execCommand('copy'); } catch { /* Then the color is only shown. */ } field.remove(); b.focus({ preventScroll: true });
+    const r = b.getBoundingClientRect(); SGLab.tooltip.show(r.left, r.bottom - 12, `<b>${color}</b> ${done ? 'copied' : ''}`); write($('live'), `${color} ${done ? 'copied' : ''}`);
+  });
+  $('toStart').addEventListener('click', () => { setPlaying(false); seek(0); }); $('toEnd').addEventListener('click', () => { setPlaying(false); seek(moments.length - 1); finished(); }); $('back').addEventListener('click', () => step(-1)); $('next').addEventListener('click', () => step(1)); $('play').addEventListener('click', play);
+  $('time').addEventListener('input', event => { setPlaying(false); seek(Number(event.target.value) / 100); });
+
+  // Charts: point at a step or a number of groups, click to go there.
+  const nearestStep = event => { const x = falls.at(event).x; let best = -1, d = 40; for (let i = 1; i < moments.length; i++) { const q = Math.abs(fallsAt(i) - x); if (q < d) { d = q; best = i; } } return best; };
+  $('falls').addEventListener('pointermove', event => { over = nearestStep(event); drawFalls(); if (over > 0) SGLab.tooltip.show(event.clientX, event.clientY, `Round ${moments[over].round}, ${moments[over].kind === 'join' ? 'points joined' : 'centers moved'}<br>Inertia <b>${percent(moments[over].inertia / total)}</b>`); else SGLab.tooltip.hide(); });
+  $('falls').addEventListener('pointerleave', () => { over = -1; drawFalls(); SGLab.tooltip.hide(); }); $('falls').addEventListener('click', event => { const i = nearestStep(event); if (i > 0) { setPlaying(false); seek(i); } });
+  const nearestK = event => clamp(Math.round((elbow.at(event).x - column(1)) / Math.max(1, column(2) - column(1))) + 1, 1, most());
+  $('elbow').addEventListener('pointermove', event => { overK = nearestK(event); drawElbow(); const b = best[overK]; if (b) SGLab.tooltip.show(event.clientX, event.clientY, `<b>${plural(overK, 'group')}</b><br>Inertia ${percent(b.inertia / total)}${Number.isFinite(b.separation) ? `<br>Separation ${b.separation.toFixed(2)}` : ''}`); });
+  $('elbow').addEventListener('pointerleave', () => { overK = 0; drawElbow(); SGLab.tooltip.hide(); }); $('elbow').addEventListener('click', event => pickK(nearestK(event)));
+  $('elbow').addEventListener('keydown', event => { const by = { ArrowLeft: -1, ArrowRight: 1 }[event.key]; if (by) { event.preventDefault(); event.stopPropagation(); pickK(state.k + by); } });
+
+  /* ------------------------------------------------------- Touching the picture */
+  // Moving a center: the others stay where they are right now, and a new run starts from there.
+  function hold(c, x, y) { const C = [...centersAt(where())]; C[c * 2] = clamp(x, -WORLD[0], WORLD[0]); C[c * 2 + 1] = clamp(y, -WORLD[1], WORLD[1]); state.placed = C; told = false; solve(); head = Math.min(1, moments.length - 1); for (let i = 0; i < 6; i++) drawTile(i); redraw(); }
+  function letGo() { compare('one'); note(RINGS); start(.25); }
+  $('cores').addEventListener('pointerdown', event => { const b = event.target.closest('.core'); if (!b || event.button) return; event.preventDefault(); b.focus({ preventScroll: true }); b.setPointerCapture(event.pointerId); setPlaying(false); held = { c: Number(b.dataset.c), id: event.pointerId, moved: false }; redraw(); });
+  $('cores').addEventListener('pointermove', event => { if (held?.id !== event.pointerId) return; const at = view.at(event); held.moved = true; hold(held.c, ...lens().back(at.x, at.y)); });
+  const release = event => { if (held?.id !== event.pointerId) return; const { moved } = held; held = null; redraw(); if (moved) letGo(); }; $('cores').addEventListener('pointerup', release); $('cores').addEventListener('pointercancel', release);
+  let nudged = 0;
+  $('cores').addEventListener('keydown', event => {
+    const way = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[event.key], b = event.target.closest('.core'); if (!way || !b) return; event.preventDefault(); event.stopPropagation(); setPlaying(false);
+    const c = Number(b.dataset.c), L = lens(), C = centersAt(where()), p = L.at(C[c * 2], C[c * 2 + 1]), by = (event.shiftKey ? .012 : .05) * L.s; hold(c, ...L.back(p[0] + way[0] * by, p[1] + way[1] * by)); clearTimeout(nudged); nudged = setTimeout(letGo, 900);
+  });
+  // Spraying points. Positions are rounded to what a link can carry, so a shared plane looks the same.
+  let brush = null; const GRID = 1295, snap = v => Math.round((clamp(v, -1.6, 1.6) + 1.6) / 3.2 * GRID) / GRID * 3.2 - 1.6;
+  function spray(px, py, jitter) { if (state.sprayed.length >= MOST_OWN * 2) { complain(`<strong>That’s ${MOST_OWN} points.</strong> No more fit into a link you can share. Use Clear to start over.`); return; } const em = SGLab.em() * jitter, [x, y] = lens().back(px + gaussian(Math.random) * em, py + gaussian(Math.random) * em); if (inside(x, y)) state.sprayed.push(snap(x), snap(y)); }
+  function sprayed() { const kept = last()?.C; buildData(); state.placed = kept && kept.length === k() * 2 ? [...kept] : null; since = 1; solve(); head = Math.max(0, moments.length - 1); redraw(); }
+  const canvas = $('view');
+  canvas.addEventListener('pointerdown', event => {
+    if (event.button) return; if (isPicture()) { if (state.view === 'picture') { peeking = true; redraw(); } return; } if (!isOwn()) return;
+    const { x, y } = view.at(event); setPlaying(false); brush = { x, y, id: event.pointerId, left: 0 }; SGLab.tooltip.hide(); spray(x, y, 0); sprayed();
+  });
+  canvas.addEventListener('pointermove', event => {
+    if (brush?.id !== event.pointerId) return; const { x, y } = view.at(event), long = Math.hypot(x - brush.x, y - brush.y), gap = SGLab.em() * .85; brush.left += long; let n = 0; while (brush.left > gap) { brush.left -= gap; n++; } for (let i = 0; i < n; i++) { const t = (i + 1) / n; spray(lerp(brush.x, x, t), lerp(brush.y, y, t), 1); } brush.x = x; brush.y = y; if (n) sprayed();
+  });
+  const lift = event => { if (peeking) { peeking = false; redraw(); } if (brush?.id !== event.pointerId) return; brush = null; state.placed = null; told = true; rerun({ fresh: true, show: 'play' }); if ($('note').dataset.state !== 'error') { told = false; note(data.n > 12 ? RINGS : state.scene.text); } };
+  canvas.addEventListener('pointerup', lift); canvas.addEventListener('pointercancel', lift);
+  $('clear').addEventListener('click', () => { state.sprayed = []; openScene(state.scene); canvas.focus({ preventScroll: true }); });
+
+  const closest = (x, y, reach) => { let best = -1, d = reach * reach; for (let i = 0; i < P.length / 2; i++) { const q = (P[i * 2] - x) ** 2 + (P[i * 2 + 1] - y) ** 2; if (q < d) { d = q; best = i; } } return best; };
+  function inspect(x, y, event) {
+    if (!data || brush || isPicture()) { if (hovered >= 0) { hovered = -1; redraw(); } return; } const i = event ? closest(x, y, SGLab.em() * 1.1) : -1; if (i !== hovered) { hovered = i; redraw(); } if (i < 0) { SGLab.tooltip.hide(); return; }
+    const now = where(), C = centersAt(now), who = ownersAt(now), far = Array.from({ length: k() }, (_, c) => [c, Math.sqrt(apart(data.X, i, C, c, 2))]).sort((a, b) => a[1] - b[1]), row = ([c, d]) => `<div class="tip-row"><i style="--c:${SGLab.color(c)}"></i>Center ${c + 1}<b>${d.toFixed(2)}</b></div>`;
+    SGLab.tooltip.show(event.clientX, event.clientY, `${who && who[i] >= 0 && who[i] !== far[0][0] ? `Still in group ${who[i] + 1}, but center ${far[0][0] + 1} is closer now` : 'Distance to the nearest centers'}${far.slice(0, 2).map(row).join('')}`);
+  }
+  const turning = SG3D.orbit(canvas, pose, { enabled: () => isPicture() && state.view === 'space', pitch: [-1.35, 1.35], change: () => { settle(); redraw(); }, tap: (x, y, event) => inspect(x, y, event), hover: inspect, leave: () => inspect(0, 0, null) });
+  function settle() { if (sway) { pose.yaw += .22 * Math.sin(phase); sway = false; } }
+  $('zoomer').append(SGLab.zoomer(by => { turning.stop(); settle(); pose.zoom = clamp(pose.zoom * by, .6, 4); redraw(); }, () => { turning.stop(); sway = false; Object.assign(pose, { yaw: .72, pitch: .3, zoom: 1 }); redraw(); }));
+  document.addEventListener('keydown', event => {
+    if (event.target.matches('input,select,textarea') && event.target.type !== 'range' || event.ctrlKey || event.metaKey || event.altKey || document.querySelector('dialog[open]')) return; const slider = event.target.type === 'range';
+    if (event.key === ' ' && !event.target.matches('button,summary,input[type=checkbox]')) { event.preventDefault(); play(); } else if (event.key === 'ArrowRight' && !slider && !(isPicture() && state.view === 'space')) { event.preventDefault(); step(1); } else if (event.key === 'ArrowLeft' && !slider && !(isPicture() && state.view === 'space')) { event.preventDefault(); step(-1); }
+    else if (event.key >= '1' && event.key <= '8') pickK(Number(event.key)); else if (event.key.toLowerCase() === 'n') pickStart(state.seed + 1);
+  });
+
+  /* --------------------------------------------------------------- Own pictures */
+  $('choose').addEventListener('click', () => $('file').click()); $('file').addEventListener('change', () => { const file = $('file').files[0]; $('file').value = ''; if (file) bring(file); });
+  const carries = event => [...(event.dataTransfer?.items || [])].some(item => item.kind === 'file'); let entered = 0;
+  addEventListener('dragenter', event => { if (carries(event)) { entered++; $('drop').hidden = false; } }); addEventListener('dragleave', () => { if (entered && !--entered) $('drop').hidden = true; });
+  addEventListener('dragover', event => { if (carries(event)) event.preventDefault(); }); addEventListener('drop', event => { entered = 0; $('drop').hidden = true; if (!carries(event)) return; event.preventDefault(); const file = event.dataTransfer.files[0]; if (file) bring(file); });
+  addEventListener('paste', event => { const file = [...(event.clipboardData?.files || [])].find(f => f.type.startsWith('image/')); if (file) bring(file); });
+  $('save').addEventListener('click', () => {
+    recolor(where(moments.length - 1)); sheet.toBlob(blob => { if (!blob) return; const link = document.createElement('a'), url = URL.createObjectURL(blob); link.href = url; link.download = `picture-${k()}-colors.png`; document.body.append(link); link.click(); link.remove(); setTimeout(() => URL.revokeObjectURL(url), 4000); }, 'image/png'); redraw();
+  });
+
+  /* -------------------------------------------------------------------- Start */
+  function drawPictures() {
+    for (const s of SCENES) {
+      const canvas = $('rail').querySelector(`[data-id=${s.id}] canvas`), ctx = canvas.getContext('2d'), { width: w, height: h } = canvas; ctx.clearRect(0, 0, w, h);
+      if (s.id === 'wave') { if (picture) miniature(ctx, w, h, picture.data, run(picture.data, startAt(picture.data, 5, true, 1), 5).at(-1)); continue; }
+      const own = s.id === 'own', X = own ? Array.from({ length: 46 }, (_, i) => { const t = i / 45 * Math.PI, r = mulberry(i + 7), up = i % 2; return [(up ? -.42 : .42) + Math.cos(t) * .85 + gaussian(r) * .06, (up ? -.18 : .18) + Math.sin(t) * (up ? .62 : -.62) + gaussian(r) * .06]; }).flat() : s.make(190, 1, mulberry(31)), set = { X: Float64Array.from(X), W: new Float64Array(X.length / 2).fill(1), n: X.length / 2, d: 2 };
+      const full = own ? null : { X: Float64Array.from(s.make(s.n, 1, mulberry(31))), W: new Float64Array(s.n).fill(1), n: s.n, d: 2 }, C = own ? null : run(full, startAt(full, s.k, s.start === 'spread', s.seed), s.k).at(-1).C, who = new Uint8Array(set.n); if (C) join(set, C, s.k, who);
+      ctx.save(); ctx.translate((w - 178) / 2, 0); if (own) { ctx.fillStyle = SGLab.muted(); for (let i = 0; i < set.n; i++) { ctx.beginPath(); ctx.arc(89 + set.X[i * 2] * 54, h / 2 - set.X[i * 2 + 1] * 54, 3.6, 0, 7); ctx.fill(); } } else miniatureOn(ctx, w, 178, h, set, { C, who }); ctx.restore();
     }
   }
-
-  function refresh() {
-    $('iterCount').textContent = iteration;
-    $('pointCount').textContent = points.length;
-    $('statusText').textContent = isRunning ? 'Running' : converged ? 'Converged' : iteration ? 'Paused' : 'Ready';
-    $('inertia').textContent = centroids.length && iteration ? compact.format(inertia()) : '–';
-    $('runLabel').textContent = isRunning ? 'Pause' : converged ? 'Run again' : iteration ? 'Resume' : 'Run';
-    $('runIcon').setAttribute('d', isRunning ? 'M7 5h3.5v14H7zm6.5 0H17v14h-3.5z' : 'M8 5v14l11-7z');
-    $('step').disabled = isRunning;
-    renderLegend();
-    if (!easing) easing = requestAnimationFrame(ease);
+  // The same small picture, with territories that run on to the edges.
+  function miniatureOn(ctx, full, w, h, set, result) {
+    const s = w / 3.3, off = (full - w) / 2, at = (x, y) => [w / 2 + x * s, h / 2 - y * s], many = result.C.length / 2, S = Array.from({ length: many }, (_, c) => at(result.C[c * 2], result.C[c * 2 + 1])).map(([x, y]) => [x + off, y]);
+    ctx.translate(-off, 0); S.forEach((_, c) => { const shape = territory(S, c, full, h); if (shape.length < 3) return; outline(ctx, shape); ctx.fillStyle = alpha(SGLab.color(c), .22); ctx.fill(); });
+    for (let i = 0; i < set.n; i++) { const [x, y] = at(set.X[i * 2], set.X[i * 2 + 1]); ctx.fillStyle = SGLab.color(result.who[i]); ctx.beginPath(); ctx.arc(x + off, y, 3.2, 0, 7); ctx.fill(); }
+    S.forEach(([x, y]) => { ctx.beginPath(); ctx.arc(x, y, 6.5, 0, 7); ctx.fillStyle = SGLab.ink(); ctx.fill(); ctx.lineWidth = 3; ctx.strokeStyle = SGLab.plot(); ctx.stroke(); });
   }
-
-  $('kSlider').addEventListener('input', event => {
-    K = parseInt(event.target.value, 10);
-    $('kValue').textContent = K;
-    resetRun(`K set to ${K}. Press Run to cluster the same data again.`);
+  const encode = list => Array.from(list, v => Math.round((clamp(v, -1.6, 1.6) + 1.6) / 3.2 * GRID).toString(36).padStart(2, '0')).join(''), decode = words => (words.match(/[0-9a-z]{2}/g) || []).map(p => clamp(parseInt(p, 36) / GRID * 3.2 - 1.6, -1.6, 1.6));
+  SGLab.share(() => {
+    const s = state, q = new URLSearchParams({ s: s.scene.id, k: s.k, g: s.start === 'spread' ? 's' : 'r', r: s.seed }), put = (key, value, usual) => { if (value !== usual) q.set(key, value); };
+    put('n', s.n, s.scene.n); put('w', s.wide, 1); put('q', s.squeeze, 1); put('p', s.sample, 1); put('m', s.measure, 'inertia'); put('f', ['regions', 'links', 'trails'].map(id => Number(s[id])).join(''), '111'); if (isPicture()) put('v', s.view, 'picture'); else if (s.placed) q.set('c', encode(s.placed)); if (isOwn()) q.set('o', encode(s.sprayed)); return q.toString();
   });
-  $('nSlider').addEventListener('input', event => {
-    N = parseInt(event.target.value, 10);
-    $('nValue').textContent = N;
-    generateData();
-  });
-  $('newData').addEventListener('click', generateData);
-  $('run').addEventListener('click', toggleRun);
-  $('step').addEventListener('click', step);
-  $('reset').addEventListener('click', () => resetRun());
-
-  $('canvas').addEventListener('pointermove', event => {
-    const p = view.toLogical(event);
-    let best = -1, bestDist = view.px(14);
-    for (let i = 0; i < points.length; i++) {
-      const d = Math.hypot(points[i].x - p.x, points[i].y - p.y);
-      if (d < bestDist) { bestDist = d; best = i; }
-    }
-    if (best !== hovered) { hovered = best; draw(); }
-    if (best < 0) { SGLab.tooltip.hide(); return; }
-    const k = assignments[best];
-    const point = points[best];
-    const head = k >= 0
-      ? `<div class="tip-row"><i style="--c:${SGLab.color(k)}"></i><b>Cluster ${k + 1}</b></div>`
-      : '<div class="tip-row"><i style="--c:var(--unassigned)"></i><b>Not assigned yet</b></div>';
-    const distance = k >= 0 && centroids[k] ? `<div class="tip-muted">${Math.hypot(point.x - centroids[k].x, point.y - centroids[k].y).toFixed(1)} from C${k + 1}</div>` : '';
-    SGLab.tooltip.show(event.clientX, event.clientY, `${head}<div class="tip-muted">x ${point.x.toFixed(0)} · y ${point.y.toFixed(0)}</div>${distance}`);
-  });
-  $('canvas').addEventListener('pointerleave', () => { hovered = -1; SGLab.tooltip.hide(); draw(); });
-  SGLab.onTheme(() => draw());
-
-  generateData();
-  setStatus('idle', 'Press Run to watch the centroids converge, or Step to move one iteration at a time.');
+  function restore(q) {
+    const scene = SCENES.find(s => s.id === q.get('s')); if (!scene) return false; const get = (key, lo, hi, usual, digits = 0) => { const v = parseFloat(q.get(key)); return Number.isFinite(v) ? Number(clamp(v, lo, hi).toFixed(digits)) : usual; };
+    const dots = scene.id === 'own' ? decode(q.get('o') || '').slice(0, MOST_OWN * 2) : []; if (dots.length % 2) dots.pop(); state.sprayed = dots.map((v, i) => (i % 2 ? clamp(v, -.97, .97) : clamp(v, -1.57, 1.57)));
+    if (/^[01]{3}$/.test(q.get('f') || '')) ['regions', 'links', 'trails'].forEach((id, i) => { state[id] = q.get('f')[i] === '1'; }); state.measure = q.get('m') === 'separation' ? 'separation' : 'inertia';
+    openScene(scene, { quiet: true, setup() { const placed = decode(q.get('c') || ''); Object.assign(state, { k: get('k', 1, scene.id === 'wave' ? 16 : 8, scene.k), start: { s: 'spread', r: 'random' }[q.get('g')] || scene.start, seed: get('r', 1, 996, scene.seed), n: scene.n ? Math.round(get('n', 50, 1000, scene.n) / 10) * 10 : 0, wide: get('w', .3, 2.5, 1, 2), squeeze: get('q', .1, 1, 1, 2), sample: get('p', 1, 999, 1), view: ['original', 'space'].includes(q.get('v')) ? q.get('v') : 'picture', placed: placed.length && scene.id !== 'wave' ? placed : null }); } });
+    const s = state, plain = !s.placed && s.k === scene.k && s.start === scene.start && s.seed === scene.seed && s.n === scene.n && s.wide === 1 && s.squeeze === 1 && s.sample === 1; told = plain; note(plain || !data ? scene.text : remark); return true;
+  }
+  makeSprites(); drawPictures();
+  // The picture arrives a moment later. Everything else can start right away.
+  const loading = builtIn().then(p => { if (!p || mine) return; picture = p; drawPictures(); if (isPicture()) { const { view: shown, k: many, start: how, seed } = state; openScene(state.scene, { setup() { Object.assign(state, { view: shown, k: many, start: how, seed }); } }); told = many === state.scene.k; note(told ? state.scene.text : remark); } }).catch(() => { $('rail').querySelector('[data-id=wave]').hidden = true; });
+  if (restore(SGLab.saved)) { if (data) { head = 0; start(); } } else openScene(SCENES[0]);
+  SGLab.onTheme(() => { makeSprites(); drawPictures(); sized = ''; for (let i = 0; i < 6; i++) drawTile(i); drawElbow(); note(said); syncControls(); redraw(); }); addEventListener('visibilitychange', wake); document.fonts?.ready.then(() => { drawElbow(); redraw(); });
+  // For the picture script, and for the checks described in docs/verification.md.
+  window.lab = { state, pose, SCENES, loading, run, startAt, separation, get data() { return data; }, get moments() { return moments; }, get head() { return head; }, get best() { return best; }, get tiles() { return tiles; }, get odds() { return odds; }, get picture() { return picture; }, get playing() { return playing; }, get busy() { return wanted.size > 0; }, openScene, sceneOf, seek, setPlaying, pickK, pickStart, bring, still() { sway = false; since = 1; setPlaying(false); seek(moments.length - 1); }, finishAll() { while (wanted.size) pump(1e9); redraw(); } };
 })();
 </script>
 </body>

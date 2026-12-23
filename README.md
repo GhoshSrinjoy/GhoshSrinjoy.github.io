@@ -66,7 +66,7 @@ The portable preview bundles all pages and lab dependencies into one file. Its l
 
 ## Labs
 
-The playgrounds began as the embedded applications on the author's Google Site. They have since been rebuilt by hand on a shared lab kit, `assets/lab-kit.css` and `assets/lab-kit.js`: the picture fills the window, the panels around it fold away, and every control explains itself on hover, on keyboard focus and in a list behind the `?` button. `docs/lab-kit.md` documents the kit, and `labs/gradient-descent-visualizer.html` is its reference implementation. Three playgrounds are still on an older version of it.
+The playgrounds began as the embedded applications on the author's Google Site. They have since been rebuilt by hand on a shared lab kit, `assets/lab-kit.css` and `assets/lab-kit.js`: the picture fills the window, the panels around it fold away, and every control explains itself on hover, on keyboard focus and in a list behind the `?` button. `docs/lab-kit.md` documents the kit, and `labs/gradient-descent-visualizer.html` is its reference implementation. Two playgrounds, PCA and the decision tree, are still on an older version of it.
 
 Data colors follow the site's accent theme, live, even though each lab runs in a sandboxed frame. Each theme has its own palettes, checked for color-vision deficiency and contrast on its plot surface: categories use fixed colors paired with marker shapes or letters, magnitudes use a one-hue ramp, and signed values run from one color through grey to the opposite one.
 

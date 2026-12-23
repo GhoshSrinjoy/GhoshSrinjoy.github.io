@@ -240,8 +240,10 @@ window.SGLab = (() => {
     const found = event.buttons ? null : explained(event.target);
     if (found) ask(...found); else release();
   });
-  document.addEventListener('pointerdown', release, true);
-  document.addEventListener('focusin', event => { const found = event.target.matches(':focus-visible') && explained(event.target); if (found) ask(...found); else release(); });
+  // Pressing something also focuses it. Only focus from the keyboard asks for an explanation.
+  let pressed = -1e9;
+  document.addEventListener('pointerdown', () => { pressed = performance.now(); release(); }, true);
+  document.addEventListener('focusin', event => { const found = performance.now() - pressed > 250 && event.target.matches(':focus-visible') && explained(event.target); if (found) ask(...found); else release(); });
   document.addEventListener('focusout', release);
   document.addEventListener('scroll', release, true);
   root.addEventListener('pointerleave', release);
