@@ -1,6 +1,7 @@
 """Create a portable HTML preview and a clean source ZIP for review."""
 import base64
 import json
+import mimetypes
 import re
 from pathlib import Path
 from urllib.parse import urlsplit
@@ -29,7 +30,10 @@ def inline_document(file):
             return '<style>'+inline_css(file.parent/href[1])+'</style>'
         return '' if 'rel="icon"' in tag or 'rel="preload"' in tag else tag
     html=re.sub(r'<link\b[^>]*>',stylesheet,html)
+    # The preview is for reading offline, so it must not count visits.
+    html=re.sub(r'<script\b[^>]*src="https://www\.googletagmanager\.com/[^"]*"[^>]*>\s*</script>\s*(<script>[^<]*gtag\([^<]*</script>)?','',html)
     def script(match):
+        if urlsplit(match.group(2)).scheme:return match.group(0)
         target=(file.parent/match.group(2)).resolve()
         if not target.is_file():return match.group(0)
         code=target.read_text(encoding='utf-8').replace('</script','<\\/script')
@@ -38,6 +42,12 @@ def inline_document(file):
             deferred.append(tag);return ''
         return tag
     html=re.sub(r'<script\b([^>]*?)src="([^"]+)"[^>]*>\s*</script>',script,html)
+    def image(match):
+        target=file.parent/match.group(2)
+        if not target.is_file():return match.group(0)
+        media=mimetypes.guess_type(target.name)[0] or 'image/webp'
+        return match.group(1)+'data:'+media+';base64,'+base64.b64encode(target.read_bytes()).decode()+'"'
+    html=re.sub(r'(<img\b[^>]*?src=")([^":]+)"',image,html)
     return html.replace('</body>',''.join(deferred)+'</body>')
 
 BRIDGE=r'''
@@ -70,15 +80,6 @@ BRIDGE=r'''
     frame.hidden=false;
     document.querySelector('[data-lab-placeholder]').hidden=true;
   });
-  // The comparison table is embedded locally in the portable preview as well.
-  const comparison=document.querySelector('.comparison-frame');
-  if (comparison) {
-    comparison.removeAttribute('src');
-    parent.postMessage({type:'sg-preview-comparison',path:'labs/k-means-1.html'},'*');
-    window.addEventListener('message',event=>{
-      if(event.source===parent && event.data?.type==='sg-preview-comparison') comparison.srcdoc=event.data.html;
-    });
-  }
 })();
 '''
 
@@ -103,7 +104,6 @@ window.addEventListener('message',event=>{
  const {type,path}=event.data;if(!routes[path])return;
  if(type==='sg-preview-navigate') { if(location.hash.slice(1)===path)render();else location.hash=path; }
  if(type==='sg-preview-launch') preview.contentWindow.postMessage({type:'sg-preview-lab',html:routes[path]},'*');
- if(type==='sg-preview-comparison') preview.contentWindow.postMessage({type:'sg-preview-comparison',html:routes[path]},'*');
 });
 render();
 </script></body></html>'''.replace('__ROUTES__',encoded)

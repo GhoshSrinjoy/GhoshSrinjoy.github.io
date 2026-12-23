@@ -60,3 +60,13 @@ Defects fixed, by lab:
 - Frame rate was not measured on real hardware; headless rendering used a software rasterizer.
 - Fonts inside the sandboxed lab frames fall back to the system font on a plain local server, because it sends no CORS header. GitHub Pages does send `Access-Control-Allow-Origin: *`, which was confirmed on the live site.
 
+## Search and content update
+
+23 December 2026
+
+- Every page has a title that names its topic, one H1 that matches, and its own description. `scripts/check.py` now checks this, along with canonical links and a sitemap that lists exactly the indexable pages: 23 HTML documents, 318 local links and resources, 14 indexable pages, all pass.
+- The attention page moved to `spaces/attention-visualization/`. The old, misspelled address redirects; checked in Chrome, it lands on the new page.
+- New pages: `projects/overleaf-mcp/` and `projects/ghost-job-radar/`. Their facts were checked against the project READMEs on the same day.
+- The clustering comparison on the K-Means page is now a normal table in the page instead of a frame, so search engines can read it. `labs/k-means-1.html` was removed.
+- Changed pages were rendered at 1440x900 and in phone emulation at 390x844: no overflow and no script errors. All seven playgrounds launch from their pages.
+- Fixed on the way: the bottom of the "j" and "y" in the home page heading and in the italic accent words was cut off, and `scripts/package_preview.py` failed on Windows because of the Analytics tag's external address. The offline preview now leaves that tag out, so it can't count visits.

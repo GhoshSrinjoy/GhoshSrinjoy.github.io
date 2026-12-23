@@ -6,8 +6,8 @@
   },
   {
     "source": "https://sites.google.com/view/srinjoy-ghosh/spaces/k-means",
-    "file": "labs/k-means-1.html",
-    "kind": "comparison table rebuilt on the lab kit from the original embed"
+    "file": "spaces/k-means/index.html",
+    "kind": "comparison table from the original embed, now part of the page (CLUSTERING in scripts/content.py)"
   },
   {
     "source": "https://sites.google.com/view/srinjoy-ghosh/spaces/pca-dimensionality-reduction",
@@ -36,7 +36,7 @@
   },
   {
     "source": "https://sites.google.com/view/srinjoy-ghosh/spaces/attention-vizualization",
-    "file": "labs/attention-vizualization.html",
+    "file": "labs/attention-visualization.html",
     "kind": "playground rebuilt on the lab kit; algorithm retained from the original embedded application"
   }
 ]

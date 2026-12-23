@@ -17,9 +17,9 @@ Reviewed 19 September 2026. Source content belongs to Srinjoy Ghosh.
 | [Neural network playground](https://sites.google.com/view/srinjoy-ghosh/spaces/neural-network-playground) | `spaces/neural-network-playground/index.html` | Rebuilt on the lab kit as `labs/neural-network-playground.html` |
 | [Gradient descent visualizer](https://sites.google.com/view/srinjoy-ghosh/spaces/gradient-descent-visualizer) | `spaces/gradient-descent-visualizer/index.html` | Rebuilt on the lab kit as `labs/gradient-descent-visualizer.html` |
 | [Manifold learning visualizer](https://sites.google.com/view/srinjoy-ghosh/spaces/manifold-learning-visualizer) | `spaces/manifold-learning-visualizer/index.html` | Rebuilt on the lab kit as `labs/manifold-learning-visualizer.html` |
-| [Transformer attention](https://sites.google.com/view/srinjoy-ghosh/spaces/attention-vizualization) | `spaces/attention-vizualization/index.html` | Rebuilt on the lab kit as `labs/attention-vizualization.html` |
+| [Transformer attention](https://sites.google.com/view/srinjoy-ghosh/spaces/attention-vizualization) | `spaces/attention-visualization/index.html` | Rebuilt on the lab kit as `labs/attention-visualization.html`. The original address has a spelling mistake; `spaces/attention-vizualization/` redirects to the corrected one |
 
-The K-Means comparison table is also retained, rebuilt on the lab kit, as `labs/k-means-1.html`.
+The comparison table from the original K-Means page is part of `spaces/k-means/index.html`; its rows are `CLUSTERING` in `scripts/content.py`.
 
 ## Projects
 
@@ -55,6 +55,13 @@ Updated on 15 October 2026:
 
 - [Tadpole](https://github.com/GhoshSrinjoy/Diagram-OCR): added from its README, with a link to its model card on Hugging Face (Srinjoy99/tadpole-0.8b). Figures are the README's test-set results on 580 images.
 
+Updated on 23 December 2026, from each repository's current README:
+
+- [Overleaf MCP](https://github.com/GhoshSrinjoy/Overleaf-mcp): rewritten, because the project is now a VS Code extension as well as a server. It has its own page at `projects/overleaf-mcp/`; the screenshot comes from the repository.
+- [LinkedIn Jobs MCP with Ghost Job Radar](https://github.com/GhoshSrinjoy/linkedin-job-mcp): rewritten to include the radar. It has its own page at `projects/ghost-job-radar/`; both screenshots come from the repository and show its sample data.
+- [hushed](https://github.com/GhoshSrinjoy/Hushed): replaces Logger, and [vegg](https://github.com/GhoshSrinjoy/vegg) replaces Data Conversion. Both repositories were renamed and rewritten.
+- PDF Chat: removed. Its repository isn't public any more, so the link gave visitors a 404. The entry is in the git history if the repository becomes public again.
+
 ## Writing and external demo
 
 - [A comprehensive guide to clustering algorithms](https://medium.com/@srinjoy.ghosh/a-comprehensive-guide-to-clustering-algorithms-mathematical-foundations-and-practical-applications-f3824a4ff62f)
@@ -71,5 +78,5 @@ The original site mixes light page backgrounds with independently styled iframe 
 - The manifold embed’s `applyManifoldLearning` function uses geometric heuristics. The new page and standalone application identify it as a concept demonstration.
 - The attention embed’s generated patterns and next-token probabilities are simulated. Both entry points label them as illustrative.
 - The technical guides were condensed into practical controls and key concepts. Unverified production comparisons in the old explanatory copy were omitted.
-- The external object-detection app and both article destinations remain external. The seven internal labs and clustering comparison table are hosted with the new portfolio.
+- The external object-detection app and both article destinations remain external. The seven internal labs are hosted with the new portfolio.
 - No contact form backend, analytics, cookies, or authentication was added. The only local storage is the animation preference.

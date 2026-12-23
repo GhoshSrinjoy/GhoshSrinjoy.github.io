@@ -5,9 +5,9 @@ A portfolio for Srinjoy Ghosh, AI/ML engineer and researcher. A living aurora ba
 ## Included
 
 - Home and engineering profile, with selected work and writing.
-- The full project archive, with category filters, text search, technology tags, and repository links.
+- The full project archive, with category filters, text search, technology tags, and repository links, plus a page of its own for Overleaf MCP and Ghost Job Radar.
 - Both original articles and their reading destinations.
-- Seven locally hosted interactive ML labs, plus the original external object-detection demo.
+- Seven locally hosted interactive ML labs, each with a short explanation of the idea behind it, plus the original external object-detection demo.
 - Contact page with email, phone, LinkedIn, and the author's GitHub profile.
 - Keyboard navigation, visible focus styles, a mobile menu, reduced-motion support, and a motion toggle.
 - Three accent themes (Aurora, Ember, Acid), switchable from the header or footer and remembered between visits.
@@ -35,6 +35,11 @@ Edit `scripts/content.py`, then regenerate the pages:
 python scripts/build.py
 ```
 
+- `PROJECTS` holds the project cards, in display order. `FEATURED` in `scripts/build.py` picks the three on the home page.
+- A project with a `page` key also gets its own page at `projects/<page>/`, written from `PROJECT_PAGES`. Its screenshots live in `assets/projects/`.
+- `LABS` holds the playground pages: search title, heading, quick start, and the "how it works" text. A lab with an `old_slug` keeps a redirect at that address, so old links go on working.
+- Titles for the section pages are `SECTION_TITLES` in `scripts/build.py`.
+
 The shared visual system lives in `assets/styles.css`; navigation, search, filtering, pointer effects, themes, and lab launch behavior live in `assets/main.js`. The WebGL aurora backdrop and the hero's morphing point cloud live in `assets/fx.js`.
 
 ### Design system
@@ -45,7 +50,7 @@ The shared visual system lives in `assets/styles.css`; navigation, search, filte
 - **Motion.** Every animation respects the footer toggle and the operating system's reduced-motion setting. With motion off, the backdrop and point cloud hold a still frame.
 - **Progressive enhancement.** Content is fully readable without JavaScript or WebGL. A CSS gradient backdrop stands in when WebGL is unavailable.
 
-Run the static integrity checks with Python and Node.js:
+Run the static integrity checks with Python and Node.js. They cover links, resources, IDs, script syntax, and what search engines read: unique titles and descriptions, one H1 per page, canonical links, and a sitemap that matches:
 
 ```sh
 python scripts/check.py
@@ -82,6 +87,7 @@ This saves them to a folder outside the repository and never writes into `labs/`
 ```text
 index.html                 Home
 projects/index.html        Searchable project archive
+projects/*/index.html      Pages for single projects
 articles/index.html        Writing
 contact/index.html         Contact
 spaces/index.html          Lab directory

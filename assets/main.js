@@ -260,7 +260,7 @@
   });
 
   // Labs run in sandboxed frames, so the theme reaches them as a message rather than shared storage.
-  const labFrames = [...document.querySelectorAll('.lab-frame,.comparison-frame')];
+  const labFrames = [...document.querySelectorAll('.lab-frame')];
   function postTheme(frame) { frame.contentWindow?.postMessage({ type: 'sg-theme', theme: currentTheme() }, '*'); }
   labFrames.forEach(frame => frame.addEventListener('load', () => postTheme(frame)));
 
@@ -354,7 +354,7 @@
     iframe.addEventListener('load', () => { iframe.focus(); }, { once: true });
   });
   window.addEventListener('message', event => {
-    const frames = [...document.querySelectorAll('.lab-frame,.comparison-frame')];
+    const frames = [...document.querySelectorAll('.lab-frame')];
     const frame = frames.find(candidate => candidate.contentWindow === event.source);
     if (!frame || event.data?.type !== 'sg-lab-height' || !Number.isFinite(event.data.height)) return;
     const height = Math.max(300, Math.min(6000, Math.ceil(event.data.height)));

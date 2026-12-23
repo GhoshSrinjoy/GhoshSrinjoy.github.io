@@ -5,7 +5,7 @@ import json
 import math
 import random
 import re
-from content import PROFILE, PROJECTS, ARTICLES, LABS, EXTERNAL_LAB
+from content import PROFILE, PROJECTS, PROJECT_PAGES, ARTICLES, LABS, CLUSTERING, EXTERNAL_LAB
 
 ROOT = Path(__file__).resolve().parents[1]
 E = escape
@@ -25,14 +25,21 @@ HEAD_SCRIPT = (
 
 THEMES = [('aurora', 'Aurora'), ('ember', 'Ember'), ('acid', 'Acid')]
 
-# Repositories shown under "Selected work" on the home page, in archive order.
-FEATURED = ['linkedin-job-mcp', 'DeepseekOCR', 'Web_search_mcp']
+# Repositories shown under "Selected work" on the home page, in this order.
+FEATURED = ['Overleaf-mcp', 'linkedin-job-mcp', 'Diagram-OCR']
 # Section page intros, reused as each page's meta description.
 INTRO_TEXT = {
     'Projects': 'Open-source tools, intelligent agents, and experiments that made it out of the notebook.',
-    'Spaces': 'Eight ways to explore machine learning. Change a parameter, follow a pattern, and see the idea come to life.',
+    'Spaces': 'Explore K-Means, PCA, decision trees, neural networks, gradient descent, manifold learning, and attention in your browser. Change a parameter and watch the idea come to life.',
     'Articles': 'Practical writing on machine learning, data, and engineering. Mathematics meets things you can actually try.',
     'Contact': 'Research ideas, engineering challenges, or a conversation about what comes next.',
+}
+# What search results and browser tabs show for the section pages. It names the topic; the headings can be looser.
+SECTION_TITLES = {
+    'Projects': 'Open-Source AI Projects and Developer Tools',
+    'Spaces': 'Interactive Machine Learning Visualizations',
+    'Articles': 'Articles on Machine Learning and Quantization',
+    'Contact': 'Contact',
 }
 # The live address. Canonical links, the sitemap and robots.txt are built from it, so search engines
 # credit this host rather than the mirror. The 404 page also uses it as its base, because GitHub
@@ -149,19 +156,20 @@ def button(label, href='', cls='primary', ico='arrow', attrs=''):
         return f'<a class="button {cls}" href="{E(href)}" data-magnetic{attrs}>{inner}</a>'
     return f'<button class="button {cls}" type="button" data-magnetic{attrs}>{inner}</button>'
 
-def project_card(p, i, compact=False):
+def project_card(p, i, pre='../', compact=False):
     tags=''.join(f'<span>{E(t)}</span>' for t in p['tags'])
     features=''.join(f'<li>{E(f)}</li>' for f in p['features'])
     search=E(' '.join([p['name'],p['description'],p['category'],*p['tags']]).lower())
     details='' if compact else '<details><summary>What it does<span aria-hidden="true">+</span></summary><ul>'+features+'</ul></details>'
     repo='https://github.com/GhoshSrinjoy/'+p['repo']
+    more=f'''<a class="card-link" href="{pre}projects/{p['page']}/"><span>See how it works</span><span class="arrow-circle">{icon('arrow-right',17)}</span></a>''' if p.get('page') else ''
     demo=f'''<a class="card-link" href="{E(p['demo'])}" target="_blank" rel="noopener noreferrer"><span>{E(p.get('demo_label','Open the web app'))}</span><span class="arrow-circle">{icon('arrow',17)}</span></a>''' if p.get('demo') else ''
     return f'''<article class="project-card surface" data-project data-spotlight data-tilt data-reveal data-category="{E(p['category'])}" data-search="{search}" style="view-transition-name:p-{slugify(p['repo'])}">
       <div class="card-top"><span class="project-icon">{icon(p['icon'],26)}</span><span class="card-index mono">{i:02}</span></div>
       <span class="category-label">{E(p['category'])}</span><h3>{E(p['name'])}</h3>
       <p>{E(p['description'])}</p><div class="tags">{tags}</div>
       {details}
-      {demo}<a class="card-link" href="{E(repo)}" target="_blank" rel="noopener noreferrer"><span>View repository</span><span class="arrow-circle">{icon('arrow',17)}</span></a>
+      {more}{demo}<a class="card-link" href="{E(repo)}" target="_blank" rel="noopener noreferrer"><span>View repository</span><span class="arrow-circle">{icon('arrow',17)}</span></a>
     </article>'''
 
 def lab_card(lab, i, prefix, ext=False):
@@ -174,8 +182,9 @@ def lab_card(lab, i, prefix, ext=False):
 def section_head(number, label, title, link=''):
     return f'<div class="section-head"><div><span class="eyebrow" data-reveal><b>{number}</b>{label}</span><h2 data-split>{split_words(title)}</h2></div>{link}</div>'
 
-def page_intro(number, label, title, text):
-    return f'<section class="container page-intro"><span class="eyebrow" data-reveal><b>{number}</b>{label}</span><h1 data-split>{split_words(title)}</h1><p data-reveal>{text}</p></section>'
+def page_intro(number, label, title, text, long=False):
+    """long sets a smaller heading, for titles that spell out a topic instead of a two-word phrase."""
+    return f'<section class="container page-intro{" is-long" if long else ""}"><span class="eyebrow" data-reveal><b>{number}</b>{label}</span><h1 data-split>{split_words(title)}</h1><p data-reveal>{text}</p></section>'
 
 def json_ld(graph):
     data={'@context':'https://schema.org','@graph':graph}
@@ -186,16 +195,17 @@ def person_schema():
         {'@type':'WebSite','name':PROFILE['name'],'url':SITE_URL},
         {'@type':'Person','name':PROFILE['name'],'url':SITE_URL,'jobTitle':PROFILE['role'],
          'address':{'@type':'PostalAddress','addressLocality':'Nuremberg','addressCountry':'DE'},
-         'sameAs':[PROFILE['github'],PROFILE['linkedin']]}])
+         'sameAs':[PROFILE['github'],PROFILE['linkedin'],PROFILE['medium'],PROFILE['huggingface']]}])
 
-def page_schema(name, description, path, trail):
+def page_schema(name, description, path, trail, about=None):
     """Structured data for a page below the home page: what it is, whose site it belongs to, and
-    its breadcrumb. trail lists (name, path) from the section down to this page; Home goes in front."""
+    its breadcrumb. trail lists (name, path) from the section down to this page; Home goes in front.
+    about describes the thing the page is about, such as a project's source code."""
     crumbs=[{'@type':'ListItem','position':i+1,'name':n,'item':SITE_URL+p} for i,(n,p) in enumerate([('Home','')]+trail)]
     return json_ld([
         {'@type':'WebPage','name':name,'url':SITE_URL+path,'description':description,
          'isPartOf':{'@type':'WebSite','name':PROFILE['name'],'url':SITE_URL},
-         'author':{'@type':'Person','name':PROFILE['name'],'url':SITE_URL}},
+         'author':{'@type':'Person','name':PROFILE['name'],'url':SITE_URL},**({'about':about} if about else {})},
         {'@type':'BreadcrumbList','itemListElement':crumbs}])
 
 def page(title, active, content, depth=0, description=None, path=None, full_title=None, head=''):
@@ -241,7 +251,8 @@ def write(path, html):
     with open(target,'w',encoding='utf-8',newline='\n') as f: f.write(html)
 
 def home():
-    selected=''.join(project_card(p,i+1,True) for i,p in enumerate(PROJECTS) if p['repo'] in FEATURED)
+    by_repo={p['repo']:p for p in PROJECTS}
+    selected=''.join(project_card(by_repo[repo],i+1,'',True) for i,repo in enumerate(FEATURED))
     labcards=''.join(lab_card(LABS[i],i+1,'') for i in [0,3,6])
     stack=[]
     for p in PROJECTS:
@@ -252,7 +263,7 @@ def home():
     demos=len(LABS)+1
     return f'''<section class="hero"><canvas class="hero-cloud" data-cloud aria-hidden="true"></canvas>
     <div class="container hero-inner"><p class="hero-badge"><span class="status-dot"></span>AI/ML Engineer &amp; Researcher<span class="hero-place"><i aria-hidden="true"></i>Nuremberg, Germany</span></p>
-    <h1 class="hero-title" aria-label="Srinjoy Ghosh" data-weight-field><span class="hero-line" aria-hidden="true">{split_chars('Srinjoy')}</span><span class="hero-line" aria-hidden="true">{split_chars('Ghosh',7)}<span class="ch hero-period" style="--i:12"></span></span></h1>
+    <h1 class="hero-title" aria-label="Srinjoy Ghosh" data-weight-field><span class="hero-line" aria-hidden="true">{split_chars('Srinjoy')}</span> <span class="hero-line" aria-hidden="true">{split_chars('Ghosh',7)}<span class="ch hero-period" style="--i:12"></span></span></h1>
     <p class="hero-statement">Engineering intelligence.<br><em>From idea to real-world impact.</em></p><p class="hero-description">{PROFILE['intro']}</p>
     <div class="hero-actions">{button('Explore projects','projects/')}{button('Enter the lab','spaces/','secondary','arrow-right')}</div></div>
     <div class="container hero-foot"><span class="scroll-cue mono"><span class="scroll-cue-line"></span>Scroll</span><button class="cloud-label mono" type="button" data-cloud-next hidden><span data-cloud-name>Embedding space</span><span class="cloud-hint">Click to morph</span></button></div></section>
@@ -276,17 +287,17 @@ def projects():
     counts['All']=len(PROJECTS)
     filters=''.join(f'<button class="filter-button" type="button" data-filter="{c}" aria-pressed="{str(c=="All").lower()}">{c}<span>{counts[c]}</span></button>' for c in categories)
     cards=''.join(project_card(p,i+1) for i,p in enumerate(PROJECTS))
-    intro=page_intro('01','Project archive','Built to <em>do.</em>',INTRO_TEXT['Projects'])
+    intro=page_intro('01','Built to do','Open-source AI <em>projects.</em>',INTRO_TEXT['Projects'],True)
     return f'''{intro}<section class="container archive-section"><div class="project-toolbar" data-reveal><div class="filters" role="group" aria-label="Filter projects by category">{filters}</div><label class="search-field">{icon('search',18)}<input id="project-search" type="search" placeholder="Search projects…" aria-label="Search projects"></label></div><div class="results-line mono"><span id="result-count" role="status" aria-live="polite">{len(PROJECTS)} projects</span><span>Code / Experiments / Tools</span></div><div class="project-grid">{cards}</div><div class="empty-state surface" id="empty-state" hidden><h2>No matching projects.</h2><p>Try another keyword or clear the filters.</p>{button('Clear filters','','secondary','arrow-right',' id="clear-filters"')}</div></section>'''
 
 def spaces():
     cards=''.join(lab_card(l,i+1,'../') for i,l in enumerate(LABS))+lab_card(EXTERNAL_LAB,len(LABS)+1,'../',True)
-    intro=page_intro('02','The playground','Learn by <em>doing.</em>',INTRO_TEXT['Spaces'])
+    intro=page_intro('02','Learn by doing','Interactive machine learning <em>visualizations.</em>',INTRO_TEXT['Spaces'],True)
     return f'''{intro}<section class="container archive-section"><div class="results-line mono"><span>{len(LABS):02} local labs + 01 external demo</span><span>No setup. Just explore.</span></div><div class="lab-grid">{cards}</div></section>'''
 
 def articles():
     cards=''.join(f'''<article class="article-feature surface" data-spotlight data-reveal><div class="article-art">{diagram(a['visual'])}<span class="mono">Field notes / {i+1:02}</span></div><div class="article-feature-copy"><span class="category-label">{a['category']} / {a['format']}</span><h2>{a['title']}</h2><p class="article-subtitle">{a['subtitle']}</p><p>{a['description']}</p>{button('Read '+('on Medium' if i==0 else 'and explore'),a['url'],'secondary','arrow',' target="_blank" rel="noopener noreferrer"')}</div></article>''' for i,a in enumerate(ARTICLES))
-    intro=page_intro('03','Field notes','Ideas, <em>unpacked.</em>',INTRO_TEXT['Articles'])
+    intro=page_intro('03','Field notes','Machine learning, <em>unpacked.</em>',INTRO_TEXT['Articles'],True)
     return f'''{intro}<section class="container archive-section article-features">{cards}</section>'''
 
 def contact():
@@ -295,14 +306,59 @@ def contact():
     channels=f'''<div class="contact-channels"><a href="{PROFILE['linkedin']}" target="_blank" rel="noopener noreferrer"><span class="mono">01</span><div><strong>LinkedIn</strong><span>Professional connections</span></div><span class="arrow-circle">{icon('arrow',18)}</span></a><a href="{PROFILE['github']}" target="_blank" rel="noopener noreferrer"><span class="mono">02</span><div><strong>GitHub</strong><span>Explore my code</span></div><span class="arrow-circle">{icon('arrow',18)}</span></a><a href="tel:+4915560812680"><span class="mono">03</span><div><strong>{PROFILE['phone']}</strong><span>Phone</span></div><span class="arrow-circle">{icon('arrow',18)}</span></a></div>'''
     return f'''{intro}<section class="container contact-grid archive-section"><div class="contact-main" data-reveal><span class="eyebrow">Direct line</span><h2>Good things start<br>with a <em>conversation.</em></h2><a class="email-link" href="mailto:{email}"><span>{email}</span>{icon('arrow',26)}</a><div class="contact-buttons">{button('Write an email','mailto:'+email,'primary','mail')}{button('Copy address','','secondary','copy',f' id="copy-email" data-email="{email}"')}</div><p class="copy-status" id="copy-status" role="status" aria-live="polite"></p>{channels}</div><aside class="contact-profile surface" data-spotlight data-tilt data-reveal><div class="profile-glyph" aria-hidden="true">SG</div><span class="eyebrow">The person behind the code</span><h2>Srinjoy Ghosh</h2><p class="profile-role">AI &amp; ML Engineer</p><p>Over five years building intelligent systems. Creator of RICHES, a multimodal, cross-lingual RAG system.</p><div class="location-card">{icon('location',24)}<div><span class="category-label">Based in</span><strong>Nuremberg, Germany</strong><span class="local-time mono" data-local-time></span></div></div></aside></section>'''
 
+def data_table(columns, rows, caption=''):
+    """A plain table: the first cell of each row is its heading."""
+    head=''.join(f'<th scope="col">{E(c)}</th>' for c in columns)
+    body=''.join('<tr>'+f'<th scope="row">{E(r[0])}</th>'+''.join(f'<td>{E(c)}</td>' for c in r[1:])+'</tr>' for r in rows)
+    label=f' role="region" aria-label="{E(caption)}" tabindex="0"' if caption else ''
+    return f'<div class="table-scroll surface"{label}><table class="data-table"><thead><tr>{head}</tr></thead><tbody>{body}</tbody></table></div>'
+
+def step_list(items):
+    """Numbered steps; titles are plain text, bodies may hold links and emphasis."""
+    return '<ol class="steps">'+''.join(f'<li class="surface" data-spotlight data-reveal><span class="step-number mono" aria-hidden="true">{i+1:02}</span><h3>{E(t)}</h3><p>{text}</p></li>' for i,(t,text) in enumerate(items))+'</ol>'
+
 def lab_page(lab, i):
-    slug=lab['slug']
+    slug=lab['slug'];how=lab['how']
     notice=f'<p class="lab-notice">{E(lab["note"])}</p>' if lab['note'] else ''
-    extra='''<details class="comparison surface"><summary>Compare clustering algorithms</summary><iframe title="Clustering algorithm comparison" src="../../labs/k-means-1.html" class="comparison-frame" loading="lazy" sandbox="allow-scripts"></iframe></details>''' if slug=='k-means' else ''
+    extra=f'''<section class="explainer"><div class="explainer-head"><span class="eyebrow">Which one to use</span><h2>{E(CLUSTERING['title'])}</h2><p>{E(CLUSTERING['intro'])}</p></div>{data_table(CLUSTERING['columns'],CLUSTERING['rows'],CLUSTERING['title'])}</section>''' if slug=='k-means' else ''
     nextlab=LABS[(i+1)%len(LABS)]
     concepts=''.join('<li>'+E(c)+'</li>' for c in lab['concepts'])
     launch=button('Launch playground','','primary','play',f' data-launch-lab="../../labs/{slug}.html"')
-    return f'''<section class="container lab-intro"><a class="back-link mono" href="../">{icon('arrow-left',15)}All spaces</a><span class="eyebrow" data-reveal><b>{i+1:02}</b>{lab['kind']}</span><h1 data-split>{split_words(lab['title']+'<em>.</em>')}</h1><p data-reveal>{lab['description']}</p></section><section class="container lab-section"><div class="lab-shell surface"><div class="lab-shell-bar"><span class="mono"><span class="status-dot"></span>Interactive workspace</span><a href="../../labs/{slug}.html" target="_blank" rel="noopener" class="mono">Open full window {icon('arrow',15)}</a></div><div class="lab-launch" data-lab-placeholder><div class="lab-launch-visual" style="view-transition-name:lab-{slug}">{diagram(lab['visual'])}</div><div><span class="eyebrow">Your experiment starts here</span><h2>Ready to <em>explore?</em></h2>{launch}<p>Runs in your browser.</p></div></div><iframe class="lab-frame" title="{lab['title']} interactive playground" data-lab-frame data-height="{lab['height']}" style="height:{lab['height']}px" hidden sandbox="allow-scripts allow-downloads"></iframe><noscript><p><a href="../../labs/{slug}.html">Open the playground in a full window.</a></p></noscript></div>{notice}<div class="lab-guide"><div class="surface" data-spotlight data-reveal><span class="eyebrow">Quick start</span><h2>Get hands-on.</h2><p>{lab['controls']}</p></div><div class="surface" data-spotlight data-reveal><span class="eyebrow">What to look for</span><ul>{concepts}</ul></div></div>{extra}<div class="next-lab"><a class="text-link" href="../">{icon('arrow-left',18)}All experiments</a><a class="text-link" href="../{nextlab['slug']}/">Next: {nextlab['short']}{icon('arrow',18)}</a></div></section>'''
+    notes=''.join(f'<p>{n}</p>' for n in how['notes'])
+    explainer=f'''<section class="explainer"><div class="explainer-head"><span class="eyebrow">The idea</span><h2>{E(how['title'])}</h2><p>{how['intro']}</p></div>{step_list(how['steps'])}<div class="explainer-notes">{notes}</div></section>'''
+    return f'''<section class="container lab-intro"><a class="back-link mono" href="../">{icon('arrow-left',15)}All spaces</a><span class="eyebrow" data-reveal><b>{i+1:02}</b>{lab['kind']}</span><h1 data-split>{split_words(lab['heading'])}</h1><p data-reveal>{E(lab['description'])}</p></section><section class="container lab-section"><div class="lab-shell surface"><div class="lab-shell-bar"><span class="mono"><span class="status-dot"></span>Interactive workspace</span><a href="../../labs/{slug}.html" target="_blank" rel="noopener" class="mono">Open full window {icon('arrow',15)}</a></div><div class="lab-launch" data-lab-placeholder><div class="lab-launch-visual" style="view-transition-name:lab-{slug}">{diagram(lab['visual'])}</div><div><span class="eyebrow">Your experiment starts here</span><p class="lab-launch-title">Ready to <em>explore?</em></p>{launch}<p>Runs in your browser.</p></div></div><iframe class="lab-frame" title="{lab['title']} interactive playground" data-lab-frame data-height="{lab['height']}" style="height:{lab['height']}px" hidden sandbox="allow-scripts allow-downloads"></iframe><noscript><p><a href="../../labs/{slug}.html">Open the playground in a full window.</a></p></noscript></div>{notice}<div class="lab-guide"><div class="surface" data-spotlight data-reveal><h2>Quick start</h2><p>{lab['controls']}</p></div><div class="surface" data-spotlight data-reveal><h2>What to look for</h2><ul>{concepts}</ul></div></div>{explainer}{extra}<div class="next-lab"><a class="text-link" href="../">{icon('arrow-left',18)}All experiments</a><a class="text-link" href="../{nextlab['slug']}/">Next: {nextlab['short']}{icon('arrow',18)}</a></div></section>'''
+
+def figure(image, eager=False):
+    """A screenshot from assets/projects/. Sizes are written out so the page doesn't jump while it loads."""
+    loading='fetchpriority="high"' if eager else 'loading="lazy"'
+    return f'''<figure class="shot"><div class="shot-frame surface"><img src="../../assets/projects/{image['file']}" width="{image['width']}" height="{image['height']}" alt="{E(image['alt'])}" {loading} decoding="async"></div><figcaption>{E(image['caption'])}</figcaption></figure>'''
+
+def project_section(section):
+    kind=section['kind']
+    text=f'<p>{E(section["text"])}</p>' if section.get('text') else ''
+    if kind=='cards': body='<div class="feature-grid">'+''.join(f'<div class="surface" data-spotlight data-reveal><h3>{E(t)}</h3><p>{E(d)}</p></div>' for t,d in section['items'])+'</div>'
+    elif kind=='steps': body=step_list([(t,E(d)) for t,d in section['items']])
+    elif kind=='table': body=data_table(section['columns'],section['rows'],section['heading'])
+    elif kind=='code': body=f'''<pre class="code-block surface" tabindex="0"><code>{E(section['code'])}</code></pre><p class="after-code">{E(section['after'])}</p>'''
+    elif kind=='image': body=figure(section['image'])
+    else: body='<div class="explainer-notes">'+''.join(f'<p>{E(p)}</p>' for p in section['paragraphs'])+'</div>'
+    return f'<section class="explainer"><div class="explainer-head"><h2>{E(section["heading"])}</h2>{text}</div>{body}</section>'
+
+def project_page(p, details):
+    actions=''.join(button(label,url,'primary' if i==0 else 'secondary','arrow',' target="_blank" rel="noopener noreferrer"') for i,(label,url) in enumerate(details['links']))
+    slugs=[q for q in PROJECTS if q.get('page')]
+    other=slugs[(slugs.index(p)+1)%len(slugs)]
+    sections=''.join(project_section(s) for s in details['sections'])
+    portrait=' is-portrait' if details['image']['height']>details['image']['width'] else ''
+    return f'''<div class="project-hero container{portrait}"><section class="lab-intro"><a class="back-link mono" href="../">{icon('arrow-left',15)}All projects</a><span class="eyebrow" data-reveal>{E(p['category'])}</span><h1 data-split>{split_words(details['heading'])}</h1><p data-reveal>{E(details['description'])}</p><div class="hero-actions project-actions">{actions}</div></section>{figure(details['image'],True)}</div><section class="container lab-section">{sections}<div class="next-lab"><a class="text-link" href="../">{icon('arrow-left',18)}All projects</a><a class="text-link" href="../{other['page']}/">Next: {E(other['name'])}{icon('arrow',18)}</a></div></section>'''
+
+def redirect_stub(path, title):
+    """Old address of a renamed page. An instant refresh counts as a permanent redirect for search engines."""
+    url=SITE_URL+path
+    return f'''<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>{E(title)} | Srinjoy Ghosh</title>
+<link rel="canonical" href="{E(url)}"><meta http-equiv="refresh" content="0; url=../../{E(path)}"></head>
+<body><p>This page has moved to <a href="../../{E(path)}">{E(title)}</a>.</p></body></html>'''
 
 def other_repo_pages():
     # Pages on this host that other repositories publish (project web apps, articles, the external
@@ -326,12 +382,21 @@ def build():
                     f"{PROFILE['name']} | {PROFILE['role']}",person_schema()))
     for name,renderer in [('Projects',projects),('Spaces',spaces),('Articles',articles),('Contact',contact)]:
         path=name.lower()+'/'
-        publish(path,page(name,name,renderer(),1,INTRO_TEXT[name],path,
-                          head=page_schema(name,INTRO_TEXT[name],path,[(name,path)])))
+        publish(path,page(SECTION_TITLES[name],name,renderer(),1,INTRO_TEXT[name],path,
+                          head=page_schema(SECTION_TITLES[name],INTRO_TEXT[name],path,[(name,path)])))
+    for p in PROJECTS:
+        if not p.get('page'): continue
+        details=PROJECT_PAGES[p['page']];path=f"projects/{p['page']}/"
+        source={'@type':'SoftwareSourceCode','name':p['name'],'codeRepository':'https://github.com/GhoshSrinjoy/'+p['repo'],
+                'author':{'@type':'Person','name':PROFILE['name'],'url':SITE_URL}}
+        publish(path,page(details['title'],'Projects',project_page(p,details),2,details['description'],path,
+                          head=page_schema(details['title'],details['description'],path,[('Projects','projects/'),(p['name'],path)],source)))
     for i,lab in enumerate(LABS):
         path=f"spaces/{lab['slug']}/"
-        publish(path,page(lab['title'],'Spaces',lab_page(lab,i),2,lab['description'],path,
-                          head=page_schema(lab['title'],lab['description'],path,[('Spaces','spaces/'),(lab['title'],path)])))
+        publish(path,page(lab['page_title'],'Spaces',lab_page(lab,i),2,lab['description'],path,
+                          head=page_schema(lab['page_title'],lab['description'],path,[('Spaces','spaces/'),(lab['title'],path)])))
+        # Renamed labs keep a redirect at their old address. It stays out of `paths`, so out of the sitemap.
+        if lab.get('old_slug'): write(Path('spaces')/lab['old_slug']/'index.html',redirect_stub(path,lab['page_title']))
     lost=page_intro('404','Signal lost','Page not <em>found.</em>','This page has moved or doesn’t exist.')
     lost=lost.replace('</section>',button('Back to home','./','primary','arrow-right')+'</section>')
     missing=page('Page not found','',lost)

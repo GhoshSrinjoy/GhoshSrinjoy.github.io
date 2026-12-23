@@ -54,7 +54,7 @@ def migrate(source, refresh, out):
     out.mkdir(parents=True, exist_ok=True)
     count = 0
     for lab in LABS:
-        slug = lab['slug']
+        slug = lab.get('old_slug', lab['slug'])   # the original site still uses the old spelling
         url = 'https://sites.google.com/view/srinjoy-ghosh/spaces/' + slug
         if refresh:
             parser = Embeds()
