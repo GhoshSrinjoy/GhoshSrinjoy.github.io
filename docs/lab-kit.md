@@ -7,7 +7,7 @@ Every playground in `labs/` is a standalone HTML document built on two shared fi
 
 Labs with a 3D view add a third: `assets/lab-3d.js` supplies `window.SG3D`, an orbit camera and its pointer handling.
 
-There are two layouts. **Studio** is the one to use. `labs/gradient-descent-visualizer.html` is its reference implementation: read it before building or changing a lab. The older card layout further down remains for labs that haven't been moved yet.
+There are two layouts. **Studio** is the one to use. `labs/gradient-descent-visualizer.html` is its reference implementation, and `labs/manifold-learning-visualizer.html` shows it with a row of results instead of a chart: read one of them before building or changing a lab. The older card layout further down remains for labs that haven't been moved yet.
 
 ## The studio layout
 
@@ -46,11 +46,21 @@ What makes a lab feel right, in order of importance:
 
 1. **Work the result out ahead of time, then play it back.** A slider change recomputes the whole run and redraws in the same frame. Play, step and scrub only move a playhead.
 2. **Touch the picture, not the panel.** Whatever can be dragged on the stage should be: start points, centroids, the view itself. Give it a keyboard way too.
-3. **The note says what to notice**, and each `.try` button changes one thing that proves the point. Run every try and read the outcome before writing its sentence. Defaults come from measurements, not guesses.
+3. **The note says what to notice**, and each `.try` button changes one thing that proves the point. Run every try and read the outcome before writing its sentence. Defaults come from measurements, not guesses. Once a visitor changes something else, a prepared sentence may no longer be true: replace it with one worked out from the result.
 4. **Open on something worth looking at**, already running.
 5. Controls are single lines (`.dial`: name, track, value). Rare ones go under "More settings".
 
-The page passes in how much height it has (`--room`), so size the stage with CSS and draw into whatever size you get (`SGLab.surface`). Below 1080px the rail becomes a strip above the stage; below 860px everything stacks.
+The page passes in how much height it has (`--room`), and the studio is exactly that tall. The stage takes what the other rows leave, so draw into whatever size you get (`SGLab.surface`). Below 1080px the rail becomes a strip above the stage; below 860px everything stacks.
+
+The dock holds a `.strip` with a chart, or a `.shelf`: a row of results to pick from.
+
+```html
+<div class="shelf" role="group" aria-label="Methods"><button type="button" aria-pressed="true"><canvas aria-hidden="true"></canvas><span>Isomap<b>91%</b></span></button>…</div>
+```
+
+### When a file goes missing
+
+The kit shows "Part of this playground didn't load" with a **Try again** button when one of a lab's scripts doesn't arrive. If a lab stays silent altogether, its page goes back to the picture and says so (`checkLab` in `assets/main.js`). Neither needs anything from the lab itself.
 
 ### Settings in a link
 

@@ -72,7 +72,7 @@ Data colours come from a palette validated for colour-vision deficiency and cont
 
 Each lab launches on demand to avoid running expensive visualizations in the background. Until then its page shows a picture of the playground itself, taken with `node scripts/capture_labs.mjs`. **Copy link** shares a playground with its current settings, **Full screen** fills the screen with it, and **New tab** opens it on its own. CSV input in the tree builder is processed locally in the visitor's browser.
 
-The original manifold demo uses handcrafted geometric projections; it is explicitly labeled as an illustrative concept demo. The attention demo uses simulated patterns and illustrative next-token probabilities. Neither is presented as a trained model or a numerical implementation of the named manifold algorithms.
+The manifold playground contains working implementations of PCA, Isomap, LLE, Laplacian eigenmaps, t-SNE, and UMAP; `docs/verification.md` compares them with scikit-learn and umap-learn. The attention demo uses simulated patterns and illustrative next-token probabilities and is not presented as a trained model.
 
 To fetch the untouched originals for comparison:
 

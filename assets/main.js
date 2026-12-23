@@ -348,18 +348,35 @@
   const launchers = [...document.querySelectorAll('[data-launch-lab]')];
   const shell = document.querySelector('.lab-shell');
   const toolbar = document.querySelector('[data-lab-tools]');
+  const poster = document.querySelector('[data-lab-placeholder]');
+  let labAnswered = false;
   // The height a playground can fill below its title bar. The site header hides while one is in view.
   const labRoom = () => innerHeight - (document.fullscreenElement === shell ? 50 : 78);
+  const scrollToLab = () => scrollTo({ top: shell.getBoundingClientRect().top + scrollY - 14, behavior: motionOn() ? 'smooth' : 'auto' });
   function launchLab(state = '') {
-    const top = shell.getBoundingClientRect().top + scrollY - 14;
-    scrollTo({ top, behavior: motionOn() ? 'smooth' : 'auto' });
+    scrollToLab();
     if (!labFrame.hidden) return;
     // The query string lets the lab paint in the right theme and at the right size on its very first frame.
     labFrame.src = `${launchers[0].dataset.launchLab}?theme=${encodeURIComponent(currentTheme())}&room=${Math.round(labRoom())}${motionOn() ? '' : '&motion=off'}${state ? `#${state}` : ''}`;
     labFrame.hidden = false;
-    document.querySelector('[data-lab-placeholder]').hidden = true;
+    poster.hidden = true;
+    shell.querySelector('.lab-failed')?.remove();
     if (toolbar) toolbar.hidden = false;
-    labFrame.addEventListener('load', () => { labFrame.focus({ preventScroll: true }); }, { once: true });
+    labFrame.addEventListener('load', () => { labFrame.focus({ preventScroll: true }); setTimeout(checkLab, 2000); }, { once: true });
+  }
+  // A playground answers as soon as it has loaded. Silence means it got lost on the way: back to the picture, to try again.
+  function checkLab() {
+    if (labAnswered) return;
+    labFrame.hidden = true;
+    labFrame.removeAttribute('src');
+    poster.hidden = false;
+    if (toolbar) toolbar.hidden = true;
+    const message = document.createElement('p');
+    message.className = 'lab-failed';
+    message.setAttribute('role', 'alert');
+    message.textContent = 'The playground didn’t load. Check your connection and press play to try again.';
+    poster.before(message);
+    scrollToLab();
   }
   if (labFrame && launchers.length) {
     for (const launcher of launchers) launcher.addEventListener('click', event => { event.preventDefault(); launchLab(); });
@@ -380,6 +397,7 @@
     copyLink?.addEventListener('click', () => labFrame.contentWindow.postMessage({ type: 'sg-lab-describe' }, '*'));
     addEventListener('message', async event => {
       if (event.source !== labFrame.contentWindow || !event.data) return;
+      labAnswered = true;
       if (event.data.type === 'sg-lab-height' && Number.isFinite(event.data.height)) {
         const height = Math.max(300, Math.min(6000, Math.ceil(event.data.height)));
         if (Math.abs(labFrame.getBoundingClientRect().height - height) > 3) labFrame.style.height = `${height}px`;

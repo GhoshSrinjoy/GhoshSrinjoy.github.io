@@ -17,6 +17,7 @@ const OUT = path.join(ROOT, 'assets', 'labs');
 // before: optional script to run in the lab before the picture is taken.
 const LABS = {
   'gradient-descent-visualizer': { wait: 900, before: 'lab.setPlaying(false); lab.seek(lab.total)' },
+  'manifold-learning-visualizer': { wait: 500, before: 'lab.still(); lab.finishAll(); lab.seek(.47)' },
 };
 const WIDTH = 1280, HEIGHT = 720, DENSITY = 1.5;
 

@@ -4,844 +4,870 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="robots" content="noindex">
-<title>Manifold learning visualizer playground | Srinjoy Ghosh</title>
+<title>Manifold learning playground | Srinjoy Ghosh</title>
 <link rel="icon" type="image/svg+xml" href="../assets/favicon.svg">
 <link rel="stylesheet" href="../assets/lab.css">
 <script src="../assets/lab-bridge.js"></script>
+<script src="../assets/lab-3d.js"></script>
 <style>
-  /* Twin panels. Side by side, their heads, plots, captions and status bars share grid rows, so the
-     two plots always line up even when one head or status line wraps and the other does not. */
-  .lab-stage{container:stage/inline-size}
-  .views>.panel>.statusbar{margin-top:auto}
-  @supports (grid-template-rows:subgrid){
-    @container stage (min-width:696px){
-      .views{grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:repeat(4,auto);row-gap:0}
-      .views>.panel{display:grid;grid-template-rows:subgrid;grid-row:span 4}
-    }
-  }
-  .panel-head .toolbar{min-width:0}
-  .panel-head select{flex:1 1 auto;width:auto;min-width:0;max-width:100%}
-  .panel-foot{display:grid;gap:14px;align-content:start;padding:4px 20px 18px}
-  .panel-foot .explain{min-height:calc(1.7em * 4)}
-  .panel-foot .scale{min-height:40px;align-content:center}
-  .scale-ends{gap:12px}
-  .scale-ends .scale-title{color:var(--ink);text-align:center}
-
-  #view3d{touch-action:none;cursor:grab}
-  #view3d.is-dragging{cursor:grabbing}
-  #view2d{cursor:crosshair}
-  .plot>canvas:focus-visible{outline-offset:-5px;border-radius:9px}
-  .plot-chip{position:absolute;top:10px;left:10px;pointer-events:none;background:color-mix(in srgb,var(--plot) 80%,transparent)}
-  .plot-hint{position:absolute;left:14px;right:14px;bottom:10px;font:500 11px/1.4 var(--mono);letter-spacing:.03em;color:var(--faint);pointer-events:none;transition:color .4s}
-  .plot-hint.is-nudged{color:var(--ink)}
-
-  details.group{display:block}
-  details.group>.explain{margin-top:16px}
-  .explain p+p{margin-top:12px}
-  .vh{position:absolute;width:1px;height:1px;margin:-1px;padding:0;border:0;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
-  @media(max-width:520px){.panel-foot{padding:2px 16px 16px}}
+  #view{cursor:grab}
+  #view[data-turning]{cursor:grabbing}
+  .stage[data-view=map] #view{cursor:default}
+  .legend-ramp{width:84px;height:6px;border-radius:9px}
+  .end{position:absolute;z-index:1;top:0;left:0;display:grid;place-items:center;width:44px;height:44px;margin:-22px 0 0 -22px;padding:0;border:0;border-radius:50%;background:none;cursor:grab;touch-action:none}
+  .end::before{content:attr(data-letter);display:grid;place-items:center;width:20px;height:20px;border-radius:50%;font:650 11px/1 var(--sans);color:#05060b;background:var(--ink);box-shadow:0 0 0 2px rgba(11,13,22,.85);transition:transform .25s var(--ease)}
+  .end:hover::before,.end:active::before{transform:scale(1.2)}
+  .end:active{cursor:grabbing}
+  /* The other view, small: the shape while the map is on the stage, and the other way round. */
+  .peek{position:absolute;z-index:1;left:12px;bottom:12px;width:clamp(104px,19%,190px);aspect-ratio:1.35;padding:0;border:0;border-radius:12px;color:var(--muted);background:rgba(13,15,25,.78);box-shadow:inset 0 0 0 1px var(--line);overflow:hidden;transition:box-shadow .25s,color .25s}
+  .peek>canvas{position:absolute;inset:0;width:100%;height:100%}
+  .peek>span{position:absolute;left:9px;bottom:6px;font-size:11.5px;line-height:1.2}
+  .peek:hover{color:var(--ink);box-shadow:inset 0 0 0 1px var(--line-strong)}
+  .lengths{display:grid;gap:4px;font-size:12px;color:var(--muted)}
+  .lengths>div{display:grid;grid-template-columns:22px 1fr auto;align-items:center;gap:8px}
+  .lengths b{font-weight:500;color:var(--ink);font-variant-numeric:tabular-nums}
+  .lengths i{height:0;border-top:2.5px solid var(--ink);border-radius:2px}
+  .lengths .air i{border-top:2px dashed var(--muted)}
+  .lengths .cut i{border-color:var(--warning)}
+  .moment{display:block;width:calc(var(--rail) - 26px)}
+  /* The whole stage becomes the paper. */
+  .pad{position:absolute;inset:0;z-index:3;background:var(--plot)}
+  .pad>canvas{position:absolute;inset:0;width:100%;height:100%;cursor:crosshair;touch-action:none}
+  .pad>p{position:absolute;inset:18px 16px auto;text-align:center;color:var(--muted);pointer-events:none}
+  .pad>p strong{font-weight:550;color:var(--ink)}
+  .pad>.try{position:absolute;left:50%;bottom:16px;transform:translateX(-50%)}
+  @media(max-width:520px){.moment{width:150px}.lengths{display:none}}
 </style>
 </head>
 <body>
+<svg hidden><defs>
+  <symbol id="i-play" viewBox="0 0 24 24"><path fill="currentColor" d="M8 5.2v13.6a.8.8 0 0 0 1.2.7l11-6.8a.8.8 0 0 0 0-1.4l-11-6.8a.8.8 0 0 0-1.2.7z"/></symbol>
+  <symbol id="i-pause" viewBox="0 0 24 24"><path fill="currentColor" d="M7.5 5h3v14h-3zm6 0h3v14h-3z"/></symbol>
+  <symbol id="i-end" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" d="m7 6 7 6-7 6M17.5 6v12"/></symbol>
+  <symbol id="i-start" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" d="m17 6-7 6 7 6M6.5 6v12"/></symbol>
+</defs></svg>
 <div class="lab">
   <header class="lab-head">
-    <div><a class="lab-back" href="../spaces/manifold-learning-visualizer/">&larr; Back to portfolio</a><h1>Manifold learning visualizer</h1></div>
+    <h1>Manifold learning playground</h1>
+    <a class="lab-back" href="../spaces/manifold-learning-visualizer/">&larr; Back to portfolio</a>
   </header>
+  <div class="studio">
+    <div class="rail" id="rail" role="group" aria-label="Shapes"></div>
 
-  <aside class="lab-note">Concept demonstration: the original demo uses handcrafted geometric projections. The Isomap, MDS, spectral, and t-SNE labels are illustrative; these are not numerical implementations of those algorithms.</aside>
-
-  <div class="lab-app">
-    <aside class="lab-side">
-      <section class="group" aria-labelledby="g-sampling">
-        <h2 class="group-title" id="g-sampling">Sampling</h2>
-        <div class="field">
-          <label for="samples">Samples</label><output id="samplesValue" for="samples">1,500</output>
-          <input type="range" id="samples" min="500" max="3000" step="100" value="1500">
-        </div>
-        <div class="field">
-          <label for="noise">Noise</label><output id="noiseValue" for="noise">0.00</output>
-          <input type="range" id="noise" min="0" max="0.5" step="0.05" value="0">
-          <p class="hint">Noise moves every coordinate by a random offset of up to half this amount. Sliding it rescales the same draw, so you can watch the surface thicken.</p>
-        </div>
-        <button class="btn btn-block" type="button" id="regenerate"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7h4l10 10h4m-3-3 3 3-3 3M3 17h4l3-3m4-4 3-3h4m-3-3 3 3-3 3"/></svg>Regenerate</button>
-      </section>
-
-      <section class="group" aria-labelledby="g-geometry">
-        <h2 class="group-title" id="g-geometry">Geometry</h2>
-        <div class="stat-grid">
-          <div class="stat"><span class="stat-label">Samples</span><span class="stat-value" id="statSamples">0</span></div>
-          <div class="stat"><span class="stat-label">Noise</span><span class="stat-value" id="statNoise">0.00</span></div>
-          <div class="stat"><span class="stat-label">Intrinsic dimension</span><span class="stat-value">2</span></div>
-          <div class="stat"><span class="stat-label">Ambient dimension</span><span class="stat-value">3</span></div>
-        </div>
-        <p class="hint">Two numbers place a point on the surface. Three coordinates store it in space.</p>
-      </section>
-
-      <details class="group">
-        <summary><h2 class="group-title">How to read this</h2></summary>
-        <div class="explain">
-          <p><strong>Intrinsic versus extrinsic dimensionality.</strong> Every point on the left is stored as three coordinates, yet two numbers are enough to say where it sits on the surface. The surface is two-dimensional on the inside and only lives in three dimensions.</p>
-          <p><strong>Neighborhoods, geodesic distances, and embeddings.</strong> On the Swiss roll, two turns can be close through the air and far apart along the sheet. The distance along the sheet is the geodesic distance. An embedding gives every point new 2D coordinates, and the question is which kind of closeness survives. Hover a point to ring the same point in the other view, and use the shared color to see whether neighbors stay together.</p>
-          <p><strong>Why nonlinear structure can be lost in a simple projection.</strong> The MDS-style mapping is a fixed linear projection, so it can only show a shadow of the shape. Parts that overlap in the shadow are drawn on top of each other and their colors mix. The angle-based mappings pull the surface open instead, at the price of a seam where the angle wraps around.</p>
-        </div>
-      </details>
-    </aside>
-
-    <main class="lab-stage">
-      <div class="stage-grid views">
-        <section class="panel" aria-labelledby="h-3d">
-          <div class="panel-head">
-            <h2 id="h-3d">Original 3D data</h2>
-            <div class="toolbar">
-              <label class="vh" for="dataset">Dataset</label>
-              <select id="dataset">
-                <option value="s-curve">S-curve</option>
-                <option value="swiss-roll">Swiss roll</option>
-                <option value="sphere">Sphere</option>
-                <option value="severed-sphere">Severed sphere</option>
-              </select>
-            </div>
-          </div>
-          <div class="plot">
-            <canvas id="view3d" tabindex="0" role="img" aria-label="3D scatter plot of the sampled surface."></canvas>
-            <span class="chip plot-chip">Interactive 3D</span>
-            <span class="plot-hint" id="hint3d">Drag to rotate · Ctrl + scroll to zoom</span>
-          </div>
-          <div class="panel-foot">
-            <div class="toolbar">
-              <button class="btn" type="button" id="resetView"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 4v6h6"/><path d="M4.5 15a8.5 8.5 0 1 0 1.9-8.6L3 10"/></svg>Reset view</button>
-              <button class="btn" type="button" id="toggleRotate"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path id="rotateIcon" d="M7 5h3.5v14H7zm6.5 0H17v14h-3.5z"/></svg><span id="rotateLabel">Pause rotation</span></button>
-            </div>
-            <p class="explain" id="datasetText"></p>
-          </div>
-          <div class="statusbar" id="status" role="status" aria-live="polite">Hover a point to find the same point in the other view.</div>
-        </section>
-
-        <section class="panel" aria-labelledby="h-2d">
-          <div class="panel-head">
-            <h2 id="h-2d">2D mapping</h2>
-            <div class="toolbar">
-              <label class="vh" for="mapping">Illustrative mapping</label>
-              <select id="mapping">
-                <option value="isomap">Isomap-style unrolling</option>
-                <option value="mds">MDS-style linear projection</option>
-                <option value="spectral">Spectral-style angular warp</option>
-                <option value="tsne">t-SNE-style twist</option>
-              </select>
-            </div>
-          </div>
-          <div class="plot">
-            <canvas id="view2d" role="img" aria-label="2D scatter plot of the same points after the illustrative mapping."></canvas>
-            <span class="chip plot-chip" id="mappingChip">Isomap-style · illustrative</span>
-          </div>
-          <div class="panel-foot">
-            <div class="scale">
-              <div class="scale-bar" id="scaleBar"></div>
-              <div class="scale-ends"><span id="scaleStart"></span><span class="scale-title" id="scaleTitle"></span><span id="scaleEnd"></span></div>
-            </div>
-            <p class="explain" id="mappingText"></p>
-          </div>
-          <div class="statusbar" id="mappingStatus"></div>
-        </section>
+    <section class="stage" id="stage" data-view="shape" aria-label="Shape and map">
+      <canvas id="view" tabindex="0" role="img" aria-label="The points as a 3D shape, unrolling into a flat map. Turn the shape with the arrow keys."></canvas>
+      <button class="end" id="endA" data-letter="A" type="button" aria-label="Point A. Drag it to another point."></button>
+      <button class="end" id="endB" data-letter="B" type="button" aria-label="Point B. Drag it to another point."></button>
+      <button class="peek" id="peek" type="button"><canvas id="small" aria-hidden="true"></canvas><span id="peekName"></span></button>
+      <div class="hud hud-top">
+        <div class="pill" id="legend"><span id="legendFrom"></span><i class="legend-ramp" id="legendRamp"></i><span id="legendTo"></span></div>
+        <div class="hud-side"><button class="pill" type="button" id="drawAgain" hidden>Draw a new line</button><button class="pill" type="button" id="resetView" hidden>Reset view</button><div class="pill seg" id="views" role="group" aria-label="View"><button type="button" data-value="shape" aria-pressed="true">Shape</button><button type="button" data-value="map" aria-pressed="false">Map</button></div></div>
       </div>
-    </main>
+      <div class="hud hud-bottom"><div class="lengths" id="lengths"></div></div>
+      <div class="pad" id="pad" hidden><canvas id="paper" role="img" aria-label="Drawing area"></canvas><p><strong>Draw one line,</strong> in a single stroke. It becomes the edge of a sheet.</p><button class="try" type="button" id="padCancel">Cancel</button></div>
+    </section>
+
+    <div class="note" id="note"><p id="noteText"></p><div class="tries" id="tries"></div></div>
+
+    <section class="dock" aria-label="Methods">
+      <div class="transport">
+        <div class="transport-row">
+          <button class="tool" type="button" id="toShape" aria-label="Back to the shape"><svg aria-hidden="true"><use href="#i-start"/></svg></button>
+          <button class="tool tool-main" type="button" id="play" aria-label="Play"><svg aria-hidden="true"><use id="playIcon" href="#i-play"/></svg></button>
+          <button class="tool" type="button" id="toMap" aria-label="Go to the finished map"><svg aria-hidden="true"><use href="#i-end"/></svg></button>
+        </div>
+        <input class="moment" type="range" id="time" min="0" max="1000" value="0" aria-label="From shape to map">
+        <div class="transport-text" id="stepText"></div>
+      </div>
+      <div class="shelf" id="shelf" role="group" aria-label="Methods, with the share of neighbors each one keeps"></div>
+    </section>
+
+    <aside class="inspector" aria-label="Settings">
+      <section class="sect">
+        <div class="sect-head"><h2 id="methodName"></h2><button class="quiet" type="button" id="reset">Reset</button></div>
+        <p class="explain" id="methodText"></p>
+        <label class="dial" id="rowK"><span title="How many neighbors each point is linked to">Neighbors</span><input type="range" id="k" min="3" max="30" step="1"><output for="k"></output></label>
+        <label class="dial" id="rowPerplexity"><span title="Roughly how many neighbors each point pays attention to">Perplexity</span><input type="range" id="perplexity" min="2" max="100" step="1"><output for="perplexity"></output></label>
+        <label class="dial" id="rowMinimum"><span title="How tightly points may be packed on the map">Min. distance</span><input type="range" id="minimum" min="0" max="0.9" step="0.05"><output for="minimum"></output></label>
+      </section>
+      <section class="sect">
+        <dl class="figures">
+          <div title="Of each point’s 10 nearest neighbors in 3D, the share that is still among its 10 nearest on the map"><dt>Neighbors kept</dt><dd id="kept"></dd></div>
+          <div title="How well distances on the map match distances along the shape. 1 is a perfect match, 0 is none."><dt>Distances match</dt><dd id="match"></dd></div>
+        </dl>
+      </section>
+      <section class="sect">
+        <div class="sect-head"><h2>Points</h2><button class="quiet" type="button" id="again">New sample</button></div>
+        <label class="dial"><span>Number</span><input type="range" id="count" min="200" max="1000" step="50"><output for="count"></output></label>
+        <label class="dial"><span>Noise</span><input type="range" id="noise" min="0" max="1" step="0.02"><output for="noise"></output></label>
+      </section>
+      <section class="sect">
+        <h2>Show</h2>
+        <label class="pair" for="links"><span>Links between neighbors</span><span class="check"><input type="checkbox" id="links" checked></span></label>
+        <label class="pair" for="path"><span>Distance from A to B</span><span class="check"><input type="checkbox" id="path"></span></label>
+        <div class="pair" id="rowColor"><span>Color by</span><div class="seg" id="color" role="group" aria-label="Color by"><button type="button" data-value="u"></button><button type="button" data-value="v"></button></div></div>
+      </section>
+    </aside>
   </div>
+  <p class="sr" id="live" role="status" aria-live="polite"></p>
 </div>
 
 <script>
 (() => {
   'use strict';
   const $ = id => document.getElementById(id);
-  const TAU = Math.PI * 2;
-  const SIZE = 600;                   // both plots share one logical square
-  const RAMP_LO = 0.24;               // the ramp's darkest steps sink into the plot surface, and here every point has to stay visible
-  const LEVELS = 64, FOGS = 8, FOG_MAX = 0.3;
-  const BUCKETS = 256;
-  const SPIN = 0.2;                   // auto-rotation in radians per second
-  const ZOOM_MIN = 0.6, ZOOM_MAX = 2.6;
-  const PITCH_MAX = Math.PI / 2 - 0.02;
-  const clamp = (value, lo, hi) => Math.min(hi, Math.max(lo, value));
-  const whole = new Intl.NumberFormat('en');
-  const signed = value => value.toFixed(2).replace('-', '−');
-  const coarse = matchMedia('(pointer: coarse)').matches;
+  const { clamp } = SG3D;
+  const lerp = (a, b, t) => a + (b - a) * t, ease = t => t * t * (3 - 2 * t);
 
-  /* ------------------------------------------------------------- Datasets */
-  // `radius` is the furthest a noise-free point sits from the origin and `disc` the reference grid's
-  // radius; together they set the zoom so the shape fills the plot at every rotation.
-  const DATASETS = {
-    's-curve': {
-      name: 'S-curve', on: 'on the S-curve',
-      text: 'A flat strip bent into an S and sampled at random across its width. Two numbers place any point on it: how far along the S it sits, and how far across the strip.',
-      scale: ['start of the S', 'position along the S', 'end of the S'],
-      readout: p => `${Math.round(p * 100)}% along the S`,
-      radius: 2.24, disc: 1.7, yTip: 2.3, view: { yaw: -0.72, pitch: 0.3 },
-    },
-    'swiss-roll': {
-      name: 'Swiss roll', on: 'on the Swiss roll',
-      text: 'A flat sheet rolled into a spiral. Neighboring turns sit close together through the air, yet they are far apart for anyone who has to walk along the sheet.',
-      scale: ['inner end', 'position along the roll', 'outer end'],
-      readout: p => `${Math.round(p * 100)}% along the roll`,
-      radius: 2.03, disc: 2.1, yTip: 1.35, view: { yaw: 0.5, pitch: 0.62 },
-    },
-    sphere: {
-      name: 'Sphere', on: 'on the sphere',
-      text: 'Points spread evenly over a closed sphere. It is two-dimensional like the others, but it has no edge, so every flat map of it has to tear it or fold it over somewhere.',
-      scale: ['+z pole', 'angle from the +z pole', '−z pole'],
-      readout: p => `${Math.round(p * 180)}° from the +z pole`,
-      radius: 1.5, disc: 1.8, yTip: 1.8, view: { yaw: -0.6, pitch: 0.34 },
-    },
-    'severed-sphere': {
-      name: 'Severed sphere', on: 'on the severed sphere',
-      text: 'The same sphere with both polar caps cut away, which leaves a band around the z axis. Unlike the closed sphere, a band has edges and can be laid flat as a ring without tearing.',
-      scale: ['0°', 'angle around the band', '360°'],
-      readout: p => `${Math.round(p * 360)}° around the band`,
-      radius: 1.5, disc: 1.8, yTip: 1.8, view: { yaw: -0.8, pitch: 0.34 },
-    },
-  };
+  /* ------------------------------------------------------------------- Random */
+  // A small seeded generator, so the same settings always give the same picture.
+  function mulberry(seed) { let a = seed >>> 0; return () => { a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+  const gaussian = random => Math.sqrt(-2 * Math.log(1 - random())) * Math.cos(2 * Math.PI * random());
 
-  // Every point keeps the random numbers it was drawn with, so the noise slider rescales the same
-  // draw instead of reshuffling the whole cloud. The model itself is unchanged: each coordinate
-  // gets a uniform offset of (random - 0.5) * noise.
-  function sampleSurface(type, n) {
-    const make = () => new Float32Array(n);
-    const s = { x: make(), y: make(), z: make(), nx: make(), ny: make(), nz: make(), pos: make() };
-    const put = (i, x, y, z, pos) => {
-      s.x[i] = x; s.y[i] = y; s.z[i] = z; s.pos[i] = pos;
-      s.nx[i] = Math.random() - 0.5; s.ny[i] = Math.random() - 0.5; s.nz[i] = Math.random() - 0.5;
-    };
-    switch (type) {
-      case 's-curve':
-        for (let i = 0; i < n; i++) {
-          // One phase for the sign and the trigonometry keeps the S in one piece, and the strip's
-          // width is drawn independently of the position along it, so this is a surface rather
-          // than a single diagonal thread across it.
-          const t = (i / n) * 3 * Math.PI - 1.5 * Math.PI;
-          put(i, Math.sin(t), Math.sign(t) * (Math.cos(t) - 1), Math.random() * 2 - 1, i / n);
-        }
-        break;
-      case 'swiss-roll':
-        for (let i = 0; i < n; i++) {
-          const t = 1.5 * Math.PI * (1 + 2 * i / n);
-          put(i, t * Math.cos(t) / 8, Math.random() * 2 - 1, t * Math.sin(t) / 8, i / n);
-        }
-        break;
-      case 'sphere':
-        for (let i = 0; i < n; i++) {
-          const theta = Math.random() * 2 * Math.PI;
-          const phi = Math.acos(2 * Math.random() - 1);
-          const r = 1.5;
-          put(i, r * Math.sin(phi) * Math.cos(theta), r * Math.sin(phi) * Math.sin(theta), r * Math.cos(phi), phi / Math.PI);
-        }
-        break;
-      case 'severed-sphere':
-        for (let i = 0; i < n;) {
-          const theta = Math.random() * 2 * Math.PI;
-          const phi = Math.acos(2 * Math.random() - 1);
-          if (phi < Math.PI * 0.25 || phi > Math.PI * 0.75) continue;   // rejected draws do not count, so exactly n survive
-          const r = 1.5;
-          put(i++, r * Math.sin(phi) * Math.cos(theta), r * Math.sin(phi) * Math.sin(theta), r * Math.cos(phi), theta / (2 * Math.PI));
-        }
-        break;
-    }
-    return s;
+  /* --------------------------------------------------------------- Algorithms */
+  // Points are flat arrays: n points with d numbers each. Every method is a generator that pauses now and then,
+  // so long calculations share the main thread with the animation. Each returns n points with 2 numbers.
+  function distances(X, n, d) {
+    const D = new Float64Array(n * n);
+    for (let i = 0; i < n; i++) for (let j = i + 1; j < n; j++) { let s = 0; for (let k = 0; k < d; k++) { const v = X[i * d + k] - X[j * d + k]; s += v * v; } D[i * n + j] = D[j * n + i] = Math.sqrt(s); }
+    return D;
   }
-
-  /* ------------------------------------------------------------- Mappings */
-  // Handcrafted formulas, exactly as in the original demo. None of them is the algorithm it is named after.
-  const MAPPINGS = {
-    isomap: {
-      name: 'Isomap-style unrolling', chip: 'Isomap-style', real: 'Isomap', free: true,
-      axes: ['u = 2θ + 0.3r', 'v = 1.5y'],
-      text: 'Plots the angle θ around the vertical y axis against the height y, which opens up a surface that curls around that axis (r is the distance from it). Isomap aims for a similar picture by measuring distances along the surface. This is one fixed formula, not that computation.',
-      map(x, y, z, i) {
-        const angle = Math.atan2(z, x);
-        const dist = Math.sqrt(x * x + z * z);
-        U[i] = angle * 2 + dist * 0.3;
-        V[i] = y * 1.5;
-      },
-    },
-    mds: {
-      name: 'MDS-style linear projection', chip: 'MDS-style', real: 'MDS', free: false,
-      axes: ['u = 1.5x + 0.8z', 'v = 1.5y + 0.3x'],
-      text: 'A fixed linear projection: u and v are weighted sums of x, y and z, like a shadow on a wall. Classical MDS on straight-line distances also ends up linear, which is why it cannot unfold a curved surface. Overlaps in the shadow are overlaps in the map.',
-      map(x, y, z, i) {
-        U[i] = x * 1.5 + z * 0.8;
-        V[i] = y * 1.5 + x * 0.3;
-      },
-    },
-    spectral: {
-      name: 'Spectral-style angular warp', chip: 'Spectral-style', real: 'spectral embedding', free: false,
-      axes: ['u = (2r + 1) cos 1.5θ', 'v = (2r + 1) sin 1.5θ + 0.5y'],
-      text: 'Multiplies the angle θ around the y axis by 1.5, pushes points outward by their distance r from that axis and adds half the height. It imitates the smooth, curled coordinates that graph Laplacian eigenvectors tend to give. No graph or eigenvector is computed here.',
-      map(x, y, z, i) {
-        const r = Math.sqrt(x * x + z * z);
-        const theta = Math.atan2(z, x);
-        U[i] = Math.cos(theta * 1.5) * (r * 2 + 1);
-        V[i] = Math.sin(theta * 1.5) * (r * 2 + 1) + y * 0.5;
-      },
-    },
-    tsne: {
-      name: 't-SNE-style twist', chip: 't-SNE-style', real: 't-SNE', free: false,
-      axes: ['u = (1.5r + 1) cos(θ + 0.5y)', 'v = (1.5r + 1) sin(θ + 0.5y)'],
-      text: 'Shifts the angle θ around the y axis by half the height and pushes points outward by their distance r from it, which twists the surface into a pinwheel. It imitates how t-SNE keeps neighbors together while bending the overall shape. Nothing is optimised here.',
-      map(x, y, z, i) {
-        const angle = Math.atan2(z, x) + y * 0.5;
-        const r = Math.sqrt(x * x + z * z) * 1.5;
-        U[i] = Math.cos(angle) * (r + 1);
-        V[i] = Math.sin(angle) * (r + 1);
-      },
-    },
-  };
-
-  /* ---------------------------------------------------------------- State */
-  let dataset = 's-curve', mapping = 'isomap', noise = 0;
-  let N = 0, base = null;
-  let X, Y, Z, U, V, LEVEL, SHUFFLE;        // current 3D coordinates, mapped 2D coordinates, colour level, 2D paint order
-  let SX, SY, SR, SD, KEY, ORDER;           // 3D view: projected position, radius, depth and paint order
-  let PX, PY;                               // 2D view: projected position
-  let box = { u0: -1, u1: 1, v0: -1, v1: 1 };
-  let yaw = DATASETS[dataset].view.yaw, pitch = DATASETS[dataset].view.pitch, zoom = 1;
-  let autoRotate = !SGLab.reducedMotion;
-  let hovered = -1, pinned = -1;
-  let inside3 = false;                      // a mouse resting on the 3D plot holds the rotation so points can be inspected
-  let tween = null;
-  let frame = 0, lastTime = 0, dirty3 = true, dirty2 = true, onScreen = true;
-  let lut = [], chrome = {};
-  let qx = 0, qy = 0, qz = 0;               // scratch output of project()
-  const counts = new Uint32Array(BUCKETS), starts = new Uint32Array(BUCKETS);
-
-  const canvas3 = $('view3d'), canvas2 = $('view2d');
-  let v3, v2;
-  try {
-    v3 = SGLab.fitCanvas(canvas3, SIZE, SIZE, () => draw3D());
-    v2 = SGLab.fitCanvas(canvas2, SIZE, SIZE, () => draw2D());
-  } catch (error) {
-    SGLab.status($('status'), 'error', 'This browser could not create the drawing surfaces, so the plots cannot be shown.');
-    return;
-  }
-
-  /* ----------------------------------------------------------------- Data */
-  function resample(message) {
-    const n = parseInt($('samples').value, 10);
-    base = sampleSurface(dataset, n);
-    N = n;
-    const make = () => new Float32Array(N);
-    X = make(); Y = make(); Z = make(); U = make(); V = make();
-    SX = make(); SY = make(); SR = make(); SD = make(); PX = make(); PY = make();
-    LEVEL = new Uint8Array(N); KEY = new Uint16Array(N); ORDER = new Uint32Array(N); SHUFFLE = new Uint32Array(N);
-    for (let i = 0; i < N; i++) { LEVEL[i] = Math.round(base.pos[i] * (LEVELS - 1)); SHUFFLE[i] = i; }
-    // The 2D view paints in random order, so where parts of the surface overlap neither one hides the other.
-    for (let i = N - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); const swap = SHUFFLE[i]; SHUFFLE[i] = SHUFFLE[j]; SHUFFLE[j] = swap; }
-    hovered = -1; pinned = -1;
-    SGLab.tooltip.hide();
-    applyNoise();
-    setStatus(message ? 'done' : 'idle', message || summary());
-  }
-
-  function applyNoise() {
-    for (let i = 0; i < N; i++) {
-      X[i] = base.x[i] + base.nx[i] * noise;
-      Y[i] = base.y[i] + base.ny[i] * noise;
-      Z[i] = base.z[i] + base.nz[i] * noise;
-    }
-    remap();
-  }
-
-  function remap() {
-    const map = MAPPINGS[mapping].map;
-    let u0 = Infinity, u1 = -Infinity, v0 = Infinity, v1 = -Infinity;
-    for (let i = 0; i < N; i++) {
-      map(X[i], Y[i], Z[i], i);
-      if (U[i] < u0) u0 = U[i];
-      if (U[i] > u1) u1 = U[i];
-      if (V[i] < v0) v0 = V[i];
-      if (V[i] > v1) v1 = V[i];
-    }
-    box = { u0, u1, v0, v1 };
-    refresh();
-  }
-
-  /* -------------------------------------------------------------- Colours */
-  function toRGB(value) {
-    const probe = document.createElement('canvas').getContext('2d');
-    probe.fillStyle = '#0b0d16';
-    probe.fillStyle = value;                 // normalises any opaque CSS colour to #rrggbb
-    return [1, 3, 5].map(i => parseInt(probe.fillStyle.slice(i, i + 2), 16));
-  }
-  // lut[fog][level]: the sequential ramp, faded toward the plot surface with distance. Row 0 has no
-  // fade; the 2D view and the legend use it, so a point wears the same colour in both views.
-  function buildColours() {
-    chrome = { ink: SGLab.ink(), muted: SGLab.muted(), grid: SGLab.grid(), axis: SGLab.axis(), plot: SGLab.plot() };
-    const plot = toRGB(chrome.plot);
-    lut = [];
-    for (let f = 0; f < FOGS; f++) {
-      const fade = FOG_MAX * f / (FOGS - 1), row = [];
-      for (let l = 0; l < LEVELS; l++) {
-        const c = SGLab.rampRGB(RAMP_LO + (1 - RAMP_LO) * l / (LEVELS - 1));
-        row.push(`rgb(${c.map((v, k) => Math.round(v + (plot[k] - v) * fade)).join(',')})`);
+  // The k nearest others of every point, nearest first.
+  function nearest(D, n, k) {
+    const out = new Int32Array(n * k), best = new Float64Array(k);
+    for (let i = 0; i < n; i++) {
+      let count = 0;
+      for (let j = 0; j < n; j++) {
+        if (j === i) continue; const v = D[i * n + j];
+        if (count === k && v >= best[k - 1]) continue;
+        let p = count < k ? count++ : k - 1;
+        while (p > 0 && best[p - 1] > v) { best[p] = best[p - 1]; out[i * k + p] = out[i * k + p - 1]; p--; }
+        best[p] = v; out[i * k + p] = j;
       }
-      lut.push(row);
     }
-    $('scaleBar').style.background = `linear-gradient(90deg,${Array.from({ length: 9 }, (_, k) => lut[0][Math.round(k / 8 * (LEVELS - 1))]).join(',')})`;
+    return out;
   }
-
-  const dotRadius = view => view.mark(clamp(3.2 * Math.pow(1500 / N, 0.4), 2.3, 4.2));
-  const labelFont = view => `500 ${view.px(11)}px "Geist Mono", ui-monospace, Consolas, monospace`;
-
-  function ringMark(ctx, view, x, y, r, level, strong) {
-    ctx.beginPath();
-    ctx.arc(x, y, r * 1.25, 0, TAU);
-    ctx.fillStyle = lut[0][level];
-    ctx.fill();
-    ctx.beginPath();
-    ctx.arc(x, y, r * 1.25 + view.px(4), 0, TAU);
-    ctx.lineWidth = view.px(strong ? 5 : 4);
-    ctx.strokeStyle = chrome.plot;
-    ctx.stroke();
-    ctx.lineWidth = view.px(strong ? 2 : 1.5);
-    ctx.strokeStyle = chrome.ink;
-    ctx.stroke();
+  // Links between neighbors, in both directions. Pieces that aren't connected are joined by their closest points.
+  function buildGraph(D, n, k) {
+    const near = nearest(D, n, k), sets = Array.from({ length: n }, () => new Set());
+    for (let i = 0; i < n; i++) for (let q = 0; q < k; q++) { const j = near[i * k + q]; sets[i].add(j); sets[j].add(i); }
+    const piece = new Int32Array(n).fill(-1); let pieces = 0;
+    for (let i = 0; i < n; i++) if (piece[i] < 0) { const stack = [i]; piece[i] = pieces; while (stack.length) for (const j of sets[stack.pop()]) if (piece[j] < 0) { piece[j] = pieces; stack.push(j); } pieces++; }
+    const bridges = [];
+    for (let a = 0; a < pieces; a++) for (let b = a + 1; b < pieces; b++) {
+      let best = Infinity, from = 0, to = 0;
+      for (let i = 0; i < n; i++) if (piece[i] === a) for (let j = 0; j < n; j++) if (piece[j] === b && D[i * n + j] < best) { best = D[i * n + j]; from = i; to = j; }
+      bridges.push([from, to]);
+    }
+    for (const [i, j] of bridges) { sets[i].add(j); sets[j].add(i); }
+    const links = []; sets.forEach((set, i) => { for (const j of set) if (j > i) links.push([i, j]); });
+    return { k, near, sets: sets.map(s => Int32Array.from(s)), links, bridges, pieces };
   }
-  const marked = () => (pinned >= 0 && pinned !== hovered ? [pinned, hovered] : [hovered]).filter(i => i >= 0 && i < N);
+  // Shortest way along the links from one point to all others (Dijkstra with a binary heap).
+  function shortest(D, n, sets, source, back = null) {
+    const dist = new Float64Array(n).fill(Infinity), heap = new Int32Array(n), place = new Int32Array(n).fill(-1); let size = 0;
+    const swap = (a, b) => { const x = heap[a], y = heap[b]; heap[a] = y; heap[b] = x; place[y] = a; place[x] = b; };
+    const up = p => { while (p > 0) { const q = p - 1 >> 1; if (dist[heap[q]] <= dist[heap[p]]) break; swap(p, q); p = q; } };
+    const down = p => { for (;;) { let q = p; const l = 2 * p + 1, r = l + 1; if (l < size && dist[heap[l]] < dist[heap[q]]) q = l; if (r < size && dist[heap[r]] < dist[heap[q]]) q = r; if (q === p) break; swap(p, q); p = q; } };
+    dist[source] = 0; heap[0] = source; place[source] = 0; size = 1; if (back) back.fill(-1);
+    while (size) {
+      const i = heap[0]; size--; if (size) { const last = heap[size]; heap[0] = last; place[last] = 0; down(0); } place[i] = -2;
+      for (const j of sets[i]) {
+        const v = dist[i] + D[i * n + j]; if (v >= dist[j]) continue;
+        dist[j] = v; if (back) back[j] = i;
+        if (place[j] < 0) { heap[size] = j; place[j] = size; size++; } up(place[j]);
+      }
+    }
+    return dist;
+  }
+  // Eigenvectors of a symmetric matrix by repeated multiplication of a small block of vectors.
+  // multiply(v, out) applies the matrix. Returns the `want` vectors with the largest eigenvalues.
+  function* topVectors(multiply, n, want, { fixed = [], extra = 4, rounds = 300, tolerance = 1e-7, seed = 5 } = {}) {
+    const m = want + extra, random = mulberry(seed); let V = Array.from({ length: m }, () => Float64Array.from({ length: n }, () => random() - .5)), W = V.map(() => new Float64Array(n));
+    const dot = (a, b) => { let s = 0; for (let i = 0; i < n; i++) s += a[i] * b[i]; return s; };
+    const orthonormal = list => list.forEach((v, i) => { for (let pass = 0; pass < 2; pass++) for (const u of [...fixed, ...list.slice(0, i)]) { const s = dot(u, v); for (let q = 0; q < n; q++) v[q] -= s * u[q]; } const l = Math.sqrt(dot(v, v)) || 1; for (let q = 0; q < n; q++) v[q] /= l; });
+    orthonormal(V); let last = null, values = [];
+    for (let round = 0; round < rounds; round++) {
+      V.forEach((v, i) => multiply(v, W[i]));
+      // Rayleigh–Ritz: the best eigenvectors inside the space the block spans.
+      const H = V.map(v => W.map(w => dot(v, w))); for (let i = 0; i < m; i++) for (let j = 0; j < i; j++) H[i][j] = H[j][i] = (H[i][j] + H[j][i]) / 2;
+      const { values: l, vectors: Q } = jacobi(H), order = l.map((_, i) => i).sort((a, b) => l[b] - l[a]);
+      const mix = source => order.map(o => { const out = new Float64Array(n); for (let q = 0; q < m; q++) { const c = Q[q][o], s = source[q]; for (let i = 0; i < n; i++) out[i] += c * s[i]; } return out; });
+      const R = mix(V), next = mix(W); values = order.map(o => l[o]);
+      // Done when the matrix only rescales the wanted vectors.
+      let worst = 0; for (let i = 0; i < want; i++) { let s = 0; for (let q = 0; q < n; q++) { const e = next[i][q] - values[i] * R[i][q]; s += e * e; } worst = Math.max(worst, Math.sqrt(s) / Math.max(1e-300, Math.abs(values[0]))); }
+      last = R; if (worst < tolerance) break;
+      orthonormal(next); W = V; V = next; if (round % 3 === 2) yield;
+    }
+    return { vectors: last.slice(0, want), values: values.slice(0, want) };
+  }
+  // All eigenvalues and vectors of a small symmetric matrix (Jacobi rotations).
+  function jacobi(input) {
+    const m = input.length, A = input.map(r => [...r]), Q = A.map((_, i) => A.map((_, j) => Number(i === j)));
+    for (let sweep = 0; sweep < 60; sweep++) {
+      let off = 0; for (let i = 0; i < m; i++) for (let j = 0; j < i; j++) off += A[i][j] ** 2;
+      let size = 0; for (let i = 0; i < m; i++) size += A[i][i] ** 2; if (off <= 1e-28 * size) break;
+      for (let p = 0; p < m; p++) for (let q = p + 1; q < m; q++) {
+        if (Math.abs(A[p][q]) < 1e-300) continue;
+        const t0 = (A[q][q] - A[p][p]) / (2 * A[p][q]), t = Math.sign(t0 || 1) / (Math.abs(t0) + Math.hypot(t0, 1)), c = 1 / Math.hypot(t, 1), s = t * c;
+        for (let i = 0; i < m; i++) { const a = A[i][p], b = A[i][q]; A[i][p] = c * a - s * b; A[i][q] = s * a + c * b; }
+        for (let i = 0; i < m; i++) { const a = A[p][i], b = A[q][i]; A[p][i] = c * a - s * b; A[q][i] = s * a + c * b; }
+        for (let i = 0; i < m; i++) { const a = Q[i][p], b = Q[i][q]; Q[i][p] = c * a - s * b; Q[i][q] = s * a + c * b; }
+      }
+    }
+    return { values: A.map((r, i) => r[i]), vectors: Q };
+  }
+  // Cholesky factor of a symmetric positive matrix, stored in its lower half. Pauses between columns.
+  function* cholesky(A, n) {
+    for (let j = 0; j < n; j++) {
+      const rj = j * n; let s = A[rj + j]; for (let k = 0; k < j; k++) s -= A[rj + k] * A[rj + k];
+      const pivot = Math.sqrt(Math.max(s, 1e-300)); A[rj + j] = pivot;
+      for (let i = j + 1; i < n; i++) { const ri = i * n; let v = A[ri + j]; for (let k = 0; k < j; k++) v -= A[ri + k] * A[rj + k]; A[ri + j] = v / pivot; }
+      if (j % 24 === 23) yield;
+    }
+    return A;
+  }
+  function solve(L, n, b, x) {
+    for (let i = 0; i < n; i++) { const r = i * n; let s = b[i]; for (let k = 0; k < i; k++) s -= L[r + k] * x[k]; x[i] = s / L[r + i]; }
+    for (let i = n - 1; i >= 0; i--) { x[i] /= L[i * n + i]; const v = x[i]; const r = i * n; for (let k = 0; k < i; k++) x[k] -= L[r + k] * v; }
+  }
+  // The vectors a symmetric positive matrix shrinks the most, leaving out the known one with eigenvalue zero.
+  function* bottomVectors(M, n, known, want) {
+    let size = 0; for (let i = 0; i < n; i++) size += M[i * n + i];
+    const shift = size / n * 1e-10; for (let i = 0; i < n; i++) M[i * n + i] += shift;
+    const L = yield* cholesky(M, n);
+    return (yield* topVectors((v, out) => solve(L, n, v, out), n, want, { fixed: [known], extra: 5, tolerance: 1e-6, rounds: 60 })).vectors;
+  }
+  const pairUp = ([a, b], n) => { const Y = new Float64Array(n * 2); for (let i = 0; i < n; i++) { Y[i * 2] = a[i]; Y[i * 2 + 1] = b[i]; } return Y; };
 
-  /* -------------------------------------------------------------- 3D view */
-  function draw3D() {
-    if (!N || !lut.length) return;
-    const ctx = v3.ctx, set = DATASETS[dataset], half = SIZE / 2;
-    v3.begin();
-    // A sphere of radius R around the origin holds the data at every rotation. The camera sits 4.2 R
-    // away, and the focal length is chosen so that sphere just fits inside the plot's margin.
-    const R = Math.max(set.radius + 0.12 + noise * 0.35, set.disc * 0.98);
-    const D = R * 4.2;
-    const F = 0.92 * half * Math.sqrt(D * D - R * R) / R * zoom;
-    const cy = Math.cos(yaw), sy = Math.sin(yaw), cp = Math.cos(pitch), sp = Math.sin(pitch);
-    const project = (x, y, z) => {
-      const x1 = x * cy + z * sy, z1 = z * cy - x * sy;
-      const y2 = y * cp - z1 * sp;
-      qz = y * sp + z1 * cp;
-      const s = F / (D - qz);
-      qx = half + x1 * s;
-      qy = half - y2 * s;
+  // Looks at the cloud from the side where it is widest.
+  function* pca(X, n, d) {
+    const mean = new Float64Array(d); for (let i = 0; i < n; i++) for (let k = 0; k < d; k++) mean[k] += X[i * d + k] / n;
+    const C = Array.from({ length: d }, () => new Float64Array(d)); for (let i = 0; i < n; i++) for (let a = 0; a < d; a++) for (let b = 0; b < d; b++) C[a][b] += (X[i * d + a] - mean[a]) * (X[i * d + b] - mean[b]) / n;
+    const { values, vectors } = jacobi(C.map(r => [...r])), order = values.map((_, i) => i).sort((a, b) => values[b] - values[a]), Y = new Float64Array(n * 2);
+    for (let i = 0; i < n; i++) for (let c = 0; c < 2; c++) for (let k = 0; k < d; k++) Y[i * 2 + c] += (X[i * d + k] - mean[k]) * vectors[k][order[c]];
+    return Y;
+  }
+  // Measures distances along the links, then finds the flat layout that fits them best (classical scaling).
+  function* isomap(D, n, graph) {
+    const B = new Float64Array(n * n);
+    for (let i = 0; i < n; i++) { const dist = shortest(D, n, graph.sets, i); for (let j = 0; j < n; j++) B[i * n + j] = -.5 * dist[j] * dist[j]; if (i % 40 === 39) yield; }
+    const row = new Float64Array(n); let all = 0; for (let i = 0; i < n; i++) { let s = 0; for (let j = 0; j < n; j++) s += B[i * n + j]; row[i] = s / n; all += s / n / n; }
+    for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) B[i * n + j] += all - row[i] - row[j];
+    yield;
+    const { vectors, values } = yield* topVectors((v, out) => { for (let i = 0; i < n; i++) { let s = 0; const r = i * n; for (let j = 0; j < n; j++) s += B[r + j] * v[j]; out[i] = s; } }, n, 2);
+    return pairUp(vectors.map((v, c) => v.map(x => x * Math.sqrt(Math.max(0, values[c])))), n);
+  }
+  // Describes every point as a mix of its neighbors, then finds a flat layout with the same mixes.
+  function* lle(X, D, n, d, k) {
+    const near = nearest(D, n, k), W = new Float64Array(n * k);
+    for (let i = 0; i < n; i++) {
+      const G = Array.from({ length: k }, () => new Float64Array(k)); let trace = 0;
+      for (let a = 0; a < k; a++) for (let b = 0; b <= a; b++) { let s = 0; for (let q = 0; q < d; q++) s += (X[near[i * k + a] * d + q] - X[i * d + q]) * (X[near[i * k + b] * d + q] - X[i * d + q]); G[a][b] = G[b][a] = s; if (a === b) trace += s; }
+      for (let a = 0; a < k; a++) G[a][a] += trace > 0 ? 1e-3 * trace : 1e-3;
+      // Solve G w = 1 by elimination.
+      const w = new Float64Array(k).fill(1);
+      for (let a = 0; a < k; a++) { const p = G[a][a]; for (let r = a + 1; r < k; r++) { const f = G[r][a] / p; if (!f) continue; for (let c = a; c < k; c++) G[r][c] -= f * G[a][c]; w[r] -= f * w[a]; } }
+      for (let a = k - 1; a >= 0; a--) { for (let c = a + 1; c < k; c++) w[a] -= G[a][c] * w[c]; w[a] /= G[a][a]; }
+      let sum = 0; for (let a = 0; a < k; a++) sum += w[a]; for (let a = 0; a < k; a++) W[i * k + a] = w[a] / sum;
+    }
+    // M = (I − W)ᵀ(I − W)
+    const M = new Float64Array(n * n);
+    for (let i = 0; i < n; i++) { const at = [i], c = [1]; for (let a = 0; a < k; a++) { at.push(near[i * k + a]); c.push(-W[i * k + a]); } for (let a = 0; a < at.length; a++) for (let b = 0; b < at.length; b++) M[at[a] * n + at[b]] += c[a] * c[b]; }
+    yield;
+    return pairUp(yield* bottomVectors(M, n, new Float64Array(n).fill(1 / Math.sqrt(n)), 2), n);
+  }
+  // Treats links as springs and keeps the two slowest ways the web can vibrate (Laplacian eigenmaps).
+  function* spectral(weights, n) {
+    const degree = new Float64Array(n); for (let i = 0; i < n; i++) weights[i].forEach(w => { degree[i] += w; });
+    const root = degree.map(Math.sqrt), M = new Float64Array(n * n); let size = 0; for (let i = 0; i < n; i++) size += degree[i];
+    for (let i = 0; i < n; i++) { M[i * n + i] += 1; weights[i].forEach((w, j) => { M[i * n + j] -= w / (root[i] * root[j]); }); }
+    yield;
+    const found = yield* bottomVectors(M, n, root.map(r => r / Math.sqrt(size)), 2);
+    return pairUp(found.map(v => v.map((x, i) => x / root[i])), n);
+  }
+  // Links count 1 when both points chose each other and one half when only one did, as in scikit-learn.
+  function linkWeights(graph, n) {
+    const W = Array.from({ length: n }, () => new Map());
+    for (let i = 0; i < n; i++) for (let q = 0; q < graph.k; q++) { const j = graph.near[i * graph.k + q]; W[i].set(j, (W[i].get(j) || 0) + .5); W[j].set(i, (W[j].get(i) || 0) + .5); }
+    for (const [i, j] of graph.bridges) { W[i].set(j, .5); W[j].set(i, .5); }
+    return W;
+  }
+  // t-SNE with exact gradients. Calls keep(Y, step) for the frames of the animation.
+  function* tsne(D, n, { perplexity = 30, start, steps = 750, early = 250, exaggeration = 12, keep = () => {} }) {
+    const P = new Float64Array(n * n), row = new Float64Array(n), goal = Math.log(perplexity);
+    for (let i = 0; i < n; i++) {
+      let beta = 1, lo = -Infinity, hi = Infinity;
+      for (let t = 0; t < 100; t++) {
+        let sum = 1e-300, h = 0; for (let j = 0; j < n; j++) { const v = j === i ? 0 : Math.exp(-D[i * n + j] * D[i * n + j] * beta); row[j] = v; sum += v; h += v * D[i * n + j] * D[i * n + j]; }
+        const gap = Math.log(sum) + beta * h / sum - goal; if (Math.abs(gap) < 1e-5) break;
+        if (gap > 0) { lo = beta; beta = hi === Infinity ? beta * 2 : (beta + hi) / 2; } else { hi = beta; beta = lo === -Infinity ? beta / 2 : (beta + lo) / 2; }
+      }
+      let sum = 0; for (let j = 0; j < n; j++) sum += row[j]; for (let j = 0; j < n; j++) P[i * n + j] = row[j] / sum;
+      if (i % 60 === 59) yield;
+    }
+    for (let i = 0; i < n; i++) for (let j = 0; j < i; j++) P[i * n + j] = P[j * n + i] = Math.max((P[i * n + j] + P[j * n + i]) / (2 * n), 1e-12);
+    const Y = Float64Array.from(start), G = new Float64Array(n * 2), move = new Float64Array(n * 2), gain = new Float64Array(n * 2).fill(1), Q = new Float64Array(n * n), rate = Math.max(n / exaggeration / 4, 50);
+    let loss = 0;
+    for (let t = 0; t < steps; t++) {
+      const boost = t < early ? exaggeration : 1, momentum = t < early ? .5 : .8; let sum = 0;
+      for (let i = 0; i < n; i++) for (let j = 0; j < i; j++) { const a = Y[i * 2] - Y[j * 2], b = Y[i * 2 + 1] - Y[j * 2 + 1], q = 1 / (1 + a * a + b * b); Q[i * n + j] = q; sum += 2 * q; }
+      G.fill(0); loss = 0; const last = t === steps - 1 || t % 25 === 0;
+      for (let i = 0; i < n; i++) for (let j = 0; j < i; j++) {
+        const q = Q[i * n + j], p = P[i * n + j], f = 4 * (boost * p - q / sum) * q, a = (Y[i * 2] - Y[j * 2]) * f, b = (Y[i * 2 + 1] - Y[j * 2 + 1]) * f;
+        G[i * 2] += a; G[i * 2 + 1] += b; G[j * 2] -= a; G[j * 2 + 1] -= b; if (last) loss += 2 * p * Math.log(p / Math.max(q / sum, 1e-12));
+      }
+      for (let i = 0; i < n * 2; i++) { gain[i] = Math.max(.01, move[i] * G[i] < 0 ? gain[i] + .2 : gain[i] * .8); move[i] = momentum * move[i] - rate * gain[i] * G[i]; Y[i] += move[i]; }
+      keep(Y, t + 1, loss); yield;
+    }
+    return Y;
+  }
+  // The curve UMAP uses on the flat side, 1 / (1 + a·x^2b), fitted to the chosen minimum distance.
+  function curve(minimum, spread = 1) {
+    const xs = Array.from({ length: 300 }, (_, i) => i * 3 * spread / 299), ys = xs.map(x => (x < minimum ? 1 : Math.exp(-(x - minimum) / spread)));
+    let a = 1, b = 1, damping = 1e-3; const error = (a, b) => { let s = 0; xs.forEach((x, i) => { s += (1 / (1 + a * x ** (2 * b)) - ys[i]) ** 2; }); return s; };
+    let now = error(a, b);
+    for (let t = 0; t < 200; t++) {
+      let aa = 0, ab = 0, bb = 0, ga = 0, gb = 0;
+      xs.forEach((x, i) => { if (!x) return; const u = x ** (2 * b), f = 1 / (1 + a * u), r = f - ys[i], da = -u * f * f, db = -2 * a * u * Math.log(x) * f * f; aa += da * da; ab += da * db; bb += db * db; ga += da * r; gb += db * r; });
+      const A = aa * (1 + damping), B = bb * (1 + damping), det = A * B - ab * ab, na = a - (B * ga - ab * gb) / det, nb = b - (A * gb - ab * ga) / det, next = na > 0 && nb > 0 ? error(na, nb) : Infinity;
+      if (next < now) { const small = now - next < 1e-14; a = na; b = nb; now = next; damping /= 5; if (small) break; } else { damping *= 4; if (damping > 1e8) break; }
+    }
+    return { a, b };
+  }
+  // UMAP's view of the data: how strongly each pair belongs together, from 0 to 1.
+  function memberships(D, n, k) {
+    const others = k - 1, near = nearest(D, n, others), W = Array.from({ length: n }, () => new Map()), goal = Math.log2(k);
+    for (let i = 0; i < n; i++) {
+      const d = Array.from({ length: others }, (_, q) => D[i * n + near[i * others + q]]), rho = d.find(v => v > 0) || 0; let lo = 0, hi = Infinity, sigma = 1;
+      for (let t = 0; t < 64; t++) { let s = 0; for (const v of d) s += v - rho > 0 ? Math.exp(-(v - rho) / sigma) : 1; if (Math.abs(s - goal) < 1e-5) break; if (s > goal) { hi = sigma; sigma = (lo + hi) / 2; } else { lo = sigma; sigma = hi === Infinity ? sigma * 2 : (lo + hi) / 2; } }
+      const mean = d.reduce((a, b) => a + b, 0) / k; sigma = Math.max(sigma, 1e-3 * mean);
+      d.forEach((v, q) => W[i].set(near[i * others + q], v - rho > 0 ? Math.exp(-(v - rho) / sigma) : 1));
+    }
+    const pairs = []; for (let i = 0; i < n; i++) W[i].forEach((w, j) => { if (j < i && W[j].has(i)) return; const v = W[j].get(i) || 0; pairs.push([i, j, w + v - w * v]); });
+    return pairs;
+  }
+  function* umap(pairs, n, { minimum = .1, start, steps = 500, seed = 11, keep = () => {} }) {
+    const { a, b } = curve(minimum), random = mulberry(seed), Y = Float64Array.from(start), top = Math.max(...pairs.map(p => p[2]));
+    // Strong pairs are pulled in every round, weaker ones less often. Each pull comes with five random pushes.
+    const used = pairs.filter(p => p[2] >= top / steps), every = used.map(p => top / p[2]), due = every.slice(), pushEvery = every.map(v => v / 5), pushDue = pushEvery.slice(), cap = v => (v > 4 ? 4 : v < -4 ? -4 : v);
+    for (let t = 0; t < steps; t++) {
+      const rate = 1 - t / steps;
+      for (let e = 0; e < used.length; e++) {
+        if (due[e] > t) continue; const i = used[e][0], j = used[e][1];
+        // Both ends of a pair take a turn, as the pair is stored in both directions.
+        for (const [p, q] of [[i, j], [j, i]]) {
+          let x = Y[p * 2] - Y[q * 2], y = Y[p * 2 + 1] - Y[q * 2 + 1], s = x * x + y * y;
+          if (s > 0) { const g = -2 * a * b * s ** (b - 1) / (1 + a * s ** b), gx = cap(g * x) * rate, gy = cap(g * y) * rate; Y[p * 2] += gx; Y[p * 2 + 1] += gy; Y[q * 2] -= gx; Y[q * 2 + 1] -= gy; }
+          const pushes = Math.floor((t - pushDue[e]) / pushEvery[e]);
+          for (let c = 0; c < pushes; c++) { const o = Math.floor(random() * n); if (o === p) continue; x = Y[p * 2] - Y[o * 2]; y = Y[p * 2 + 1] - Y[o * 2 + 1]; s = x * x + y * y; const g = 2 * b / ((.001 + s) * (1 + a * s ** b)); Y[p * 2] += cap(g * x) * rate; Y[p * 2 + 1] += cap(g * y) * rate; }
+        }
+        const pushes = Math.floor((t - pushDue[e]) / pushEvery[e]); due[e] += every[e]; pushDue[e] += pushes * pushEvery[e];
+      }
+      keep(Y, t + 1); yield;
+    }
+    return Y;
+  }
+  const finish = generator => { let r = generator.next(); while (!r.done) r = generator.next(); return r.value; };
+
+  /* ------------------------------------------------------------------ Shapes */
+  // Evenly spread points in a unit square, shifted by the seed and shaken a little so no rows show.
+  function spread(n, seed) {
+    const random = mulberry(seed), a = random(), b = random(), shake = .2 / Math.sqrt(n), fold = v => (v < 0 ? -v : v > 1 ? 2 - v : v);
+    return Array.from({ length: n }, (_, i) => [fold((a + (i + 1) * .7548776662466927) % 1 + gaussian(random) * shake), fold((b + (i + 1) * .5698402909980532) % 1 + gaussian(random) * shake)]);
+  }
+  // Points along a curve by distance walked, so u = 0.5 is halfway along it.
+  function byLength(curve) {
+    const at = [0]; for (let i = 1; i < curve.length; i++) at.push(at[i - 1] + Math.hypot(...curve[i].map((v, c) => v - curve[i - 1][c]))); const length = at.at(-1);
+    return { length, at(u) { const s = clamp(u, 0, 1) * length; let lo = 0, hi = at.length - 1; while (hi - lo > 1) { const m = lo + hi >> 1; if (at[m] <= s) lo = m; else hi = m; } const f = at[hi] > at[lo] ? (s - at[lo]) / (at[hi] - at[lo]) : 0; return curve[lo].map((v, c) => lerp(v, curve[hi][c], f)); } };
+  }
+  const trace = (n, f) => Array.from({ length: n + 1 }, (_, i) => f(i / n));
+  // A flat sheet bent along a curve. The curve is its edge, seen from the side.
+  function sheet(curve, height, inside = () => true) {
+    const line = byLength(curve);
+    return (n, seed) => {
+      // Ask for enough points that n of them miss the hole.
+      let uv = []; for (let ask = n; uv.length < n; ask += Math.ceil((n - uv.length) * 1.1) + 4) uv = spread(ask, seed).filter(([u, v]) => inside(u, v)); uv.length = n;
+      return { X: uv.flatMap(([u, v]) => { const [x, z] = line.at(u); return [x, (v - .5) * height, z]; }), u: uv.map(p => p[0]), v: uv.map(p => p[1]), flat: uv.flatMap(([u, v]) => [(u - .5) * line.length, (v - .5) * height]), far: (i, j) => Math.hypot((uv[i][0] - uv[j][0]) * line.length, (uv[i][1] - uv[j][1]) * height) };
     };
-    const line = (ax, ay, az, bx, by, bz) => { project(ax, ay, az); ctx.moveTo(qx, qy); project(bx, by, bz); ctx.lineTo(qx, qy); };
+  }
+  const TURNS = 1.5, coil = t => { const a = t * TURNS * 2 * Math.PI, r = .3 + .7 * t; return [r * Math.cos(a), r * Math.sin(a)]; };
+  const wave = t => { const a = (t - .5) * 3 * Math.PI; return [Math.sin(a) * .52, Math.sign(a) * (Math.cos(a) - 1) * .52]; };
+  // Points spread evenly over a sphere, seen as height and angle. keep() cuts parts away.
+  function ball(n, seed, keep = () => true) {
+    const random = mulberry(seed), turn = random() * 6.28; let out = [];
+    for (let ask = n; out.length < n; ask += Math.ceil((n - out.length) * 1.1) + 4) { out = []; for (let i = 0; i < ask; i++) { const z = 1 - 2 * (i + .5) / ask, a = (turn + i * 2.399963229728653 + random() * .12) % (2 * Math.PI); if (keep(z, a)) out.push([z, a]); } }
+    out.length = n; return { list: out, X: out.flatMap(([z, a]) => { const r = Math.sqrt(1 - z * z); return [r * Math.cos(a), r * Math.sin(a), z]; }) };
+  }
+  function globe(n, seed) {
+    const { list, X } = ball(n, seed), dot = (i, j) => X[i * 3] * X[j * 3] + X[i * 3 + 1] * X[j * 3 + 1] + X[i * 3 + 2] * X[j * 3 + 2];
+    return { X, u: list.map(([z]) => (z + 1) / 2), v: list.map(([, a]) => 1 - Math.abs(1 - a / Math.PI)), flat: null, far: (i, j) => Math.acos(clamp(dot(i, j), -1, 1)) };
+  }
+  // The same globe without its caps and with a slit down one side. Distances along it have to go around the cuts,
+  // so they are measured over a dense web of short links.
+  const SLIT = .36;
+  function peel(n, seed) {
+    const { list, X } = ball(n, seed, (z, a) => Math.abs(z) < .78 && a > SLIT && a < 2 * Math.PI - SLIT), D = distances(X, n, 3), reach = 2.4 * Math.sqrt(2 * Math.PI * 2 * .78 * .89 / n), sets = Array.from({ length: n }, () => []);
+    for (let i = 0; i < n; i++) for (let j = 0; j < i; j++) if (D[i * n + j] < reach) { sets[i].push(j); sets[j].push(i); } let F = null;
+    const u = list.map(([, a]) => (a - SLIT) / (2 * Math.PI - 2 * SLIT)), v = list.map(([z]) => z / 1.56 + .5);
+    return { X, u, v, flat: list.flatMap(([z, a]) => [(a - Math.PI) * Math.sqrt(1 - z * z), Math.asin(z)]), far(i, j) { F ??= Array.from({ length: n }, (_, s) => shortest(D, n, sets, s)); return F[i][j]; } };
+  }
+  function knot(n, seed) {
+    const line = byLength(trace(1200, t => { const a = t * 2 * Math.PI; return [(Math.sin(a) + 2 * Math.sin(2 * a)) * .36, Math.sin(3 * a) * .42, (Math.cos(a) - 2 * Math.cos(2 * a)) * .36]; })), random = mulberry(seed), shift = random(), u = [], X = [];
+    for (let i = 0; i < n; i++) { const t = ((i + .5) / n + shift) % 1; u.push(t); X.push(...line.at(t).map(v => v + gaussian(random) * .016)); }
+    // A loop has no ends, so its color runs up and back down again.
+    return { X, u: u.map(t => 1 - Math.abs(2 * t - 1)), v: u.map(t => 1 - Math.abs(2 * ((t + .25) % 1) - 1)), order: u, flat: null, far: (i, j) => { const d = Math.abs(u[i] - u[j]); return Math.min(d, 1 - d) * line.length; } };
+  }
+  // Five groups: two small ones side by side, one very wide, two in between. The last number is the width.
+  const CENTERS = [[-.95, -.3, .5, .07], [-.52, -.1, .3, .07], [.7, -.3, .4, .27], [.6, .55, -.75, .12], [-.45, .2, -.8, .12]];
+  function clusters(n, seed) {
+    const random = mulberry(seed), X = [], group = [];
+    for (let i = 0; i < n; i++) { const g = i % CENTERS.length; group.push(g); const [x, y, z, w] = CENTERS[g]; X.push(...[x, y, z].map(c => c + gaussian(random) * w)); }
+    return { X, u: group.map(g => g / 4), v: group.map(g => g / 4), group, flat: null, far: (i, j) => Math.hypot(X[i * 3] - X[j * 3], X[i * 3 + 1] - X[j * 3 + 1], X[i * 3 + 2] - X[j * 3 + 2]) };
+  }
+  // A drawn line: a few control points, joined by a smooth curve through all of them.
+  function smooth(points) {
+    const p = i => points[clamp(i, 0, points.length - 1)], out = [];
+    for (let i = 0; i < points.length - 1; i++) for (let s = 0; s < 12; s++) { const t = s / 12, [a, b, c, d] = [p(i - 1), p(i), p(i + 1), p(i + 2)]; out.push([0, 1].map(q => .5 * (2 * b[q] + (c[q] - a[q]) * t + (2 * a[q] - 5 * b[q] + 4 * c[q] - d[q]) * t * t + (3 * b[q] - a[q] - 3 * c[q] + d[q]) * t ** 3))); }
+    out.push(points.at(-1)); return out;
+  }
+  function drawn(curve) {
+    const xs = curve.map(p => p[0]), ys = curve.map(p => p[1]), cx = (Math.min(...xs) + Math.max(...xs)) / 2, cy = (Math.min(...ys) + Math.max(...ys)) / 2, size = Math.max(Math.max(...xs) - Math.min(...xs), Math.max(...ys) - Math.min(...ys)) / 2 || 1;
+    const line = smooth(curve.map(([x, y]) => [(x - cx) / size, (cy - y) / size])); return sheet(line, clamp(byLength(line).length * .34, .7, 1.8));
+  }
+  // The line in the last scene before anyone has drawn one.
+  const FIRST_LINE = [[14, 12], [38, 9], [62, 9], [82, 13], [90, 24], [80, 35], [58, 38], [36, 41], [17, 46], [10, 56], [20, 66], [42, 68], [64, 70], [84, 76], [88, 88], [70, 92], [48, 92]];
 
-    // Reference disc on the y = 0 plane and the three axes: recessive hairlines behind the data.
-    const disc = set.disc, tip = disc + 0.12;
-    ctx.lineWidth = v3.px(1);
-    ctx.strokeStyle = chrome.grid;
-    ctx.beginPath();
-    for (let k = 1; k * 0.5 < disc; k++) {
-      const a = k * 0.5, b = Math.sqrt(disc * disc - a * a);
-      line(a, 0, -b, a, 0, b); line(-a, 0, -b, -a, 0, b);
-      line(-b, 0, a, b, 0, a); line(-b, 0, -a, b, 0, -a);
-    }
-    for (let k = 0; k <= 96; k++) {
-      project(Math.cos(k / 96 * TAU) * disc, 0, Math.sin(k / 96 * TAU) * disc);
-      if (k) ctx.lineTo(qx, qy); else ctx.moveTo(qx, qy);
-    }
-    ctx.stroke();
-    ctx.strokeStyle = chrome.axis;
-    ctx.beginPath();
-    line(-disc, 0, 0, tip, 0, 0);
-    line(0, 0, -disc, 0, 0, tip);
-    line(0, -set.yTip, 0, 0, set.yTip, 0);
-    ctx.stroke();
+  /* ------------------------------------------------------------------ Scenes */
+  const SCENES = [
+    { id: 'roll', name: 'Swiss roll', make: () => sheet(trace(900, coil), 1.7), pose: { yaw: .62, pitch: .34 }, method: 'isomap', k: 8, path: [[.985, .3], [.2, .3]],
+      text: '<strong>Rolled up, but still a flat sheet.</strong> A and B are close through the air and far apart along the sheet. Isomap follows the links between neighbors, so it can unroll it.',
+      tries: [['16 neighbors', s => { s.method = 'isomap'; s.k = 16; }, 'A few links now jump from one layer to the next. Isomap takes them for real shortcuts, and the whole map bends to fit them.'], ['Use PCA', s => { s.method = 'pca'; }, 'PCA only casts a shadow. Layers that are far apart along the sheet land on top of each other.'], ['Use t-SNE', s => { s.method = 'tsne'; }, 't-SNE keeps most neighbors together, but it tears the sheet and bends the pieces. How they lie next to each other means little.']] },
+    { id: 's', name: 'S-curve', make: () => sheet(trace(900, wave), 1.7), pose: { yaw: .55, pitch: .3 }, method: 'isomap', k: 10, path: [[.03, .4], [.55, .4]],
+      text: '<strong>Two bends in a sheet.</strong> Isomap follows the links around both of them and pulls the S straight.',
+      tries: [['Some noise', s => { s.method = 'isomap'; s.noise = .5; }, 'Points now float off the sheet. Nearly all links still follow it, and Isomap still straightens the S.'], ['More noise', s => { s.method = 'isomap'; s.noise = 1; }, 'Now dozens of links jump across the gaps between the bends, and the S folds in on itself.'], ['Use PCA', s => { s.method = 'pca'; }, 'PCA presses the S flat from one side, so parts of the bends overlap.']] },
+    { id: 'hole', name: 'Torn roll', make: () => sheet(trace(900, coil), 1.7, (u, v) => Math.abs(u - .5) > .13 || Math.abs(v - .5) > .24), pose: { yaw: .62, pitch: .34 }, method: 'isomap', k: 9, path: [[.33, .5], [.67, .5]],
+      text: '<strong>The hole grows.</strong> No link crosses it, so Isomap measures the way around, takes that detour for real distance, and pushes the edges apart.',
+      tries: [['Use LLE', s => { s.method = 'lle'; }, 'LLE only looks at small neighborhoods and never measures a detour. The hole stays in proportion, but the whole sheet comes out squeezed and skewed.']] },
+    { id: 'globe', name: 'Globe', make: () => globe, pose: { yaw: .5, pitch: .3 }, method: 'tsne', k: 10, path: null, ends: ['South pole', 'North pole'], names: ['Latitude', 'Longitude'],
+      text: '<strong>No flat map of a globe is perfect.</strong> Something has to stretch, tear, or overlap. t-SNE tears the globe open and keeps most neighbors together.',
+      tries: [['Use Isomap', s => { s.method = 'isomap'; }, 'Isomap doesn’t tear. The front and the back of the globe land on top of each other, as if someone had stepped on it.']] },
+    { id: 'peel', name: 'Cut globe', make: () => peel, pose: { yaw: 1.32, pitch: .3 }, method: 'isomap', k: 8, path: [[.02, .5], [.98, .5]], ends: ['One side of the slit', 'Other side'],
+      text: '<strong>A few cuts change everything.</strong> Without its caps, and with a slit down one side, the globe opens up like a label peeled off a jar.',
+      tries: [['Use PCA', s => { s.method = 'pca'; }, 'PCA looks straight down on it. The upper and the lower half of the globe land on the same ring.']] },
+    { id: 'knot', name: 'Knot', make: () => knot, pose: { yaw: .1, pitch: .12 }, method: 'isomap', k: 8, path: [[.98, .5], [.4, .5]], ends: ['Along the loop', 'and back'], names: null,
+      text: '<strong>Tangled, but just a loop.</strong> From any point there are only two ways to go. Isomap follows them all the way round and lays out a ring.',
+      tries: [['Use PCA', s => { s.method = 'pca'; }, 'A shadow of the knot keeps its crossings. There, parts that are far apart along the loop look like neighbors.'], ['Use UMAP', s => { s.method = 'umap'; }, 'UMAP finds the ring too, but breaks it into pieces. Those gaps are not in the data.']] },
+    { id: 'groups', name: 'Clusters', make: () => clusters, pose: { yaw: .5, pitch: .3 }, method: 'tsne', k: 10, path: null, names: null,
+      text: '<strong>The sizes are not real.</strong> The green triangles are spread almost four times as wide as the blue dots, yet t-SNE draws every group the same size.',
+      tries: [['Use PCA', s => { s.method = 'pca'; }, 'PCA only casts a shadow, but a shadow keeps sizes. The green triangles stay spread out and the blue dots stay close together.'], ['Perplexity 3', s => { s.method = 'tsne'; s.perplexity = 3; }, 'Each point now looks at only about three others, so t-SNE loses sight of the groups. They swell until they nearly touch.'], ['Use UMAP', s => { s.method = 'umap'; }, 'UMAP packs each group even tighter, and again they all come out the same size.']] },
+    { id: 'own', name: 'Draw your own', make: s => drawn(s.curve), pose: { yaw: .5, pitch: .3 }, method: 'isomap', k: 8, path: [[.02, .5], [.98, .5]],
+      text: '<strong>Draw one line.</strong> It becomes the edge of a sheet, and Isomap tries to lay that sheet flat. Where your line touches itself, the sheet is glued together.',
+      tries: [['Use PCA', s => { s.method = 'pca'; }, 'PCA only picks the best side to look from. Parts of the sheet that lie behind one another land on the same spot.']] },
+  ];
+  const sceneOf = id => SCENES.find(s => s.id === id) || SCENES[0];
+  const METHODS = [
+    { key: 'pca', name: 'PCA', text: 'Looks at the cloud from its widest side, like a shadow on a wall. It can flatten a shape but never unroll it.', uses: [] },
+    { key: 'isomap', name: 'Isomap', text: 'Links every point to its nearest neighbors, measures distances along those links, and lays the points out so the distances fit.', uses: ['k'] },
+    { key: 'lle', name: 'LLE', long: 'Locally linear embedding', text: 'Describes each point as a mix of its neighbors, then looks for a flat layout in which the same mixes still hold.', uses: ['k'] },
+    { key: 'spectral', name: 'Laplacian', long: 'Laplacian eigenmaps', text: 'Treats the links as springs and spreads the points along the two slowest ways the web can swing.', uses: ['k'] },
+    { key: 'tsne', name: 't-SNE', text: 'Starts from PCA’s picture. Then neighbors pull each other together and everyone else pushes apart, step by step.', uses: ['perplexity'] },
+    { key: 'umap', name: 'UMAP', text: 'Starts from a layout like Laplacian eigenmaps. Linked points pull each other together, and randomly picked others push apart.', uses: ['k', 'minimum'] },
+  ];
+  const methodOf = key => METHODS.find(m => m.key === key) || METHODS[1];
 
-    // Axis names sit just past the tips. One that points away from the viewer is painted before the
-    // data, so the surface can pass in front of it; one that points at the viewer is painted after.
-    const labels = [['x', tip + 0.16, 0, 0], ['y', 0, set.yTip + 0.17, 0], ['z', 0, 0, tip + 0.16]].map(([text, x, y, z]) => { project(x, y, z); return { text, x: qx, y: qy, near: qz > 0 }; });
-    const drawLabels = near => {
-      ctx.font = labelFont(v3);
-      ctx.textAlign = 'center';
-      ctx.textBaseline = 'middle';
-      ctx.lineJoin = 'round';
-      ctx.lineWidth = v3.px(3);
-      ctx.strokeStyle = chrome.plot;
-      ctx.fillStyle = chrome.ink;
-      labels.forEach(label => { if (label.near === near) { ctx.strokeText(label.text, label.x, label.y); ctx.fillText(label.text, label.x, label.y); } });
-    };
-    drawLabels(false);
-
-    // Project every point, then bucket by depth so the far side is painted first.
-    const r0 = dotRadius(v3);
-    const nearest = D - R * 1.35, span = R * 2.7;
-    counts.fill(0);
-    for (let i = 0; i < N; i++) {
-      project(X[i], Y[i], Z[i]);
-      const depth = D - qz;
-      SX[i] = qx; SY[i] = qy; SD[i] = depth; SR[i] = r0 * D / depth * Math.sqrt(zoom);
-      const k = clamp(Math.floor((depth - nearest) / span * BUCKETS), 0, BUCKETS - 1);
-      KEY[i] = k;
-      counts[k]++;
-    }
-    for (let k = BUCKETS - 1, total = 0; k >= 0; k--) { starts[k] = total; total += counts[k]; }
-    for (let i = 0; i < N; i++) ORDER[starts[KEY[i]]++] = i;
-
-    // Depth cues: far points are smaller and fade a little toward the surface; near ones cover them.
-    ctx.lineWidth = v3.px(1.1);
-    ctx.strokeStyle = chrome.plot;
-    const front = D - R, depthSpan = 2 * R;
-    for (let j = 0; j < N; j++) {
-      const i = ORDER[j];
-      const fog = clamp(Math.round((SD[i] - front) / depthSpan * (FOGS - 1)), 0, FOGS - 1);
-      ctx.fillStyle = lut[fog][LEVEL[i]];
-      ctx.beginPath();
-      ctx.arc(SX[i], SY[i], SR[i], 0, TAU);
-      ctx.fill();
-      ctx.stroke();
-    }
-    drawLabels(true);
-    marked().forEach(i => ringMark(ctx, v3, SX[i], SY[i], SR[i], LEVEL[i], i === hovered));
+  /* -------------------------------------------------------------------- Data */
+  const DEFAULTS = { n: 700, noise: 0, perplexity: 30, minimum: .1 };
+  const state = { scene: SCENES[0], method: 'isomap', k: 10, ...DEFAULTS, seed: 1, links: true, path: true, color: 'u', ends: [0, 1], curve: FIRST_LINE };
+  let data = null, before = null, since = 1;      // the current points; the ones they replace and how far that change is (1 is done)
+  function buildData() {
+    const { n, seed } = state, made = state.scene.make(state)(n, seed), random = mulberry(seed + 99), X = Float64Array.from(made.X);
+    if (state.noise) for (let i = 0; i < X.length; i++) X[i] += gaussian(random) * state.noise * .13;
+    const D = distances(X, n, 3); let size = 0; for (let i = 0; i < n; i++) size = Math.max(size, Math.hypot(X[i * 3], X[i * 3 + 1], X[i * 3 + 2]));
+    data = { ...made, n, X, D, size, view: null, near: nearest(D, n, 10), order: made.order || made.u, graph: null };
+    // What a map is turned towards: the sheet laid flat, or the shape as first seen.
+    if (made.flat) data.facing = Float64Array.from(made.flat); else { const c = SG3D.camera(state.scene.pose); data.facing = new Float64Array(n * 2); for (let i = 0; i < n; i++) for (let a = 0; a < 3; a++) { data.facing[i * 2] += X[i * 3 + a] * c.right[a]; data.facing[i * 2 + 1] += X[i * 3 + a] * c.up[a]; } }
+    linkUp();
+  }
+  // Links that jump through the air between parts of the shape that are far apart along it.
+  function linkUp() {
+    const graph = data.graph = buildGraph(data.D, data.n, Math.min(state.k, data.n - 1));
+    graph.cuts = data.group ? graph.links.map(() => false) : graph.links.map(([i, j]) => data.far(i, j) > 2.4 * data.D[i * data.n + j] + .12 * data.size); graph.shortcuts = graph.cuts.filter(Boolean).length;
+    measurePath();
+  }
+  // The closest point to a position given as u, v between 0 and 1.
+  function pointAt([u, v]) { let best = 0, d = Infinity; for (let i = 0; i < data.n; i++) { const q = (data.order[i] - u) ** 2 + ((data.v[i] - v) * .4) ** 2; if (q < d) { d = q; best = i; } } return best; }
+  let route = [];
+  function measurePath() {
+    const [a, b] = state.ends, back = new Int32Array(data.n), dist = shortest(data.D, data.n, data.graph.sets, a, back);
+    route = [b]; while (route.at(-1) !== a && back[route.at(-1)] >= 0) route.push(back[route.at(-1)]); data.along = dist[b]; data.air = data.D[a * data.n + b];
   }
 
-  function pick3(event) {
-    const p = v3.toLogical(event), slop = v3.px(3);
-    // Whatever is painted on top under the pointer wins; failing that, the closest point nearby.
-    let best = -1, bestDepth = Infinity;
-    for (let i = 0; i < N; i++) {
-      if (SD[i] < bestDepth && Math.hypot(SX[i] - p.x, SY[i] - p.y) <= SR[i] + slop) { bestDepth = SD[i]; best = i; }
+  /* -------------------------------------------------------------------- Maps */
+  // One result per method. Results that no longer match the settings stay on screen until the new one is ready.
+  const results = {}, stale = new Set(METHODS.map(m => m.key)); let job = null, starts = {};
+  const spreadOf = Y => { let m = 0, s = 0; const n = Y.length / 2; for (let i = 0; i < n; i++) m += Y[i * 2] / n; for (let i = 0; i < n; i++) s += (Y[i * 2] - m) ** 2 / n; return Math.sqrt(s) || 1; };
+  function* compute(key) {
+    const { X, D, n, graph } = data, frames = [], steps = [], perplexity = Math.min(state.perplexity, Math.floor((n - 1) / 3)); let Y;
+    if (key === 'pca') Y = yield* pca(X, n, 3);
+    if (key === 'isomap') Y = yield* isomap(D, n, graph);
+    if (key === 'lle') Y = yield* lle(X, D, n, 3, graph.k);
+    if (key === 'spectral') Y = yield* spectral(linkWeights(graph, n), n);
+    if (key === 'tsne') {
+      const first = yield* pca(X, n, 3), s = spreadOf(first), start = first.map(v => v / s * 1e-4); frames.push(Float32Array.from(start)); steps.push(0);
+      Y = yield* tsne(D, n, { perplexity, start, steps: 750, keep(Y, t) { if (t % 5 === 0) { frames.push(Float32Array.from(Y)); steps.push(t); } } });
     }
-    if (best >= 0) return best;
-    let reach = v3.px(14);
-    for (let i = 0; i < N; i++) {
-      const d = Math.hypot(SX[i] - p.x, SY[i] - p.y);
-      if (d < reach) { reach = d; best = i; }
+    if (key === 'umap') {
+      const pairs = memberships(D, n, graph.k), web = Array.from({ length: n }, () => new Map()), random = mulberry(state.seed + 5); yield;
+      for (const [i, j, w] of pairs) { web[i].set(j, w); web[j].set(i, w); } for (const [i, j] of graph.bridges) if (!web[i].has(j)) { web[i].set(j, .1); web[j].set(i, .1); }
+      let start = yield* spectral(web, n); const big = Math.max(...start.map(Math.abs)) || 1; start = start.map(v => v / big * 10 + gaussian(random) * 1e-4); frames.push(Float32Array.from(start)); steps.push(0);
+      Y = yield* umap(pairs, n, { minimum: state.minimum, start, steps: 500, seed: state.seed + 11, keep(Y, t) { if (t % 4 === 0) { frames.push(Float32Array.from(Y)); steps.push(t); } } });
     }
-    return best;
+    if (!frames.length) { frames.push(Float32Array.from(Y)); steps.push(0); }
+    yield;
+    return finishMap(frames, steps, Y);
   }
-
-  /* -------------------------------------------------------------- 2D view */
-  function niceStep(range) {
-    const rough = range / 7, power = Math.pow(10, Math.floor(Math.log10(rough))), unit = rough / power;
-    return (unit < 1.5 ? 1 : unit < 3.5 ? 2 : unit < 7.5 ? 5 : 10) * power;
+  // Centers every frame, turns the finished map to face the reference (and mirrors it if that fits better), and scores it.
+  function finishMap(frames, steps, Y) {
+    const { n, facing } = data, center = F => { let x = 0, y = 0; for (let i = 0; i < n; i++) { x += F[i * 2] / n; y += F[i * 2 + 1] / n; } for (let i = 0; i < n; i++) { F[i * 2] -= x; F[i * 2 + 1] -= y; } };
+    frames.forEach(center); const last = frames.at(-1), R = Float64Array.from(facing); center(R); let a = 0, b = 0, c = 0, d = 0;
+    for (let i = 0; i < n; i++) { a += last[i * 2] * R[i * 2]; b += last[i * 2] * R[i * 2 + 1]; c += last[i * 2 + 1] * R[i * 2]; d += last[i * 2 + 1] * R[i * 2 + 1]; }
+    const flip = Math.hypot(a - d, b + c) > Math.hypot(a + d, b - c), angle = flip ? Math.atan2(b + c, a - d) : Math.atan2(b - c, a + d), co = Math.cos(angle), si = Math.sin(angle);
+    const half = [];
+    for (const F of frames) { let w = 1e-12, h = 1e-12; for (let i = 0; i < n; i++) { const x = F[i * 2], y = F[i * 2 + 1] * (flip ? -1 : 1); F[i * 2] = co * x - si * y; F[i * 2 + 1] = si * x + co * y; w = Math.max(w, Math.abs(F[i * 2])); h = Math.max(h, Math.abs(F[i * 2 + 1])); } half.push([w, h]); }
+    // Two honest numbers: who is still next to whom, and whether far apart on the map means far apart along the shape.
+    const M = distances(Y, n, 2), near = nearest(M, n, 10), share = new Float32Array(n); let kept = 0;
+    for (let i = 0; i < n; i++) { let same = 0; for (let q = 0; q < 10; q++) for (let r = 0; r < 10; r++) if (data.near[i * 10 + q] === near[i * 10 + r]) { same++; break; } share[i] = same; kept += same / n / 10; }
+    let sx = 0, sy = 0, xx = 0, yy = 0, xy = 0, m = 0; for (let i = 0; i < n; i++) for (let j = i + 1; j < n; j += 3) { const x = data.far(i, j), y = M[i * n + j]; sx += x; sy += y; xx += x * x; yy += y * y; xy += x * y; m++; }
+    const match = (m * xy - sx * sy) / Math.sqrt((m * xx - sx * sx) * (m * yy - sy * sy));
+    return { frames, steps, half, kept, share, match, n };
   }
-
-  function draw2D() {
-    if (!N || !lut.length) return;
-    const ctx = v2.ctx, map = MAPPINGS[mapping];
-    v2.begin();
-    // Margins are in screen pixels: the top one clears the chip, the others hold the axis formulas.
-    const left = v2.px(38), right = v2.px(18), top = v2.px(46), bottom = v2.px(36);
-    const w = SIZE - left - right, h = SIZE - top - bottom;
-    const r = dotRadius(v2), inset = r + v2.px(5);
-    const du = Math.max(box.u1 - box.u0, 1e-6), dv = Math.max(box.v1 - box.v0, 1e-6);
-    // Both axes of the other mappings are lengths, so they share one scale and circles stay round.
-    // The Isomap-style axes are an angle and a height, which have no common scale, so each fills its side.
-    let ku = (w - 2 * inset) / du, kv = (h - 2 * inset) / dv;
-    if (!map.free) ku = kv = Math.min(ku, kv);
-    const uc = (box.u0 + box.u1) / 2, vc = (box.v0 + box.v1) / 2;
-    const cx = left + w / 2, cy = top + h / 2;
-    const px = u => cx + (u - uc) * ku, py = v => cy - (v - vc) * kv;
-
-    ctx.lineWidth = v2.px(1);
-    ctx.strokeStyle = chrome.grid;
-    ctx.beginPath();
-    const uLo = uc - w / 2 / ku, uHi = uc + w / 2 / ku, vLo = vc - h / 2 / kv, vHi = vc + h / 2 / kv;
-    const uStep = niceStep(uHi - uLo), vStep = niceStep(vHi - vLo);
-    for (let u = Math.ceil(uLo / uStep) * uStep; u <= uHi; u += uStep) { ctx.moveTo(px(u), top); ctx.lineTo(px(u), top + h); }
-    for (let v = Math.ceil(vLo / vStep) * vStep; v <= vHi; v += vStep) { ctx.moveTo(left, py(v)); ctx.lineTo(left + w, py(v)); }
-    ctx.stroke();
-    ctx.strokeStyle = chrome.axis;
-    ctx.beginPath();
-    if (uLo < 0 && uHi > 0) { ctx.moveTo(px(0), top); ctx.lineTo(px(0), top + h); }
-    if (vLo < 0 && vHi > 0) { ctx.moveTo(left, py(0)); ctx.lineTo(left + w, py(0)); }
-    ctx.stroke();
-
-    // The axis titles are the handcrafted formulas themselves.
-    ctx.font = labelFont(v2);
-    ctx.fillStyle = chrome.muted;
-    ctx.textAlign = 'center';
-    ctx.textBaseline = 'middle';
-    ctx.fillText(map.axes[0], cx, SIZE - v2.px(17));
-    ctx.save();
-    ctx.translate(v2.px(18), cy);
-    ctx.rotate(-Math.PI / 2);
-    ctx.fillText(map.axes[1], 0, 0);
-    ctx.restore();
-
-    ctx.lineWidth = v2.px(1.1);
-    ctx.strokeStyle = chrome.plot;
-    for (let j = 0; j < N; j++) {
-      const i = SHUFFLE[j];
-      const x = PX[i] = px(U[i]), y = PY[i] = py(V[i]);
-      ctx.fillStyle = lut[0][LEVEL[i]];
-      ctx.beginPath();
-      ctx.arc(x, y, r, 0, TAU);
-      ctx.fill();
-      ctx.stroke();
+  // Works through what is out of date, the method on the stage first, a few milliseconds per frame.
+  function pump(budget) {
+    const end = performance.now() + budget;
+    while (stale.size) {
+      if (!job || !stale.has(job.key) || (stale.has(state.method) && job.key !== state.method)) { const key = stale.has(state.method) ? state.method : [...stale][0]; if (!job || job.key !== key) job = { key, work: compute(key) }; }
+      let step; do step = job.work.next(); while (!step.done && performance.now() < end);
+      if (!step.done) return;
+      const { key } = job; job = null; stale.delete(key); swapIn(key, step.value); if (performance.now() >= end) return;
     }
-    marked().forEach(i => ringMark(ctx, v2, PX[i], PY[i], r, LEVEL[i], i === hovered));
+  }
+  function outdated(...keys) { for (const key of keys) { stale.add(key); if (job?.key === key) job = null; } redraw(); }
+  function swapIn(key, result) {
+    if (key === state.method && results[key]?.n === result.n) hold();
+    results[key] = result; if (key === state.method && waiting) { waiting = false; start(); } drawCard(key); readouts();
   }
 
-  function pick2(event) {
-    const p = v2.toLogical(event);
-    let best = -1, reach = v2.px(14);
-    for (let i = 0; i < N; i++) {
-      const d = Math.hypot(PX[i] - p.x, PY[i] - p.y);
-      if (d < reach) { reach = d; best = i; }
+  /* --------------------------------------------------------------- Stage time */
+  // head runs from 0 (the shape) to 1 (the finished map). Methods that work step by step spend most of it on their steps.
+  const FLY = .24, pose = { yaw: .6, pitch: .3, zoom: 1 }, cam = SG3D.camera({ fov: .42 }), lens = SG3D.camera({ fov: .42 });
+  let head = 0, playing = false, waiting = false, folding = false, rest = 0, swap = 1, from = null, sway = true, phase = 0, alive = 0, last = 0, hovered = -1;
+  const current = () => (results[state.method]?.n === data?.n ? results[state.method] : null), iterative = r => Boolean(r && r.frames.length > 1), byStep = () => ['tsne', 'umap'].includes(state.method);
+  function moment(r) { return byStep() ? { e: clamp(head / FLY, 0, 1), t: r && iterative(r) ? clamp((head - FLY) / (1 - FLY), 0, 1) : 1 } : { e: head, t: 1 }; }
+  // Is the map on the stage, or still the shape?
+  const onMap = () => moment(null).e > .5;
+  // The map as it is on screen right now becomes the start of a short move to whatever comes next.
+  function hold() { from = Float32Array.from(flat); swap = SGLab.reducedMotion ? 1 : 0; }
+
+  let W = new Float32Array(0), P = new Float32Array(0), flat = new Float32Array(0), rank = [];      // world positions, screen positions with fog, map positions
+  function aim() {
+    cam.width = view.width; cam.height = view.height; cam.yaw = pose.yaw + (sway ? .2 * Math.sin(phase) : 0); cam.pitch = pose.pitch; cam.zoom = pose.zoom;
+    const narrow = view.width < 520; cam.distance = frame(cam, 'view', view, narrow ? .94 : .9, .8); cam.shift = [0, -.035]; cam.update();
+  }
+  // How far back a camera has to stand to see every point from the scene's own angle, with a little room to sway.
+  function frame(camera, key, box, w, h) {
+    const id = `${box.width}x${box.height}`, kept = data[key]; if (kept?.id === id) return kept.distance; const points = Array.from({ length: data.n }, (_, i) => [data.X[i * 3], data.X[i * 3 + 1], data.X[i * 3 + 2]]), eye = SG3D.camera({ fov: camera.fov, width: box.width, height: box.height, pitch: state.scene.pose.pitch });
+    const distance = Math.max(...[-.2, 0, .2].map(turn => { eye.yaw = state.scene.pose.yaw + turn; return eye.fit(points, w, h); })); data[key] = { id, distance }; return distance;
+  }
+  // The free part of the stage that shows a finished map largest: all of it, or only what the small picture and the
+  // figures in the corners leave over.
+  function area(half) {
+    const { width: w, height: h } = view, corner = $('peek'), top = 54, left = corner.offsetLeft + corner.offsetWidth + 8, low = corner.offsetTop - 8, legend = $('lengths').offsetWidth && $('lengths').childElementCount ? w - $('lengths').offsetWidth - 26 : w;
+    const boxes = [[14, w - 14, top, low], [left, Math.min(w - 14, legend), top, h - 14], [14, w - 14, top, h - 14]].map(([x0, x1, y0, y1]) => ({ x: (x0 + x1) / 2, y: (y0 + y1) / 2, w: (x1 - x0) / 2, h: (y1 - y0) / 2 })), size = b => Math.min(b.w / half[0], b.h / half[1]);
+    const all = boxes[2], s = size(all) * .96, free = all.x - half[0] * s > left && all.x + half[0] * s < legend; all.w *= .96; all.h *= .96;
+    return (free ? boxes : boxes.slice(0, 2)).reduce((a, b) => (size(b) > size(a) ? b : a));
+  }
+  function mapAt(r, t, w, h, out) {
+    const f = t * (r.frames.length - 1), a = Math.floor(f), b = Math.min(a + 1, r.frames.length - 1), q = f - a, A = r.frames[a], B = r.frames[b], fit = i => Math.min(w / r.half[i][0], h / r.half[i][1]), fa = fit(a), fb = fit(b);
+    for (let i = 0; i < r.n * 2; i++) out[i] = lerp(A[i] * fa, B[i] * fb, q);
+  }
+  function place() {
+    const { n, X, order, size } = data, r = current(), { e, t } = moment(r), d = cam.distance / cam.zoom, unit = Math.tan(cam.fov / 2) * d / (view.height / 2);
+    if (W.length !== n * 3) { W = new Float32Array(n * 3); P = new Float32Array(n * 4); flat = new Float32Array(n * 2); from = null; rank = Array.from({ length: n }, (_, i) => i); }
+    const old = from?.length === flat.length;
+    // While a new map is still being worked out, the last one stays where it is.
+    if (old && (folding || !r)) flat.set(from);
+    else if (r) {
+      const box = area(r.half.at(-1)); mapAt(r, t, box.w * unit, box.h * unit, flat); const x = (box.x - view.width / 2) * unit, y = (view.height / 2 - box.y) * unit - cam.shift[1] * view.height / 2 * unit; for (let i = 0; i < n; i++) { flat[i * 2] += x; flat[i * 2 + 1] += y; }
+      if (swap < 1 && old) { const s = ease(swap); for (let i = 0; i < flat.length; i++) flat[i] = lerp(from[i], flat[i], s); }
     }
-    return best;
+    const mix = since < 1 && before?.length === X.length ? ease(since) : 1, { right: R, up: U } = cam;
+    for (let i = 0; i < n; i++) {
+      let x = X[i * 3], y = X[i * 3 + 1], z = X[i * 3 + 2], f = 1;
+      if (mix < 1) { x = lerp(before[i * 3], x, mix); y = lerp(before[i * 3 + 1], y, mix); z = lerp(before[i * 3 + 2], z, mix); }
+      // The end of the sheet leaves first and the rest follows, so it peels open instead of jumping.
+      if ((r || old) && e > 0) { const q = ease(clamp(e * 1.7 - .7 * (1 - order[i]), 0, 1)), a = flat[i * 2], b = flat[i * 2 + 1]; x = lerp(x, R[0] * a + U[0] * b, q); y = lerp(y, R[1] * a + U[1] * b, q); z = lerp(z, R[2] * a + U[2] * b, q); f = 1 - q; }
+      W[i * 3] = x; W[i * 3 + 1] = y; W[i * 3 + 2] = z; const p = cam.project(x, y, z); P[i * 4] = p[0]; P[i * 4 + 1] = p[1]; P[i * 4 + 2] = p[2]; P[i * 4 + 3] = clamp((p[2] - d + size) / (2 * size), 0, 1) * f;
+    }
+    return { e, d, r };
   }
 
-  /* ----------------------------------------------------------------- Loop */
-  // One requestAnimationFrame handle for everything. request() is a no-op while a frame is already
-  // queued, so toggling rotation or dragging can never stack a second loop.
-  const spinning = () => autoRotate && !inside3 && !active.size && !tween;
-  function request() {
-    if (!frame && !document.hidden && onScreen) frame = requestAnimationFrame(tick);
+  /* ------------------------------------------------------------------ Drawing */
+  const view = SGLab.surface($('view'), () => paint()), small = SGLab.surface($('small'), () => paint());
+  const LEVELS = 28, shade = v => SGLab.ramp(.3 + .7 * v), valueOf = i => (state.color === 'v' && !data.group ? data.v[i] : data.u[i]);
+  let sprites = null;
+  // Dots are drawn once per color and then copied.
+  function makeSprites() {
+    const size = 48, make = paintOn => { const c = document.createElement('canvas'); c.width = c.height = size; const g = c.getContext('2d'); g.translate(size / 2, size / 2); paintOn(g); return c; };
+    const ball = color => g => { const r = 19; g.beginPath(); g.arc(0, 0, r + 4, 0, 7); g.fillStyle = 'rgba(11,13,22,.7)'; g.fill(); const shine = g.createRadialGradient(-r * .35, -r * .4, r * .1, 0, 0, r); shine.addColorStop(0, `color-mix(in srgb,${color} 72%,#fff)`); shine.addColorStop(.6, color); shine.addColorStop(1, `color-mix(in srgb,${color} 72%,#05060b)`); g.beginPath(); g.arc(0, 0, r, 0, 7); g.fillStyle = shine; g.fill(); };
+    sprites = { ramp: Array.from({ length: LEVELS }, (_, i) => make(ball(shade(i / (LEVELS - 1))))), group: CENTERS.map((_, i) => make(g => SGLab.marker(g, i, 0, 0, 16, { ringWidth: 5 }))) };
   }
-  function refresh() { dirty3 = dirty2 = true; request(); }
+  const spriteOf = i => (data.group ? sprites.group[data.group[i]] : sprites.ramp[Math.round(clamp(valueOf(i), 0, 1) * (LEVELS - 1))]);
+  const colorOf = i => (data.group ? SGLab.color(data.group[i]) : shade(clamp(valueOf(i), 0, 1)));
+
+  function drawLinks(ctx, at, e, strength = 1) {
+    const { links, cuts, bridges } = data.graph, usual = 2.6 * Math.sqrt(view.width * view.height * .4 / data.n), batches = Array.from({ length: 7 }, () => []), jumps = [];
+    links.forEach(([i, j], q) => {
+      if (cuts[q]) { jumps.push(i, j); return; }
+      const fog = (at[i * 4 + 3] + at[j * 4 + 3]) / 2, long = Math.hypot(at[i * 4] - at[j * 4], at[i * 4 + 1] - at[j * 4 + 1]);
+      // On a map, a very long link means neighbors were torn apart. Those stay visible but step back.
+      const a = lerp(.46, .09, fog) * lerp(1, clamp(usual / long, .28, 1), e); batches[Math.min(6, Math.floor(a / .46 * 6.99))].push(i, j);
+    });
+    const stroke = (list, color, width) => { if (!list.length) return; ctx.strokeStyle = color; ctx.lineWidth = width; ctx.beginPath(); for (let q = 0; q < list.length; q += 2) { ctx.moveTo(at[list[q] * 4], at[list[q] * 4 + 1]); ctx.lineTo(at[list[q + 1] * 4], at[list[q + 1] * 4 + 1]); } ctx.stroke(); };
+    batches.forEach((list, b) => stroke(list, `rgba(139,158,240,${((b + .6) / 7 * .46 * strength).toFixed(3)})`, 1));
+    if (bridges.length) { ctx.setLineDash([4, 4]); stroke(bridges.flat(), 'rgba(163,166,184,.55)', 1.2); ctx.setLineDash([]); }
+    stroke(jumps, 'rgba(250,178,25,.85)', 1.5);
+  }
+  function drawRoute(ctx, at, width) {
+    const go = () => { ctx.beginPath(); route.forEach((i, q) => (q ? ctx.lineTo(at[i * 4], at[i * 4 + 1]) : ctx.moveTo(at[i * 4], at[i * 4 + 1]))); };
+    ctx.lineJoin = ctx.lineCap = 'round'; const [a, b] = state.ends;
+    ctx.setLineDash([5, 5]); ctx.beginPath(); ctx.moveTo(at[a * 4], at[a * 4 + 1]); ctx.lineTo(at[b * 4], at[b * 4 + 1]); ctx.strokeStyle = 'rgba(11,13,22,.8)'; ctx.lineWidth = width + 1.6; ctx.stroke(); ctx.strokeStyle = '#a3a6b8'; ctx.lineWidth = width * .7; ctx.stroke(); ctx.setLineDash([]);
+    go(); ctx.strokeStyle = 'rgba(11,13,22,.85)'; ctx.lineWidth = width + 3.2; ctx.stroke(); go(); ctx.strokeStyle = SGLab.ink(); ctx.lineWidth = width; ctx.stroke(); ctx.lineCap = 'butt';
+  }
+  function paint() {
+    if (!data || !sprites) return; aim(); const { e, d, r } = place(), ctx = view.ctx, { n } = data;
+    view.begin();
+    if (state.links) drawLinks(ctx, P, r ? e : 0);
+    rank.sort((a, b) => P[b * 4 + 2] - P[a * 4 + 2]); const base = clamp(4.7 * Math.sqrt(600 / n) * Math.min(1, view.width / 620), 2.6, 6.4) * (data.group ? 1.12 : 1);
+    for (const i of rank) { const s = base * 1.2 * Math.min(1.7, d / P[i * 4 + 2]); ctx.globalAlpha = 1 - .62 * P[i * 4 + 3]; ctx.drawImage(spriteOf(i), P[i * 4] - s, P[i * 4 + 1] - s, s * 2, s * 2); } ctx.globalAlpha = 1;
+    if (state.path) drawRoute(ctx, P, 2.6);
+    if (hovered >= 0 && hovered < n) {
+      ctx.strokeStyle = SGLab.ink(); ctx.lineWidth = 1.4; ctx.beginPath(); for (const j of data.graph.sets[hovered]) { ctx.moveTo(P[hovered * 4], P[hovered * 4 + 1]); ctx.lineTo(P[j * 4], P[j * 4 + 1]); } ctx.stroke();
+      for (const j of [...data.graph.sets[hovered], hovered]) { const s = base * (j === hovered ? 2 : 1.5); ctx.drawImage(spriteOf(j), P[j * 4] - s, P[j * 4 + 1] - s, s * 2, s * 2); }
+      ctx.beginPath(); ctx.arc(P[hovered * 4], P[hovered * 4 + 1], base * 1.9, 0, 7); ctx.lineWidth = 2; ctx.stroke();
+    }
+    for (const [q, id] of [[0, 'endA'], [1, 'endB']]) { const b = $(id), i = state.ends[q]; b.hidden = !state.path; if (state.path) b.style.transform = `translate(${P[i * 4].toFixed(1)}px,${P[i * 4 + 1].toFixed(1)}px)`; }
+    drawPeek(); readouts();
+  }
+  // Small pictures: the shape seen by a second camera, or a finished map.
+  const mini = { at: new Float32Array(0) };
+  function drawPeek() {
+    const showShape = onMap(), ctx = small.ctx, { n, X } = data, r = current(); small.begin(); if (mini.at.length !== n * 4) mini.at = new Float32Array(n * 4); const at = mini.at; let known = true;
+    if (showShape) {
+      lens.width = small.width; lens.height = small.height; lens.yaw = pose.yaw + .4 * Math.sin(phase * .8); lens.pitch = pose.pitch; lens.distance = frame(lens, 'small', small, .84, .7); lens.update();
+      for (let i = 0; i < n; i++) { const p = lens.project(X[i * 3], X[i * 3 + 1], X[i * 3 + 2]); at[i * 4] = p[0]; at[i * 4 + 1] = p[1] - 8; }
+    } else if (r) layMap(r, small, at); else known = false;
+    if (known) { dots(ctx, at, Math.max(1.5, small.width / 95)); if (state.path) { ctx.strokeStyle = SGLab.ink(); ctx.lineWidth = 1.4; ctx.beginPath(); route.forEach((i, q) => (q ? ctx.lineTo(at[i * 4], at[i * 4 + 1]) : ctx.moveTo(at[i * 4], at[i * 4 + 1]))); ctx.stroke(); } if (hovered >= 0) { ctx.beginPath(); ctx.arc(at[hovered * 4], at[hovered * 4 + 1], 4, 0, 7); ctx.strokeStyle = SGLab.ink(); ctx.lineWidth = 1.8; ctx.stroke(); } }
+    write($('peekName'), showShape ? 'Shape' : 'Map'); $('peek').setAttribute('aria-label', showShape ? 'Go back to the shape' : 'Go to the map');
+  }
+  function layMap(r, box, at) { const s = Math.min(box.width * .43 / r.half.at(-1)[0], (box.height * .42) / r.half.at(-1)[1]), F = r.frames.at(-1); for (let i = 0; i < r.n; i++) { at[i * 4] = box.width / 2 + F[i * 2] * s; at[i * 4 + 1] = box.height / 2 - F[i * 2 + 1] * s; } }
+  function dots(ctx, at, size) { for (let i = 0; i < data.n; i++) { ctx.fillStyle = colorOf(i); ctx.fillRect(at[i * 4] - size / 2, at[i * 4 + 1] - size / 2, size, size); } }
+
+  $('shelf').innerHTML = METHODS.map((m, i) => `<button type="button" data-key="${m.key}" aria-pressed="false" title="${m.long || m.name} (${i + 1})"><canvas aria-hidden="true"></canvas><span>${m.name}<b></b></span></button>`).join('');
+  const cards = Object.fromEntries(METHODS.map(m => [m.key, SGLab.surface($('shelf').querySelector(`[data-key=${m.key}] canvas`), () => drawCard(m.key))]));
+  function drawCard(key) {
+    const box = cards[key], r = results[key], label = $('shelf').querySelector(`[data-key=${key}] b`); box.resize(); box.begin(); if (!data || r?.n !== data.n) { label.textContent = '…'; return; }
+    const at = new Float32Array(data.n * 4); layMap(r, box, at); dots(box.ctx, at, Math.max(1.4, box.width / 90)); label.textContent = `${Math.round(r.kept * 100)}%`;
+  }
+
+  /* ----------------------------------------------------------------- Playback */
+  const redraw = SGLab.scheduler(tick);
   function tick(now) {
-    frame = 0;
-    const dt = Math.min(0.05, Math.max(0, (now - lastTime) / 1000));
-    lastTime = now;
-    if (tween) {
-      const t = clamp((now - tween.start) / tween.duration, 0, 1), e = 1 - Math.pow(1 - t, 3);
-      yaw = tween.yaw + tween.dYaw * e;
-      pitch = tween.pitch + tween.dPitch * e;
-      zoom = tween.zoom + tween.dZoom * e;
-      if (t >= 1) tween = null;
-      dirty3 = true;
-    } else if (spinning()) {
-      yaw = (yaw + SPIN * dt) % TAU;
-      dirty3 = true;
+    const dt = clamp((now - last) / 1000 || 0, 0, .05); last = now; const moving = since < 1 || swap < 1 || playing;
+    if (stale.size) pump(moving ? 8 : 14);
+    if (since < 1) since = SGLab.reducedMotion ? 1 : Math.min(1, since + dt / .8);
+    if (swap < 1 && current()) swap = Math.min(1, swap + dt / .5);
+    if (waiting || playing) {
+      if (rest > 0) rest -= dt; else if (playing) { head = Math.min(1, head + dt / (byStep() ? 8.5 : 2.8)); if (head >= 1) { setPlaying(false); announce(); } }
     }
-    if (dirty3) { dirty3 = false; draw3D(); }
-    if (dirty2) { dirty2 = false; draw2D(); }
-    if (tween || spinning()) request();
+    const idle = now < alive && !SGLab.reducedMotion && !document.hidden; if (idle && (onMap() || sway)) phase += dt * .7;
+    paint(); if (stale.size || since < 1 || swap < 1 || playing || (waiting && rest > 0) || (idle && (sway || onMap()))) redraw();
+  }
+  const wake = () => { alive = performance.now() + 15000; redraw(); };
+  function setPlaying(on) { playing = on; if (on) folding = false; $('playIcon').setAttribute('href', on ? '#i-pause' : '#i-play'); $('play').setAttribute('aria-label', on ? 'Pause' : 'Play'); if (on) { last = performance.now(); redraw(); } }
+  function seek(t) { folding = false; head = clamp(t, 0, 1); redraw(); }
+  // Runs from the playhead to the map as soon as the method on the stage has its result.
+  function start() { if (!current() || stale.has(state.method)) { waiting = true; redraw(); return; } waiting = false; if (SGLab.reducedMotion) { seek(1); announce(); } else setPlaying(true); }
+  function play() { waiting = false; if (playing) { setPlaying(false); return; } if (head >= 1) seek(0); if (!current()) { waiting = true; redraw(); return; } setPlaying(true); }
+  function pick(method, prepared = false) {
+    const shown = onMap(); if (shown) hold(); state.method = method; told = prepared; setPlaying(false);
+    if (shown) head = byStep() ? FLY : 1; rest = 0; syncControls(); wake(); if (!shown || byStep()) start(); else redraw();
   }
 
-  function flyTo(target) {
-    const dYaw = (((target.yaw - yaw) % TAU) + TAU * 1.5) % TAU - Math.PI;   // the short way round
-    if (SGLab.reducedMotion) {
-      tween = null;
-      yaw += dYaw; pitch = target.pitch; zoom = 1;
-    } else {
-      tween = { start: performance.now(), duration: 560, yaw, pitch, zoom, dYaw, dPitch: target.pitch - pitch, dZoom: 1 - zoom };
+  /* -------------------------------------------------------------- What it says */
+  const write = (el, value) => { if (el.textContent !== value) el.textContent = value; };
+  const plain = (v, digits) => v.toFixed(digits).replace('-', '−');
+  function readouts() {
+    const r = current(), fresh = r && !stale.has(state.method); $('time').value = Math.round(head * 1000); $('time').style.setProperty('--p', `${head * 100}%`); const map = onMap(); $('stage').dataset.view = map ? 'map' : 'shape';
+    let words = head <= 0 ? 'Shape' : head >= 1 ? 'Map' : 'Unrolling'; if (byStep() && r && head > FLY) words = `Step ${r.steps[Math.round(moment(r).t * (r.frames.length - 1))]} of ${r.steps.at(-1)}`; if (waiting) words = 'Working it out…';
+    write($('stepText'), words); $('time').setAttribute('aria-valuetext', words);
+    write($('kept'), fresh ? `${Math.round(r.kept * 100)}%` : '…'); write($('match'), fresh ? plain(r.match, 2) : '…'); if (fresh && !told && remarked !== r) { remarked = r; note(asPrepared() ? state.scene.text : remark(r)); }
+    for (const b of $('views').children) b.setAttribute('aria-pressed', String((b.dataset.value === 'map') === map));
+    $('resetView').hidden = map || ['yaw', 'pitch', 'zoom'].every(k => Math.abs(pose[k] - (state.scene.pose[k] ?? 1)) < .01);
+    const rows = []; if (state.path) rows.push(['', 'Along the links', plain(data.along, 2)], ['air', 'Straight line', plain(data.air, 2)]); if (state.links && data.graph.shortcuts) rows.push(['cut', 'Shortcuts', data.graph.shortcuts]);
+    const html = rows.map(([kind, name, value]) => `<div class="${kind}"><i></i><span>${name}</span><b>${value}</b></div>`).join(''); if ($('lengths').dataset.html !== html) { $('lengths').dataset.html = html; $('lengths').innerHTML = html; }
+  }
+  function announce() { SGLab.touched(); const r = current(); if (r) write($('live'), `${methodOf(state.method).name}: ${Math.round(r.kept * 100)}% of neighbors kept, distances match ${plain(r.match, 2)}.`); }
+  function note(html) { $('noteText').innerHTML = html; }
+  // The prepared texts describe the prepared settings. After any other change the note is worked out from the result.
+  let told = true, remarked = null;
+  const asPrepared = () => { const s = state.scene; return state.method === s.method && state.k === s.k && state.seed === 1 && Object.entries(DEFAULTS).every(([key, value]) => state[key] === value); };
+  function remark(r) {
+    const { id } = state.scene, kind = { globe: 'globe', knot: 'loop', groups: 'groups' }[id] || 'sheet', cuts = data.graph.shortcuts, jumps = cuts === 1 ? 'One link jumps' : `${cuts} links jump`, exact = r.match > .97;
+    const say = {
+      pca: () => (kind === 'groups' ? 'A shadow keeps sizes: wide groups stay wide and small groups stay small.' : r.kept > .9 ? 'This shape is nearly flat already, so its shadow loses very little.' : 'It only casts a shadow. Whatever lies behind something else lands on the same spot.'),
+      isomap: () => (cuts ? `${jumps} between parts that are far apart along the shape${r.match > .95 ? ', but the map still holds.' : `. Isomap takes ${cuts === 1 ? 'it for a real shortcut' : 'them for real shortcuts'}, and the map bends to fit.`}` : exact ? 'Distances on the map match the distances along the shape almost exactly.' : kind === 'groups' ? 'Hardly any links join the groups, so their places rest on a few dashed lines.' : kind === 'globe' ? 'Distances around a globe don’t fit on a page, so the front and the back land on top of each other.' : 'The distances along this shape don’t quite fit on a flat page, so something has to give.'),
+      lle: () => (kind === 'groups' ? 'Nothing ties separate groups together here, so each one shrinks to a dot.' : 'Small neighborhoods fit together, but nothing measures the whole. Overall proportions are not real.'),
+      spectral: () => (kind === 'groups' ? 'Each group swings as one piece, so it shrinks to a dot.' : cuts ? `The links decide everything here, including the ${cuts === 1 ? 'one that jumps' : `${cuts} that jump`} between parts that are far apart.` : kind === 'loop' ? 'The two slowest swings of a loop are a sine and a cosine. Together they draw a ring.' : kind === 'globe' ? 'The slowest swings of a globe run from side to side. Front and back swing together, so they overlap.' : 'The two slowest swings of a long strip both run along its length, so the sheet folds up into a curve.'),
+      tsne: () => (kind === 'groups' ? 'Every group comes out about the same size, however wide it really is.' : kind === 'globe' ? 'The globe is torn open. Most neighbors stay together, except along the tears.' : exact ? 'Here even the long distances come out right, which t-SNE never promises.' : 'Most neighbors stay together, but the shape can tear and bend. How far-apart pieces lie next to each other means little.'),
+      umap: () => (kind === 'groups' ? 'Each group is pulled into a small blob of about the same size, however wide it really is.' : kind === 'globe' ? 'The globe is torn open. Most neighbors stay together, except along the tears.' : state.minimum < .3 ? 'Linked points are pulled tight, so gaps open up. Those gaps are not in the data.' : 'With more distance between points the gaps close up, and the pieces look more like the shape.'),
+    };
+    return `<strong>${methodOf(state.method).name} keeps ${Math.round(r.kept * 100)}% of neighbors.</strong> ${say[state.method]()}`;
+  }
+
+  /* ----------------------------------------------------------------- Controls */
+  const only = { rowK: 'k', rowPerplexity: 'perplexity', rowMinimum: 'minimum' };
+  function syncControls() {
+    const m = methodOf(state.method); write($('methodName'), m.long || m.name); write($('methodText'), m.text);
+    for (const [row, key] of Object.entries(only)) $(row).hidden = !m.uses.includes(key);
+    for (const [id, value, text] of [['k', state.k], ['perplexity', state.perplexity], ['minimum', state.minimum, state.minimum.toFixed(2)], ['count', state.n], ['noise', state.noise, state.noise.toFixed(2)]]) { $(id).value = value; $(id).nextElementSibling.textContent = text ?? value; }
+    $('links').checked = state.links; $('path').checked = state.path; for (const b of $('rail').children) b.setAttribute('aria-pressed', String(b.dataset.id === state.scene.id)); for (const b of $('shelf').children) b.setAttribute('aria-pressed', String(b.dataset.key === state.method));
+    const s = state.scene, names = s.names === undefined ? ['Length', 'Width'] : s.names; $('rowColor').hidden = !names; if (names) [...$('color').children].forEach((b, i) => { b.textContent = names[i]; b.setAttribute('aria-pressed', String(b.dataset.value === state.color)); });
+    const ends = s.id === 'groups' ? null : state.color === 'v' && names ? (names[1] === 'Longitude' ? ['Longitude', 'and back'] : ['One edge', 'Other edge']) : s.ends || ['Start of the sheet', 'End'];
+    write($('legendFrom'), ends ? ends[0] : 'One color and shape per cluster'); write($('legendTo'), ends ? ends[1] : ''); $('legendRamp').hidden = !ends; $('legendRamp').style.background = `linear-gradient(90deg,${[0, .25, .5, .75, 1].map(shade).join(',')})`;
+    $('drawAgain').hidden = s.id !== 'own'; $('reset').hidden = !m.uses.length; SGLab.syncRanges(); SGLab.touched();
+  }
+  // New points: maps of the old ones no longer apply. Quick methods answer at once, the others start over from the shape.
+  function resample({ move = false } = {}) {
+    before = move && W.length ? Float32Array.from(data.X) : null; since = before ? 0 : 1; told = false; const map = onMap(); buildData(); if (state.scene.path === null || state.ends.some(i => i >= data.n)) state.ends = farApart(); measurePath();
+    for (const m of METHODS) { delete results[m.key]; stale.add(m.key); drawCard(m.key); } job = null; from = null; swap = 1; setPlaying(false);
+    if (!byStep()) { results[state.method] = finish(compute(state.method)); stale.delete(state.method); drawCard(state.method); } else if (map) { head = 0; rest = .3; start(); }
+    syncControls(); redraw();
+  }
+  // Without a pair chosen by the scene: some point and the one furthest from it.
+  function farApart() { let b = 0; for (let j = 0; j < data.n; j++) if (data.D[j] > data.D[b]) b = j; return [0, b]; }
+  function openScene(scene, { quiet = false, setup = null } = {}) {
+    before = data && W.length === state.n * 3 ? Float32Array.from(W) : null;
+    Object.assign(state, { scene, method: scene.method, k: scene.k, ...DEFAULTS, color: 'u', links: true, path: Boolean(scene.path) }); if (setup) setup();
+    Object.assign(pose, { zoom: 1 }, scene.pose); sway = true; phase = 0; hovered = -1; buildData(); since = before?.length === data.X.length ? 0 : 1; if (!setup) state.ends = scene.path ? scene.path.map(pointAt) : farApart(); state.ends = state.ends.map(i => clamp(i, 0, data.n - 1)); measurePath();
+    for (const m of METHODS) { delete results[m.key]; stale.add(m.key); drawCard(m.key); } job = null; from = null; swap = 1; head = 0; setPlaying(false); rest = SGLab.reducedMotion ? 0 : 1.5; told = !setup; remarked = null; if (told) note(scene.text); showTries(scene); syncControls(); last = performance.now(); wake(); if (!quiet) start();
+  }
+  function showTries(scene) { $('tries').innerHTML = scene.tries.map(([label], i) => `<button class="try" type="button" data-try="${i}">${label}</button>`).join(''); }
+  $('tries').addEventListener('click', event => {
+    const button = event.target.closest('[data-try]'); if (!button) return; const [, apply, text] = state.scene.tries[button.dataset.try], old = { ...state }; Object.assign(state, { k: state.scene.k, ...DEFAULTS, seed: old.seed, n: old.n }); apply(state); const tested = state.seed === 1 && state.n === DEFAULTS.n; if (tested) note(text);
+    if (state.noise !== old.noise) { buildData(); measurePath(); for (const m of METHODS) stale.add(m.key); job = null; }
+    else { if (state.k !== old.k) { linkUp(); for (const key of ['isomap', 'lle', 'spectral', 'umap']) stale.add(key); } if (state.perplexity !== old.perplexity) stale.add('tsne'); if (state.minimum !== old.minimum) stale.add('umap'); if (job && stale.has(job.key)) job = null; }
+    const method = state.method; state.method = old.method; pick(method, tested);
+  });
+
+  $('rail').innerHTML = SCENES.map(s => `<button class="scene" type="button" data-id="${s.id}" aria-pressed="false"><canvas width="100" height="76" aria-hidden="true"></canvas><span>${s.name}</span></button>`).join('');
+  $('rail').addEventListener('click', event => { const b = event.target.closest('.scene'); if (!b) return; openScene(sceneOf(b.dataset.id)); if (b.dataset.id === 'own') openPad(); });
+  function drawPictures() {
+    const eye = SG3D.camera({ fov: .42 });
+    for (const s of SCENES) {
+      const made = s.make(state)(320, 3), out = $('rail').querySelector(`[data-id=${s.id}] canvas`).getContext('2d'); let size = 0; for (let i = 0; i < 320; i++) size = Math.max(size, Math.hypot(made.X[i * 3], made.X[i * 3 + 1], made.X[i * 3 + 2]));
+      Object.assign(eye, { yaw: s.pose.yaw, pitch: s.pose.pitch, width: 100, height: 76 }); eye.distance = eye.fit(Array.from({ length: 320 }, (_, i) => [made.X[i * 3], made.X[i * 3 + 1], made.X[i * 3 + 2]]), .92, .9); eye.update(); out.clearRect(0, 0, 100, 76);
+      const at = Array.from({ length: 320 }, (_, i) => [i, ...eye.project(made.X[i * 3], made.X[i * 3 + 1], made.X[i * 3 + 2])]).sort((a, b) => b[3] - a[3]);
+      for (const [i, x, y, z] of at) { out.globalAlpha = clamp(1.25 - (z - eye.distance + size) / (2 * size) * .8, .3, 1); out.fillStyle = made.group ? SGLab.color(made.group[i]) : shade(made.u[i]); out.beginPath(); out.arc(x, y, 1.9, 0, 7); out.fill(); }
     }
-    dirty3 = true;
-    request();
   }
-
-  /* ------------------------------------------------------------ Interface */
-  function setStatus(state, message) { SGLab.status($('status'), state, message); }
-  function summary() {
-    return `${whole.format(N)} points sampled ${DATASETS[dataset].on}${noise ? `, noise ${noise.toFixed(2)}` : ''}. ${coarse ? 'Tap' : 'Hover'} a point to find it in the other view${coarse ? '' : '; click to pin it'}.`;
+  $('shelf').addEventListener('click', event => { const b = event.target.closest('button'); if (b) pick(b.dataset.key); });
+  $('k').addEventListener('input', event => { told = false; state.k = Number(event.target.value); linkUp(); outdated('isomap', 'lle', 'spectral', 'umap'); syncControls(); });
+  $('perplexity').addEventListener('input', event => { told = false; state.perplexity = Number(event.target.value); outdated('tsne'); syncControls(); });
+  $('minimum').addEventListener('input', event => { told = false; state.minimum = Number(event.target.value); outdated('umap'); syncControls(); });
+  $('count').addEventListener('input', event => { state.n = Number(event.target.value); state.ends = [0, 0]; buildData(); state.ends = state.scene.path ? state.scene.path.map(pointAt) : farApart(); resample(); });
+  $('noise').addEventListener('input', event => { told = false; state.noise = Number(event.target.value); buildData(); outdated(...METHODS.map(m => m.key)); syncControls(); });
+  $('again').addEventListener('click', () => { state.seed = state.seed % 999 + 1; const pair = state.scene.path; resample({ move: true }); state.ends = pair ? pair.map(pointAt) : farApart(); measurePath(); redraw(); });
+  $('reset').addEventListener('click', () => { told = false; Object.assign(state, { k: state.scene.k, perplexity: DEFAULTS.perplexity, minimum: DEFAULTS.minimum }); linkUp(); outdated('isomap', 'lle', 'spectral', 'umap', 'tsne'); syncControls(); });
+  $('links').addEventListener('change', event => { state.links = event.target.checked; syncControls(); redraw(); });
+  $('path').addEventListener('change', event => { state.path = event.target.checked; syncControls(); redraw(); });
+  $('color').addEventListener('click', event => { const b = event.target.closest('button'); if (!b) return; state.color = b.dataset.value; for (const m of METHODS) drawCard(m.key); syncControls(); redraw(); });
+  $('play').addEventListener('click', () => { rest = 0; play(); }); $('toShape').addEventListener('click', () => { waiting = false; setPlaying(false); seek(0); SGLab.touched(); wake(); }); $('toMap').addEventListener('click', () => { setPlaying(false); if (current()) seek(1); else start(); });
+  $('time').addEventListener('input', event => { waiting = false; setPlaying(false); seek(Number(event.target.value) / 1000); });
+  function show(map) { if (map === onMap()) return; rest = 0; if (map) start(); else { waiting = false; setPlaying(false); if (SGLab.reducedMotion) seek(0); else fold(); } }
+  // Back to the shape, quickly and without the steps in between.
+  function fold() {
+    hold(); swap = 1; folding = true; head = Math.min(head, byStep() ? FLY : 1); const t0 = performance.now(), first = head;
+    const step = now => { const t = clamp((now - t0) / 900, 0, 1); if (playing || waiting || !folding) { folding = false; return; } head = first * (1 - t); if (t < 1) requestAnimationFrame(step); else { folding = false; from = null; SGLab.touched(); wake(); } redraw(); }; requestAnimationFrame(step);
   }
+  $('views').addEventListener('click', event => { const b = event.target.closest('button'); if (b) show(b.dataset.value === 'map'); });
+  $('peek').addEventListener('click', () => show(!onMap()));
 
-  function describe() {
-    const set = DATASETS[dataset], map = MAPPINGS[mapping];
-    $('datasetText').textContent = set.text;
-    $('mappingText').textContent = map.text;
-    $('mappingChip').textContent = `${map.chip} · illustrative`;
-    $('mappingStatus').textContent = `Illustrative formula, not a numerical ${map.real}.`;
-    $('scaleStart').textContent = set.scale[0];
-    $('scaleTitle').textContent = set.scale[1];
-    $('scaleEnd').textContent = set.scale[2];
-    $('statSamples').textContent = whole.format(N);
-    $('statNoise').textContent = noise.toFixed(2);
-    canvas3.setAttribute('aria-label', `3D scatter plot of ${whole.format(N)} points sampled ${set.on}. Color runs from dark at the ${set.scale[0]} to light at the ${set.scale[2]}. Drag or use the arrow keys to rotate, and plus or minus to zoom.`);
-    canvas2.setAttribute('aria-label', `2D scatter plot of the same ${whole.format(N)} points under the ${map.name}, an illustrative handcrafted mapping. Colors match the 3D view.`);
+  const closest = (x, y, reach = 18) => { let best = -1, d = reach * reach; for (let i = 0; i < data.n; i++) { const q = (P[i * 4] - x) ** 2 + (P[i * 4 + 1] - y) ** 2 + (P[i * 4 + 3] * 9) ** 2; if (q < d) { d = q; best = i; } } return best; };
+  function highlight(i, event) {
+    if (i !== hovered) { hovered = i; redraw(); } const r = current(); if (i < 0 || !event) { SGLab.tooltip.hide(); return; }
+    SGLab.tooltip.show(event.clientX, event.clientY, r ? `<b>${r.share[i]} of its 10</b> nearest neighbors in 3D are still nearest on the ${methodOf(state.method).name} map` : `Linked to <b>${data.graph.sets[i].length}</b> neighbors`);
   }
-
-  function tipHTML(i) {
-    return `<div class="tip-row"><i style="--c:${lut[0][LEVEL[i]]}"></i><b>${DATASETS[dataset].readout(base.pos[i])}</b></div>`
-      + `<div class="tip-muted">3D&ensp;x ${signed(X[i])} · y ${signed(Y[i])} · z ${signed(Z[i])}</div>`
-      + `<div class="tip-muted">2D&ensp;u ${signed(U[i])} · v ${signed(V[i])}</div>`;
+  const turning = SG3D.orbit($('view'), pose, {
+    enabled: () => !onMap(), pitch: [-1.4, 1.4], change: () => { if (sway) { pose.yaw += .2 * Math.sin(phase); sway = false; } redraw(); },
+    tap: (x, y, event) => highlight(closest(x, y, 26), event), hover: (x, y, event) => { wake(); highlight(closest(x, y), event); }, leave: () => highlight(-1),
+  });
+  $('resetView').addEventListener('click', () => { turning.stop(); Object.assign(pose, { zoom: 1 }, state.scene.pose); redraw(); $('view').focus({ preventScroll: true }); });
+  for (const [q, id] of [[0, 'endA'], [1, 'endB']]) {
+    const b = $(id); let held = false;
+    b.addEventListener('pointerdown', event => { if (event.button) return; held = true; sway = false; b.setPointerCapture(event.pointerId); event.preventDefault(); b.focus({ preventScroll: true }); });
+    b.addEventListener('pointermove', event => { if (!held) return; const at = view.at(event), i = closest(at.x, at.y, 60); if (i >= 0 && i !== state.ends[1 - q] && i !== state.ends[q]) { state.ends[q] = i; measurePath(); redraw(); } });
+    const drop = () => { held = false; SGLab.touched(); }; b.addEventListener('pointerup', drop); b.addEventListener('pointercancel', drop);
+    // Arrow keys walk to the linked neighbor that lies furthest in that direction on screen.
+    b.addEventListener('keydown', event => { const way = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[event.key]; if (!way) return; event.preventDefault(); event.stopPropagation(); const i = state.ends[q]; let best = -1, far = .5; for (const j of data.graph.sets[i]) { const s = (P[j * 4] - P[i * 4]) * way[0] + (P[j * 4 + 1] - P[i * 4 + 1]) * way[1]; if (s > far && j !== state.ends[1 - q]) { far = s; best = j; } } if (best >= 0) { state.ends[q] = best; measurePath(); redraw(); SGLab.touched(); } });
   }
-  function hover(index, event) {
-    if (index !== hovered) { hovered = index; refresh(); }
-    if (index < 0) SGLab.tooltip.hide(); else SGLab.tooltip.show(event.clientX, event.clientY, tipHTML(index));
+  document.addEventListener('keydown', event => {
+    if (!$('pad').hidden) { if (event.key === 'Escape') closePad(); return; }
+    if (event.target.matches('input,select,textarea') && event.target.type !== 'range' || event.ctrlKey || event.metaKey || event.altKey) return;
+    if (event.key === ' ' && !event.target.matches('button,summary')) { event.preventDefault(); rest = 0; play(); }
+    else if (event.key.toLowerCase() === 'm') show(!onMap()); else if (event.key >= '1' && event.key <= String(METHODS.length)) pick(METHODS[event.key - 1].key);
+  });
+
+  /* ------------------------------------------------------------- Drawing a line */
+  const paper = SGLab.surface($('paper'), () => { if (!pen) hint(); }); let stroke = [], pen = false;
+  function pencil(points, color, width, dash = []) { const ctx = paper.ctx; ctx.strokeStyle = color; ctx.lineWidth = width; ctx.lineCap = ctx.lineJoin = 'round'; ctx.setLineDash(dash); ctx.beginPath(); points.forEach((p, i) => (i ? ctx.lineTo(...p) : ctx.moveTo(...p))); ctx.stroke(); ctx.setLineDash([]); }
+  // An example, faint enough to draw over.
+  function hint() { const s = Math.min(paper.width, paper.height - 90) / 130; paper.begin(); pencil(smooth(FIRST_LINE).map(([x, y]) => [paper.width / 2 + (x - 50) * s, paper.height / 2 + (y - 50) * s]), 'rgba(163,166,184,.34)', 2, [2, 8]); }
+  function openPad() { setPlaying(false); waiting = false; $('pad').hidden = false; stroke = []; paper.resize(); hint(); $('padCancel').focus({ preventScroll: true }); }
+  function closePad() { $('pad').hidden = true; pen = false; $('drawAgain').focus({ preventScroll: true }); }
+  $('drawAgain').addEventListener('click', openPad); $('padCancel').addEventListener('click', closePad);
+  $('paper').addEventListener('pointerdown', event => { if (event.button) return; pen = true; $('paper').setPointerCapture(event.pointerId); const { x, y } = paper.at(event); stroke = [[x, y]]; paper.begin(); event.preventDefault(); });
+  $('paper').addEventListener('pointermove', event => {
+    if (!pen) return; const { x, y } = paper.at(event), at = [clamp(x, 0, paper.width), clamp(y, 0, paper.height)], prev = stroke.at(-1); if (Math.hypot(at[0] - prev[0], at[1] - prev[1]) < 2) return; stroke.push(at); pencil([prev, at], SGLab.ramp(.75), 5);
+  });
+  const lift = () => {
+    if (!pen) return; pen = false; const line = stroke.length > 1 ? byLength(stroke) : { length: 0 }; if (line.length < Math.min(paper.width, paper.height) * .3) { stroke = []; hint(); return; }
+    // Kept as 24 points on a 100 by 100 grid, with the proportions as drawn, so it fits in a link.
+    const low = [0, 1].map(c => Math.min(...stroke.map(p => p[c]))), size = Math.max(...[0, 1].map(c => Math.max(...stroke.map(p => p[c])) - low[c])); state.curve = trace(23, t => line.at(t).map((v, c) => Math.round((v - low[c]) / size * 99))); closePad(); drawPictures(); openScene(sceneOf('own'));
+  };
+  $('paper').addEventListener('pointerup', lift); $('paper').addEventListener('pointercancel', () => { pen = false; });
+
+  /* -------------------------------------------------------------------- Start */
+  SGLab.share(() => {
+    const q = new URLSearchParams({ s: state.scene.id, m: state.method }), put = (key, value, usual) => { if (value !== usual) q.set(key, value); };
+    put('k', state.k, state.scene.k); put('n', state.n, DEFAULTS.n); put('z', state.noise, 0); put('p', state.perplexity, DEFAULTS.perplexity); put('d', state.minimum, DEFAULTS.minimum); put('r', state.seed, 1); put('c', state.color, 'u'); if (!state.links) q.set('l', 0); q.set('a', state.path ? state.ends.join(' ') : ''); if (!onMap() && !playing && !waiting) q.set('v', 'shape');
+    if (state.scene.id === 'own') q.set('w', state.curve.flat().map(v => String(v).padStart(2, '0')).join('')); return q.toString();
+  });
+  function restore(q) {
+    const scene = SCENES.find(s => s.id === q.get('s')); if (!scene) return false; const get = (key, lo, hi, usual, digits = 0) => { const v = parseFloat(q.get(key)); return Number.isFinite(v) ? Number(clamp(v, lo, hi).toFixed(digits)) : usual; };
+    const w = (q.get('w') || '').match(/^\d{40,200}$/) ? q.get('w').match(/\d{4}/g).map(p => [Number(p.slice(0, 2)), Number(p.slice(2))]) : null; if (w && byLength(w).length > 25) state.curve = w;
+    openScene(scene, { quiet: true, setup() {
+      Object.assign(state, { k: get('k', 3, 30, scene.k), n: get('n', 200, 1000, DEFAULTS.n), noise: get('z', 0, 1, 0, 2), perplexity: get('p', 2, 100, DEFAULTS.perplexity), minimum: get('d', 0, .9, DEFAULTS.minimum, 2), seed: get('r', 1, 999, 1), color: q.get('c') === 'v' ? 'v' : 'u', links: q.get('l') !== '0' });
+      if (METHODS.some(m => m.key === q.get('m'))) state.method = q.get('m'); const ends = (q.get('a') || '').split(' ').map(Number), good = ends.length === 2 && ends.every(i => Number.isInteger(i) && i >= 0 && i < state.n) && ends[0] !== ends[1]; state.path = good; state.ends = good ? ends : [0, 1];
+    } });
+    if (!state.path) state.ends = scene.path ? scene.path.map(pointAt) : farApart(); measurePath(); return true;
   }
-  // A click or tap pins a point, so it stays ringed in both views while the 3D view is turned.
-  function pin(index, event) {
-    pinned = index < 0 || index === pinned ? -1 : index;
-    if (pinned >= 0) {
-      setStatus('idle', `Pinned the point ${DATASETS[dataset].readout(base.pos[pinned])}. It stays ringed in both views; ${coarse ? 'tap' : 'click'} empty space to release it.`);
-      if (event.pointerType === 'touch') SGLab.tooltip.show(event.clientX, event.clientY, tipHTML(pinned));
-    } else {
-      setStatus('idle', summary());
-      if (event.pointerType === 'touch') SGLab.tooltip.hide();
-    }
-    refresh();
-  }
-
-  $('dataset').addEventListener('change', event => {
-    dataset = event.target.value;
-    resample();
-    describe();
-    flyTo(DATASETS[dataset].view);
-  });
-  $('mapping').addEventListener('change', event => {
-    mapping = event.target.value;
-    remap();
-    describe();
-    setStatus('idle', `Same points, now shown through the ${MAPPINGS[mapping].name.replace(/^./, c => c.toLowerCase() === 't' ? c : c)}.`);
-  });
-  $('samples').addEventListener('input', event => {
-    $('samplesValue').textContent = whole.format(parseInt(event.target.value, 10));
-    resample();
-    describe();
-  });
-  $('noise').addEventListener('input', event => {
-    noise = parseFloat(event.target.value);
-    $('noiseValue').textContent = noise.toFixed(2);
-    applyNoise();
-    describe();
-    setStatus('idle', summary());
-  });
-  $('regenerate').addEventListener('click', () => {
-    resample(`New sample drawn: ${whole.format(parseInt($('samples').value, 10))} points ${DATASETS[dataset].on}.`);
-    describe();
-  });
-  $('resetView').addEventListener('click', () => {
-    flyTo(DATASETS[dataset].view);
-    setStatus('idle', 'View reset to the default angle and zoom.');
-  });
-  function showRotation() {
-    $('rotateLabel').textContent = autoRotate ? 'Pause rotation' : 'Start rotation';
-    $('rotateIcon').setAttribute('d', autoRotate ? 'M7 5h3.5v14H7zm6.5 0H17v14h-3.5z' : 'M8 5v14l11-7z');
-  }
-  $('toggleRotate').addEventListener('click', () => {
-    autoRotate = !autoRotate;
-    showRotation();
-    setStatus('idle', autoRotate ? 'Rotation on. It holds while the pointer rests on the plot.' : 'Rotation paused. Drag the plot to turn it yourself.');
-    lastTime = performance.now();
-    request();
-  });
-
-  /* ----------------------------------------------------- 3D pointer input */
-  const active = new Map();          // pointers currently pressed on the 3D plot
-  let gesture = null;
-  canvas3.addEventListener('pointerdown', event => {
-    if (event.pointerType === 'mouse' && event.button !== 0) return;
-    try { canvas3.setPointerCapture(event.pointerId); } catch { /* The pointer may already be gone. */ }
-    active.set(event.pointerId, { x: event.clientX, y: event.clientY });
-    if (active.size === 1) gesture = { travel: 0, moved: false };
-    else if (gesture) gesture.moved = true;          // a second finger is a pinch, never a tap
-    tween = null;
-    canvas3.classList.add('is-dragging');
-  });
-  canvas3.addEventListener('pointermove', event => {
-    const held = active.get(event.pointerId);
-    if (!held) {
-      if (event.pointerType !== 'touch' && !active.size) hover(pick3(event), event);
-      return;
-    }
-    const dx = event.clientX - held.x, dy = event.clientY - held.y;
-    if (active.size === 1 && gesture) {
-      gesture.travel += Math.abs(dx) + Math.abs(dy);
-      if (!gesture.moved && gesture.travel > 4) { gesture.moved = true; hover(-1, event); }
-      if (gesture.moved) {
-        yaw = (yaw + dx * 0.01) % TAU;
-        pitch = clamp(pitch + dy * 0.01, -PITCH_MAX, PITCH_MAX);
-      }
-    } else if (active.size === 2) {
-      const other = [...active].find(([id]) => id !== event.pointerId)[1];
-      const before = Math.hypot(held.x - other.x, held.y - other.y), after = Math.hypot(event.clientX - other.x, event.clientY - other.y);
-      if (before > 0) zoom = clamp(zoom * after / before, ZOOM_MIN, ZOOM_MAX);
-    }
-    held.x = event.clientX;
-    held.y = event.clientY;
-    dirty3 = true;
-    request();
-  });
-  function release(event) {
-    if (!active.delete(event.pointerId)) return;
-    if (active.size) return;
-    canvas3.classList.remove('is-dragging');
-    if (gesture && !gesture.moved && event.type === 'pointerup') pin(pick3(event), event);
-    gesture = null;
-    lastTime = performance.now();
-    request();
-  }
-  ['pointerup', 'pointercancel', 'lostpointercapture'].forEach(type => canvas3.addEventListener(type, release));
-  canvas3.addEventListener('pointerenter', event => { if (event.pointerType !== 'touch') inside3 = true; });
-  canvas3.addEventListener('pointerleave', event => {
-    if (event.pointerType === 'touch') return;
-    inside3 = false;
-    hover(-1, event);
-    lastTime = performance.now();
-    request();
-  });
-
-  // Zoom only with Ctrl or Cmd held (a trackpad pinch arrives that way too), so a plain scroll that
-  // happens to cross the plot keeps scrolling the page.
-  let hintTimer = 0, lastHint = 0;
-  canvas3.addEventListener('wheel', event => {
-    if (!event.ctrlKey && !event.metaKey) {
-      const now = performance.now();
-      if (now - lastHint > 4000) {
-        lastHint = now;
-        setStatus('idle', 'Hold Ctrl while scrolling, or pinch, to zoom the 3D view. A plain scroll moves the page.');
-        $('hint3d').classList.add('is-nudged');
-        clearTimeout(hintTimer);
-        hintTimer = setTimeout(() => $('hint3d').classList.remove('is-nudged'), 1800);
-      }
-      return;
-    }
-    event.preventDefault();
-    zoom = clamp(zoom * Math.exp(-event.deltaY * (event.deltaMode === 1 ? 0.05 : 0.0022)), ZOOM_MIN, ZOOM_MAX);
-    tween = null;
-    dirty3 = true;
-    request();
-  }, { passive: false });
-  // Safari reports a trackpad pinch as gesture events instead of Ctrl + wheel.
-  let gestureZoom = 1;
-  canvas3.addEventListener('gesturestart', event => { event.preventDefault(); gestureZoom = zoom; });
-  canvas3.addEventListener('gesturechange', event => {
-    event.preventDefault();
-    if (active.size >= 2) return;                    // touch pinches are already handled as pointers
-    zoom = clamp(gestureZoom * event.scale, ZOOM_MIN, ZOOM_MAX);
-    dirty3 = true;
-    request();
-  });
-  canvas3.addEventListener('keydown', event => {
-    const turn = event.shiftKey ? 0.05 : 0.15;
-    switch (event.key) {
-      case 'ArrowLeft': yaw -= turn; break;
-      case 'ArrowRight': yaw += turn; break;
-      case 'ArrowUp': pitch = clamp(pitch - turn, -PITCH_MAX, PITCH_MAX); break;
-      case 'ArrowDown': pitch = clamp(pitch + turn, -PITCH_MAX, PITCH_MAX); break;
-      case '+': case '=': zoom = clamp(zoom * 1.15, ZOOM_MIN, ZOOM_MAX); break;
-      case '-': case '_': zoom = clamp(zoom / 1.15, ZOOM_MIN, ZOOM_MAX); break;
-      case '0': case 'Home': flyTo(DATASETS[dataset].view); event.preventDefault(); return;
-      case 'Escape': pinned = -1; dirty2 = true; setStatus('idle', summary()); break;
-      default: return;
-    }
-    event.preventDefault();
-    tween = null;
-    dirty3 = true;
-    request();
-  });
-
-  /* ----------------------------------------------------- 2D pointer input */
-  canvas2.addEventListener('pointermove', event => { if (event.pointerType !== 'touch') hover(pick2(event), event); });
-  canvas2.addEventListener('pointerleave', event => { if (event.pointerType !== 'touch') hover(-1, event); });
-  canvas2.addEventListener('click', event => pin(pick2(event), event));
-
-  // A tooltip left behind by a tap goes away as soon as the reader moves on.
-  addEventListener('scroll', () => SGLab.tooltip.hide(), { passive: true });
-  document.addEventListener('pointerdown', event => { if (event.target !== canvas3 && event.target !== canvas2) SGLab.tooltip.hide(); });
-
-  /* ------------------------------------------------------------ Lifecycle */
-  document.addEventListener('visibilitychange', () => {
-    if (document.hidden) { cancelAnimationFrame(frame); frame = 0; } else { lastTime = performance.now(); request(); }
-  });
-  if ('IntersectionObserver' in window) {
-    new IntersectionObserver(entries => {
-      onScreen = entries.some(entry => entry.isIntersecting);
-      if (onScreen) { lastTime = performance.now(); request(); } else { cancelAnimationFrame(frame); frame = 0; }
-    }).observe($('view3d').closest('.views'));
-  }
-  SGLab.onTheme(() => { buildColours(); refresh(); });
-  document.fonts?.ready.then(refresh);
-
-  if (coarse) $('hint3d').textContent = 'Drag to rotate · pinch to zoom';
-  buildColours();
-  showRotation();
-  resample();
-  describe();
+  makeSprites(); drawPictures();
+  const shared = restore(SGLab.saved); if (!shared) openScene(SCENES[0], { quiet: true });
+  SGLab.onTheme(redraw); addEventListener('visibilitychange', wake);
+  if (shared && SGLab.saved.get('v') === 'shape') redraw(); else start();
+  // For the picture script, and for the checks described in docs/verification.md.
+  window.lab = { state, pose, results, SCENES, METHODS, get data() { return data; }, get head() { return head; }, get busy() { return stale.size > 0; }, get route() { return route; }, seek, setPlaying, openScene, sceneOf, pick, resample, still() { sway = false; alive = 0; waiting = false; setPlaying(false); rest = 0; }, finishAll() { while (stale.size) pump(1e9); METHODS.forEach(m => drawCard(m.key)); } };
 })();
 </script>
 </body>

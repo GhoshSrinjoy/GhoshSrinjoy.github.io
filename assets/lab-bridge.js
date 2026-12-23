@@ -1,6 +1,6 @@
 /* Lab kit runtime. Load this synchronously in <head> so window.SGLab exists before a lab's own script runs.
-   A lab sends its height, and its settings when the visitor asks for a link. It receives the theme and the
-   height the page has to offer. */
+   A lab says when it is ready, and sends its height, and its settings when the visitor asks for a link. It
+   receives the theme and the height the page has to offer. */
 window.SGLab = (() => {
   'use strict';
   const root = document.documentElement;
@@ -23,6 +23,22 @@ window.SGLab = (() => {
     if (event.source === parent && event.data?.type === 'sg-theme') applyTheme(event.data.theme);
   });
   const reducedMotion = params.get('motion') === 'off' || matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  /* -------------------------------------------------------------- Missing files */
+  // A script that got lost on the way would leave an empty playground. Say so, and offer another try.
+  function incomplete() {
+    if (document.querySelector('.lab-missing')) return;
+    const bar = document.createElement('div');
+    bar.className = 'lab-missing';
+    bar.setAttribute('role', 'alert');
+    bar.innerHTML = '<p>Part of this playground didn’t load.</p><button class="try" type="button">Try again</button>';
+    bar.querySelector('button').addEventListener('click', () => location.reload());
+    document.body.prepend(bar);
+  }
+  addEventListener('error', event => {
+    if (event.target?.tagName !== 'SCRIPT') return;
+    if (document.body) incomplete(); else document.addEventListener('DOMContentLoaded', incomplete, { once: true });
+  }, true);
 
   /* ------------------------------------------------------------- Room and links */
   // How much height there is to fill. A frame can't see the visitor's window, so the page passes it in.
@@ -204,6 +220,7 @@ window.SGLab = (() => {
     if (!queued) { queued = true; requestAnimationFrame(reportSize); }
   }
   function ready() {
+    if (embedded) parent.postMessage({ type: 'sg-lab-ready' }, '*');
     // Restore accessible names for controls whose labels are visual only.
     for (const control of document.querySelectorAll('input,select,textarea')) {
       if (control.type === 'hidden' || control.getAttribute('aria-label') || control.labels?.length) continue;

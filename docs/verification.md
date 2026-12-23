@@ -82,3 +82,16 @@ Defects fixed, by lab:
 - Checked by driving real pointer and key events: dragging the start, clicking the surface, turning the view, scrubbing the chart, stepping, typing good, bad and hostile formulas, and opening links with nonsense values.
 - Found and fixed while testing: after a change of landscape the run didn't start until the mouse moved, because the last frame of the transition never asked for the next one.
 - Playback inside the page ran at 145 frames per second on the development machine (discrete GPU). Slower hardware, Safari and Firefox were not tested.
+
+## Manifold learning playground, second generation
+
+23 December 2026
+
+- The handcrafted projections were replaced by working implementations of PCA, Isomap, LLE, Laplacian eigenmaps, t-SNE and UMAP, on the studio layout. Shapes turn in 3D and unroll into the map, A and B can be dragged to compare the straight distance with the distance along the links, and visitors can draw a shape of their own.
+- Compared with scikit-learn and umap-learn 0.5.12 on 500 identical points (Swiss roll, S-curve, sphere, clusters). PCA, Isomap, LLE and Laplacian eigenmaps give the same maps: the difference after rotation and scaling is 1.8e-11 or lower on the first three. On fully separate clusters LLE and Laplacian eigenmaps have no single right answer, and the maps differ.
+- t-SNE ends at a loss of 0.475, 0.346, 0.573 and 0.333; scikit-learn reaches 0.457, 0.324, 0.584 and 0.312. Trustworthiness, a standard score for kept neighbors, agrees within 0.003. UMAP builds exactly the same weighted neighbor pairs as umap-learn, and its trustworthiness agrees within 0.001.
+- Every caption and every one-click experiment was run and its picture looked at before its sentence was written. After any other change the caption is worked out from the result; all 48 combinations of shape and method were read back.
+- Checked by driving real pointer and key events: turning, hovering, dragging A and B, drawing lines (also straight ones and ones that cross themselves), all sliders and switches, the keyboard, copied links and links with nonsense values.
+- Checked in Chrome inside its page at 1024x700, 1366x650, 1440x790 and 1920x960 and at 820x1100, in phone emulation at 390x844, in all three themes and with reduced motion. No sideways scrolling and no script errors. All six methods together take about 1.6 seconds for 700 points and 3.5 for 1,000, spread over many frames; playback stayed at the display's 145 frames per second.
+- New for all playgrounds: when a file doesn't arrive, the visitor gets a message and a way to try again. Tested with a server that drops chosen files on purpose.
+- Not tested: Safari, Firefox and real phones.
