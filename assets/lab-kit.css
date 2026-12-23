@@ -1,0 +1,293 @@
+/* ==========================================================================
+   Lab kit: the shared interface of every playground in labs/.
+   Pair with lab-kit.js (window.SGLab). A lab keeps only the rules for its own drawing.
+   The stage fills the whole window. Everything else floats on top of it and can be folded away.
+   1 Tokens  2 Base  3 Studio  4 Toolbar  5 Cards  6 Controls  7 Caption  8 Dock  9 Explanations  10 Small screens
+   ========================================================================== */
+
+@font-face{font-family:Geist;src:url('fonts/geist.woff2') format('woff2');font-weight:100 900;font-display:swap}
+@font-face{font-family:'Geist Mono';src:url('fonts/geist-mono.woff2') format('woff2');font-weight:100 900;font-display:swap}
+
+/* 1 Tokens ---------------------------------------------------------------- */
+/* --plot, --grid, --axis, --s1 to --s8, --ramp, --pos and --neg come from the palettes in lab-kit.js. */
+:root{
+  color-scheme:dark;
+  --bg:#05060b;--plot:#0b0d18;--grid:#1b1e30;--axis:#30344e;
+  --ink:#f4f3ef;--muted:#a9acc0;--faint:#8285a0;
+  --line:rgba(255,255,255,.085);
+  --line-strong:rgba(255,255,255,.19);
+  --a1:#8f6bff;--a2:#4aa3ff;--a3:#3df5cf;--warm:#ffc47a;
+  --grad:linear-gradient(100deg,var(--a1),var(--a2) 55%,var(--a3));
+  /* Status is reserved for state and always ships with an icon and a label. */
+  --good:#4cc38a;--warning:#fab219;--critical:#ff6b6b;
+  --glass:color-mix(in srgb,var(--plot) 72%,transparent);
+  --ease:cubic-bezier(.22,1,.36,1);
+  --sans:Geist,system-ui,-apple-system,'Segoe UI',sans-serif;
+  --mono:'Geist Mono',ui-monospace,'Cascadia Code',Consolas,monospace;
+}
+html[data-theme=ember]{--bg:#0b0608;--muted:#bfaeac;--faint:#988582;--a1:#ff6a3d;--a2:#ff3f8e;--a3:#ffc24d;--warm:#a995ff}
+html[data-theme=acid]{--bg:#050a08;--muted:#a8b7ae;--faint:#7f9187;--a1:#c9ff4a;--a2:#4affc3;--a3:#4ab3ff;--warm:#ff8ad1}
+
+/* 2 Base ------------------------------------------------------------------ */
+*,*::before,*::after{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%;scrollbar-color:rgba(255,255,255,.2) transparent}
+body{margin:0;background:var(--bg);color:var(--ink);font:400 14px/1.5 var(--sans);-webkit-font-smoothing:antialiased;overflow-x:hidden}
+.is-embedded body{background:transparent}
+h1,h2,h3,p,dl,dd{margin:0}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer;-webkit-tap-highlight-color:transparent}
+a{color:inherit}
+canvas,svg{display:block;max-width:100%}
+[hidden]{display:none!important}
+::selection{background:var(--a3);color:#05060b}
+:focus-visible{outline:2px solid var(--a3);outline-offset:2px}
+.mono{font-family:var(--mono)}
+.sr{position:absolute;width:1px;height:1px;margin:-1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.lab-head{display:flex;align-items:center;justify-content:space-between;gap:16px;height:52px;padding:0 20px}
+.is-embedded .lab-head{display:none}
+.lab-head h1{overflow:hidden;font-size:15px;font-weight:550;letter-spacing:-.01em;text-overflow:ellipsis;white-space:nowrap}
+.lab-back{flex:none;font-size:13.5px;text-decoration:none;color:var(--muted);transition:color .25s}
+.lab-back:hover{color:var(--ink)}
+/* Shown by the kit when one of a lab's scripts did not arrive. */
+.lab-missing{display:flex;flex-wrap:wrap;align-items:center;gap:8px 16px;padding:10px 16px;background:color-mix(in srgb,var(--warning) 14%,var(--plot))}
+.lab-missing .try{margin-left:auto}
+
+/* 3 Studio ---------------------------------------------------------------- */
+/* --room is the height the page can offer (lab-kit.js), so the window always fits the screen.
+   Sizes are in em: one font size scales the whole interface with the window. */
+.studio{--gap:.72em;--left:8.1em;--right:22.4em;--l:var(--left);--r:var(--right);position:relative;isolation:isolate;display:grid;height:var(--room,760px);padding:var(--gap);gap:var(--gap);
+  grid-template:"bar bar bar" 2.7em "left free right" minmax(0,1fr) "left note right" auto "left dock right" auto / var(--l) minmax(0,1fr) var(--r);
+  overflow:hidden;font-size:clamp(13px,9.4px + .27vw,15.5px);transition:grid-template-columns .5s var(--ease)}
+.studio[data-left=off]{--l:0px}
+.studio[data-right=off]{--r:0px}
+/* The picture lies under everything. .free is the part that no panel covers: labs center their picture in it. */
+.stage{position:absolute;inset:0;z-index:0;overflow:hidden;background:radial-gradient(ellipse 58% 60% at 50% 44%,color-mix(in srgb,var(--a1) 15%,transparent),transparent 76%),radial-gradient(ellipse 60% 46% at 84% 104%,color-mix(in srgb,var(--a2) 13%,transparent),transparent 72%),radial-gradient(ellipse 46% 40% at 4% -4%,color-mix(in srgb,var(--a3) 7%,transparent),transparent 70%),var(--plot)}
+.stage>canvas{position:absolute;inset:0;width:100%;height:100%}
+.stage>canvas:focus-visible,.free>canvas:focus-visible{outline-offset:-3px;border-radius:12px}
+.free{grid-area:free;position:relative;z-index:1;min-width:0;min-height:0;pointer-events:none}
+.free>*{pointer-events:auto}
+.free>canvas{position:absolute;inset:0;width:100%;height:100%}
+
+/* 4 Toolbar --------------------------------------------------------------- */
+.bar{grid-area:bar;position:relative;z-index:4;display:flex;align-items:center;justify-content:space-between;gap:.6em;min-width:0;pointer-events:none}
+.bar>div{display:flex;align-items:center;gap:.5em;min-width:0}
+.bar>div:first-child{flex:1 1 auto}
+.bar>div:last-child{flex:none}
+.bar>div>*{pointer-events:auto}
+.pill,.card,.caption{background:var(--glass);box-shadow:inset 0 0 0 1px var(--line),inset 0 1px 0 rgba(255,255,255,.055),0 16px 44px -20px rgba(0,0,0,.85);-webkit-backdrop-filter:blur(20px) saturate(1.5);backdrop-filter:blur(20px) saturate(1.5)}
+.pill{display:inline-flex;align-items:center;gap:.5em;height:2.7em;padding:0 .9em;border:0;border-radius:.95em;font-size:1em;white-space:nowrap;color:var(--muted)}
+button.pill{font-weight:500;transition:color .2s,background .2s}
+button.pill:hover{color:var(--ink);background:color-mix(in srgb,var(--ink) 11%,var(--plot))}
+.icons{display:inline-flex;gap:.15em;padding:.25em}
+.icon{position:relative;display:grid;place-items:center;flex:none;width:2.2em;height:2.2em;padding:0;border:0;border-radius:.72em;color:var(--muted);background:none;transition:color .2s,background .2s,transform .3s var(--ease)}
+.icon>svg{width:1.3em;height:1.3em;transition:transform .35s var(--ease)}
+.icon:hover{color:var(--ink);background:rgba(255,255,255,.1)}
+.icon:hover>svg{transform:scale(1.1)}
+.icon:active>svg{transform:scale(.92)}
+.icon:disabled{opacity:.34;cursor:default;background:none}
+.icon:disabled>svg{transform:none}
+.icon[aria-pressed=true]{color:var(--ink)}
+.icon[aria-pressed=true]::after{content:'';position:absolute;left:50%;bottom:.1em;width:.9em;height:2px;border-radius:2px;background:var(--a1);transform:translateX(-50%)}
+
+/* 5 Cards ----------------------------------------------------------------- */
+.card{position:relative;z-index:2;min-width:0;border-radius:1.25em;transition:opacity .28s,transform .5s var(--ease),visibility 0s}
+.scenes{grid-area:left;display:grid;grid-auto-rows:minmax(4em,1fr);gap:.2em;align-self:start;width:var(--left);max-height:100%;padding:.42em;overflow:hidden auto;scrollbar-width:none}
+.controls{grid-area:right;align-self:start;justify-self:end;width:var(--right);max-height:100%;overflow:hidden auto;scrollbar-width:thin}
+.studio[data-left=off] .scenes{opacity:0;visibility:hidden;transform:translateX(-2em);transition:opacity .2s,transform .4s var(--ease),visibility 0s .2s}
+.studio[data-right=off] .controls{opacity:0;visibility:hidden;transform:translateX(2em);transition:opacity .2s,transform .4s var(--ease),visibility 0s .2s}
+/* One scene: a picture with its name under it. */
+.scene{display:grid;grid-template-rows:minmax(0,1fr) auto;gap:.3em;min-width:0;min-height:0;padding:.32em .32em .42em;border:0;border-radius:.92em;font-size:.88em;font-weight:450;line-height:1.2;text-align:center;color:var(--muted);background:none;transition:background .25s,color .25s}
+.scene>canvas,.scene>svg,.scene>img{width:100%;height:100%;min-height:0;border-radius:.7em;object-fit:cover;background:var(--plot);box-shadow:inset 0 0 0 1px var(--line);transition:box-shadow .25s,transform .4s var(--ease)}
+.scene:hover{color:var(--ink);background:rgba(255,255,255,.06)}
+.scene:hover>canvas,.scene:hover>svg,.scene:hover>img{transform:scale(1.03)}
+.scene[aria-pressed=true]{color:var(--ink);background:rgba(255,255,255,.1)}
+.scene[aria-pressed=true]>canvas,.scene[aria-pressed=true]>svg,.scene[aria-pressed=true]>img{box-shadow:0 0 0 2px var(--a1)}
+
+/* A foldable part of the controls. The kit turns the heading into a button and wraps the rest. */
+.sect{padding:.2em 1.05em}
+.sect+.sect{border-top:1px solid var(--line)}
+.sect>header{display:flex;align-items:center;justify-content:space-between;gap:.8em;min-height:2.9em}
+.sect h2{min-width:0;font-size:1em;font-weight:550;line-height:1.3;letter-spacing:-.005em}
+.fold{display:flex;align-items:center;gap:.55em;width:100%;padding:.4em 0;border:0;font:inherit;text-align:left;color:inherit;background:none}
+.fold::before{content:'';flex:none;width:.42em;height:.42em;margin:0 .1em 0 .05em;border:solid var(--faint);border-width:0 1.6px 1.6px 0;transform:translateY(-.1em) rotate(45deg);transition:transform .3s var(--ease),border-color .2s}
+.fold:hover::before{border-color:var(--ink)}
+.sect[data-closed] .fold::before{transform:translateX(-.05em) rotate(-45deg)}
+.sect-body{display:grid;grid-template-rows:minmax(0,1fr);transition:grid-template-rows .38s var(--ease)}
+.sect-body>div{display:grid;gap:.62em;min-width:0;min-height:0;margin-inline:-.35em;padding:0 .35em;overflow:hidden;transition:padding .38s var(--ease),visibility 0s}
+.sect:not([data-closed]) .sect-body>div{padding-bottom:.95em}
+.sect[data-closed] .sect-body{grid-template-rows:minmax(0,0fr)}
+.sect[data-closed] .sect-body>div{visibility:hidden;transition:padding .38s var(--ease),visibility 0s .3s}
+.explain{line-height:1.55;color:var(--muted)}
+.explain strong{font-weight:550;color:var(--ink)}
+
+/* 6 Controls -------------------------------------------------------------- */
+.quiet{flex:none;padding:.2em .5em;margin-right:-.5em;border:0;border-radius:.5em;font-size:.93em;color:var(--muted);background:none;transition:color .2s,background .2s}
+.quiet:hover{color:var(--ink);background:rgba(255,255,255,.09)}
+.try{min-height:2.35em;padding:0 1em;border:0;border-radius:99em;font-size:.96em;font-weight:500;white-space:nowrap;color:var(--ink);background:rgba(255,255,255,.09);box-shadow:inset 0 0 0 1px var(--line-strong);transition:background .25s,box-shadow .25s,transform .3s var(--ease)}
+.try:hover{background:color-mix(in srgb,var(--a1) 26%,rgba(255,255,255,.09));box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--a1) 70%,transparent)}
+.try:active{transform:scale(.96)}
+.try.is-main{color:#05060b;background:var(--ink);box-shadow:none}
+.try.is-main:hover{background:#fff;box-shadow:0 0 0 .3em rgba(255,255,255,.12)}
+.try:disabled{opacity:.4;cursor:default}
+/* A slider on one line: name, track, value. */
+.dial{display:grid;grid-template-columns:minmax(0,7.8em) minmax(0,1fr) 3.5em;align-items:center;gap:.7em;min-height:2em;color:var(--muted)}
+.dial>output{text-align:right;color:var(--ink);font-variant-numeric:tabular-nums}
+.pair{display:flex;align-items:center;justify-content:space-between;gap:.8em;min-height:2.2em;color:var(--muted)}
+label.pair,.dial{cursor:pointer}
+.dial>span:first-child,.pair>span:first-child,.pair>label{transition:color .2s}
+.dial:hover>span:first-child,.pair:hover>span:first-child,.pair:hover>label{color:var(--ink)}
+/* Words with a hover explanation carry a dotted line, so visitors know to ask. */
+.has-tip{text-decoration:underline dotted color-mix(in srgb,var(--muted) 60%,transparent);text-decoration-thickness:1px;text-underline-offset:.28em}
+
+input[type=range]{--p:50%;-webkit-appearance:none;appearance:none;width:100%;height:1.7em;margin:0;background:none;cursor:pointer}
+input[type=range]::-webkit-slider-runnable-track{height:4px;border-radius:9px;background:linear-gradient(90deg,var(--a1) var(--p),rgba(255,255,255,.15) var(--p))}
+input[type=range]::-moz-range-track{height:4px;border-radius:9px;background:rgba(255,255,255,.15)}
+input[type=range]::-moz-range-progress{height:4px;border-radius:9px;background:var(--a1)}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:15px;height:15px;margin-top:-5.5px;border:0;border-radius:50%;background:var(--ink);box-shadow:0 0 0 3px var(--plot),0 1px 6px rgba(0,0,0,.6);transition:box-shadow .2s,transform .2s}
+input[type=range]::-moz-range-thumb{width:15px;height:15px;border:0;border-radius:50%;background:var(--ink);box-shadow:0 0 0 3px var(--plot)}
+input[type=range]:hover::-webkit-slider-thumb,input[type=range]:active::-webkit-slider-thumb{transform:scale(1.12);box-shadow:0 0 0 3px var(--plot),0 0 0 9px color-mix(in srgb,var(--a1) 30%,transparent)}
+input[type=range]:focus-visible{outline-offset:4px;border-radius:9px}
+
+select,input[type=number],input[type=text],textarea{width:100%;min-height:2.4em;padding:.3em .8em;border:0;border-radius:.72em;color:var(--ink);background:rgba(255,255,255,.065);box-shadow:inset 0 0 0 1px var(--line);transition:box-shadow .25s,background .25s}
+select:hover,input[type=number]:hover,input[type=text]:hover,textarea:hover{background:rgba(255,255,255,.1)}
+select{-webkit-appearance:none;appearance:none;padding-right:2.4em;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' fill='none' stroke='%23a9acc0' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m1 1.5 5 5 5-5'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right .8em center;cursor:pointer}
+select option{color:var(--ink);background:var(--plot)}
+select:focus,input[type=number]:focus,input[type=text]:focus,textarea:focus{outline:0;box-shadow:inset 0 0 0 1.5px var(--a3)}
+::placeholder{color:var(--faint)}
+.check{display:inline-flex;align-items:center;gap:.65em;cursor:pointer}
+.check input{-webkit-appearance:none;appearance:none;position:relative;flex:none;width:2.35em;height:1.4em;margin:0;border-radius:9em;background:rgba(255,255,255,.17);transition:background .25s,box-shadow .2s;cursor:pointer}
+.check input::after{content:'';position:absolute;top:.22em;left:.22em;width:.96em;height:.96em;border-radius:50%;background:var(--ink);transition:transform .3s var(--ease),background .2s}
+.check input:checked{background:var(--a1)}
+.check input:checked::after{transform:translateX(.95em)}
+.check input:hover{box-shadow:0 0 0 .3em color-mix(in srgb,var(--a1) 22%,transparent)}
+html[data-theme=acid] .check input:checked::after{background:#0a110e}
+
+.seg{display:inline-flex;gap:.15em;padding:.25em;border-radius:.95em;background:rgba(255,255,255,.055);box-shadow:inset 0 0 0 1px var(--line)}
+.seg.pill{gap:.15em;padding:.25em;background:var(--glass)}
+.seg>button{flex:1 1 auto;min-height:2.2em;padding:0 .95em;border:0;border-radius:.72em;font-weight:500;white-space:nowrap;color:var(--muted);background:none;transition:color .2s,background .2s}
+.seg>button:hover{color:var(--ink);background:rgba(255,255,255,.08)}
+.seg>button[aria-pressed=true]{color:#05060b;background:var(--ink)}
+/* A small text button that switches or cycles something. */
+.chip{min-height:2em;padding:0 .75em;border:0;border-radius:.62em;font-size:.95em;font-weight:500;white-space:nowrap;color:var(--muted);background:rgba(255,255,255,.07);transition:background .2s,color .2s}
+.chip:hover{color:var(--ink);background:rgba(255,255,255,.14)}
+.chip[aria-pressed=true]{color:var(--ink);background:color-mix(in srgb,var(--a1) 32%,transparent)}
+
+.figures{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.7em 1.1em}
+.figures dt{font-size:.93em;color:var(--muted)}
+.figures dd{margin-top:.05em;font-size:1.5em;font-weight:550;line-height:1.2;letter-spacing:-.02em}
+.figures dd small{font-size:.62em;font-weight:450;letter-spacing:0;color:var(--muted)}
+.key{display:grid;gap:.35em;width:10em;font-size:.88em;color:var(--muted)}
+.key .scale-bar{height:.45em;border-radius:9px}
+.key .scale-ends{display:flex;justify-content:space-between;gap:1em}
+.zoomer{flex-direction:column;height:auto}
+.corner{position:absolute;right:0;bottom:0}
+.corner-left{position:absolute;left:0;bottom:0}
+
+/* 7 Caption --------------------------------------------------------------- */
+/* What to notice in this scene, and one-click changes that show it. Folded, only its first words stay. */
+.caption{grid-area:note;position:relative;z-index:2;justify-self:center;display:flex;align-items:center;gap:.6em 1.1em;min-width:0;max-width:min(100%,66em);padding:.62em .55em .62em 1.15em;border-radius:1.2em;line-height:1.5;color:var(--muted)}
+.caption>p{min-width:0;text-wrap:pretty}
+.caption strong{font-weight:550;color:var(--ink)}
+.caption[data-state=error]>p::before{content:'!';display:inline-grid;place-items:center;width:1.3em;height:1.3em;margin-right:.6em;border-radius:50%;font:700 .85em/1 var(--sans);color:#05060b;background:var(--warning)}
+.tries{display:flex;flex:none;flex-wrap:wrap;justify-content:flex-end;gap:.45em;max-width:24em}
+.tries:empty{display:none}
+.caption>.icon{width:1.9em;height:1.9em}
+.caption>.icon>svg{width:1.05em;height:1.05em}
+.studio[data-note=off] .caption{gap:.4em;padding-block:.2em}
+.studio[data-note=off] .caption>p{overflow:hidden;max-width:30em;text-overflow:ellipsis;white-space:nowrap}
+.studio[data-note=off] .tries{display:none}
+.studio[data-note=off] .caption>.icon>svg{transform:rotate(180deg)}
+
+/* 8 Dock ------------------------------------------------------------------ */
+.dock{grid-area:dock;display:flex;flex-direction:column-reverse;overflow:hidden}
+.transport{display:flex;align-items:center;gap:.5em .8em;min-height:3.5em;padding:.4em .55em .4em .6em}
+.transport-row{display:flex;flex:none;align-items:center;gap:.1em}
+.play{display:grid;place-items:center;flex:none;width:2.7em;height:2.7em;margin:0 .15em;padding:0;border:0;border-radius:50%;color:#05060b;background:var(--ink);transition:background .2s,box-shadow .25s,transform .3s var(--ease)}
+.play>svg{width:1.4em;height:1.4em}
+.play:hover{background:#fff;box-shadow:0 0 0 .35em color-mix(in srgb,var(--a1) 38%,transparent)}
+.play:active{transform:scale(.94)}
+.transport-text{flex:none;min-width:8.4em;color:var(--muted);font-variant-numeric:tabular-nums}
+.moment{flex:1 1 8em;min-width:4em}
+.dock-title{flex:1 1 auto;min-width:0;overflow:hidden;color:var(--muted);text-align:right;text-overflow:ellipsis;white-space:nowrap}
+.dock-tools{display:flex;flex:none;align-items:center;gap:.35em;margin-left:auto}
+.dock-fold{display:inline-flex;align-items:center;gap:.4em;padding-right:.5em}
+.dock-fold>svg{width:1.15em;height:1.15em;transition:transform .4s var(--ease)}
+.studio[data-bottom=off] .dock-fold>svg{transform:rotate(180deg)}
+/* The part that folds: a chart, or a row of results. The transport row stays. */
+.dock-body{--h:8.6em;height:var(--h);min-width:0;border-bottom:1px solid var(--line);transition:height .45s var(--ease),opacity .3s,visibility 0s}
+.studio[data-bottom=off] .dock-body{height:0;opacity:0;visibility:hidden;border-bottom-color:transparent;transition:height .45s var(--ease),opacity .2s,visibility 0s .3s}
+.when-open,.when-folded{display:none}
+.studio:not([data-bottom=off]) .when-open,.studio[data-bottom=off] .when-folded{display:block}
+.strip{position:relative;height:var(--h)}
+.strip>canvas{position:absolute;inset:0;width:100%;height:100%}
+/* Results side by side: picture, name, one number. Picking one puts it on the stage. A .shelf is one row that
+   folds with the dock, .tiles are a block in a panel (--across says how many next to each other). */
+.shelf{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(7.6em,1fr);gap:.3em;height:var(--h);padding:.5em;overflow:auto hidden;scrollbar-width:none}
+.tiles{display:grid;grid-template-columns:repeat(var(--across,3),minmax(0,1fr));gap:.2em;margin:0 -.5em}
+:is(.shelf,.tiles)>button{display:grid;grid-template-rows:minmax(0,1fr) auto;gap:.35em;min-width:0;min-height:0;padding:.36em .36em .42em;border:0;border-radius:.92em;font-size:.95em;line-height:1.3;text-align:left;color:var(--muted);background:none;transition:background .25s,color .25s}
+:is(.shelf,.tiles)>button>:is(canvas,svg){width:100%;height:100%;min-height:0;border-radius:.66em;background:var(--plot);box-shadow:inset 0 0 0 1px var(--line);transition:box-shadow .25s}
+.tiles>button{font-size:.9em}
+.tiles>button>span{gap:.25em;padding:0 .1em}
+.tiles>button>:is(canvas,svg){height:auto;aspect-ratio:var(--shape,1.45)}
+:is(.shelf,.tiles)>button>span{display:flex;justify-content:space-between;gap:.4em;padding:0 .2em;overflow:hidden;white-space:nowrap}
+:is(.shelf,.tiles)>button b{font-weight:500;color:var(--ink);font-variant-numeric:tabular-nums}
+:is(.shelf,.tiles)>button:hover{color:var(--ink);background:rgba(255,255,255,.06)}
+:is(.shelf,.tiles)>button[aria-pressed=true]{color:var(--ink);background:rgba(255,255,255,.1)}
+:is(.shelf,.tiles)>button[aria-pressed=true]>:is(canvas,svg){box-shadow:0 0 0 2px var(--a1)}
+
+/* 9 Explanations ---------------------------------------------------------- */
+/* One bubble per document. The kit fills it from the texts a lab registers with SGLab.explain(). */
+.lab-tip{position:fixed;top:0;left:0;z-index:50;max-width:min(19.5rem,calc(100vw - 24px));padding:.7rem .85rem;border-radius:.85rem;font-size:13.5px;line-height:1.5;color:var(--muted);background:color-mix(in srgb,var(--ink) 7%,var(--plot));box-shadow:inset 0 0 0 1px var(--line-strong),0 18px 50px -12px #000;pointer-events:none;opacity:0;visibility:hidden;transition:opacity .16s,visibility 0s .16s}
+.lab-tip.is-on{opacity:1;visibility:visible;transition:opacity .16s}
+.lab-tip>b:first-child{display:flex;align-items:center;justify-content:space-between;gap:1rem;font-weight:600;color:var(--ink)}
+.lab-tip b{font-weight:550;color:var(--ink)}
+.lab-tip .tip-row{display:flex;align-items:center;gap:8px}
+.lab-tip .tip-row i{flex:none;width:9px;height:9px;border-radius:50%;background:var(--c)}
+.lab-tip .tip-row b{margin-left:auto;padding-left:1rem;font-variant-numeric:tabular-nums}
+kbd{display:inline-block;min-width:1.7em;padding:.12em .45em;border-radius:.4em;font:500 11px/1.5 var(--mono);text-align:center;color:var(--ink);background:rgba(255,255,255,.12);box-shadow:inset 0 0 0 1px var(--line-strong)}
+/* The same texts as a list, for touch screens and for everyone who likes to read first. */
+.sheet{width:min(46rem,calc(100vw - 32px));max-height:min(44rem,calc(100vh - 32px));padding:0;border:1px solid var(--line-strong);border-radius:1.4rem;color:var(--ink);background:color-mix(in srgb,var(--ink) 5%,var(--plot));box-shadow:0 40px 120px -20px #000;overflow:hidden auto;scrollbar-width:thin}
+.sheet::backdrop{background:color-mix(in srgb,var(--bg) 66%,transparent);-webkit-backdrop-filter:blur(5px);backdrop-filter:blur(5px)}
+.sheet>header{position:sticky;top:0;z-index:1;display:flex;align-items:center;justify-content:space-between;gap:1rem;padding:1.05rem 1.1rem .85rem 1.5rem;background:inherit}
+.sheet h2{font-size:1.25rem;font-weight:550;letter-spacing:-.02em}
+.sheet h3{margin:1.3rem 0 .2rem;font-size:.93rem;font-weight:550;color:var(--muted)}
+.sheet>div{padding:0 1.5rem 1.5rem}
+.sheet dl{display:grid;grid-template-columns:minmax(8rem,11.5rem) minmax(0,1fr)}
+.sheet dt,.sheet dd{padding:.55rem 0;border-top:1px solid var(--line)}
+.sheet dt{padding-right:1rem;font-weight:500}
+.sheet dd{color:var(--muted)}
+.sheet dt kbd{margin-left:.45rem}
+
+/* 10 Small screens -------------------------------------------------------- */
+@media(max-width:1180px) and (min-width:861px){.studio{--left:7.2em;--right:20.9em}.dial{grid-template-columns:minmax(0,7em) minmax(0,1fr) 3.2em}}
+/* Everything stacks: the picture first, then what drives it, then the settings. */
+@media(max-width:860px){
+  .studio{--gap:.6em;--tall:clamp(340px,118vw,560px);height:auto;font-size:14.5px;grid-template:"bar" 2.7em "free" calc(var(--tall) - 2.7em - 3*var(--gap)) "dock" auto "note" auto "left" auto "right" auto / minmax(0,1fr);gap:var(--gap);transition:none}
+  .stage{inset:0 0 auto;height:var(--tall)}
+  .panel-toggle{display:none!important}
+  .card,.caption{-webkit-backdrop-filter:none;backdrop-filter:none;background:color-mix(in srgb,var(--ink) 4%,var(--plot))}
+  .dock{flex-direction:column;margin-top:.3em}
+  .dock-body{border-top:1px solid var(--line);border-bottom:0}
+  .scenes{display:grid;grid-auto-flow:column;grid-auto-rows:auto;grid-auto-columns:6.4em;width:auto;overflow:auto hidden;scroll-snap-type:x proximity}
+  .scene{align-content:start;grid-template-rows:auto auto;scroll-snap-align:start}
+  .scene>canvas,.scene>svg,.scene>img{height:auto;aspect-ratio:1.45}
+  .controls{width:auto;max-height:none}
+  .caption{justify-self:stretch;flex-wrap:wrap;max-width:none;padding:.8em 1.1em .9em}
+  .caption>p{flex:1 1 100%}
+  .caption>.icon{display:none}
+  .tries{justify-content:flex-start;max-width:none}
+  .transport{flex-wrap:wrap}
+  .dock-title{display:none!important}
+  .dial{grid-template-columns:minmax(0,9em) minmax(0,1fr) 3.6em;min-height:2.5em}
+  .pair{min-height:2.7em}
+}
+@media(max-width:520px){
+  .key,.when-roomy{display:none}
+  .sheet dl{grid-template-columns:1fr}
+  .sheet dd{padding-top:0;border-top:0}
+  .bar .pill{font-size:.96em}
+}
+/* For pictures of the bare stage (?panels=none): scripts/capture_labs.mjs. */
+.is-bare .bar,.is-bare .card,.is-bare .caption,.is-bare .handle{display:none!important}
+.is-bare .studio{grid-template:"free" minmax(0,1fr)/minmax(0,1fr);padding:2em}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}

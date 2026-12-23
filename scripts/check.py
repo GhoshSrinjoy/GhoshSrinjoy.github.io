@@ -34,6 +34,7 @@ class Document(HTMLParser):
         if 'id' in attrs:self.ids.append(attrs['id'])
         for attr in ('href','src','data-launch-lab'):
             if attr in attrs:self.links.append(attrs[attr])
+        if 'srcset' in attrs:self.links+=[part.split()[0] for part in attrs['srcset'].split(',')]
         if tag=='script' and not attrs.get('src') and attrs.get('type','') not in ('application/ld+json','application/json'):
             self.inline=True;self.content=[]
     def handle_data(self,data):
@@ -73,7 +74,7 @@ for file,doc in documents.items():
         link_count+=1
 for file in (ROOT/'assets').glob('*.js'):check_js(file.read_text(encoding='utf-8'),str(file.relative_to(ROOT)))
 for file in (ROOT/'assets').glob('*.css'):
-    for url in re.findall(r'url\([\'"]?([^\)\'\"]+)',file.read_text()):
+    for url in re.findall(r'url\([\'"]?([^\)\'\"]+)',file.read_text(encoding='utf-8')):
         if not urlsplit(url).scheme and not (file.parent/url).exists():errors.append(str(file.relative_to(ROOT))+': missing CSS resource '+url)
 # What search engines read. Every indexable page needs its own title and description, one H1 and a
 # canonical link, and the sitemap has to list exactly those pages.

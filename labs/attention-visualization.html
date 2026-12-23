@@ -6,32 +6,42 @@
 <meta name="robots" content="noindex">
 <title>Attention playground | Srinjoy Ghosh</title>
 <link rel="icon" type="image/svg+xml" href="../assets/favicon.svg">
-<link rel="stylesheet" href="../assets/lab.css">
-<script src="../assets/lab-bridge.js"></script>
+<link rel="stylesheet" href="../assets/lab-kit.css">
+<script src="../assets/lab-kit.js"></script>
 <style>
-  .sentence{flex:1 1 260px;max-width:460px;padding:0 4px 0 12px}
-  .sentence svg{flex:none;width:15px;height:15px}
-  .studio .sentence input{flex:1;min-width:0;padding:0 8px 0 2px;border:0;box-shadow:none;background:none;color:var(--ink)}
+  .sentence{flex:0 1 38em;min-width:0;padding:0 .3em 0 .9em}
+  .sentence svg{flex:none;width:1.1em;height:1.1em}
+  .sentence input{flex:1;min-width:0;min-height:2.2em;padding:0 .6em 0 .2em;border-radius:.6em;box-shadow:none;background:none}
+  .sentence input:hover{background:rgba(255,255,255,.05)}
   .sentence:focus-within{box-shadow:inset 0 0 0 1.5px var(--a3)}
-  .sentence input:focus-visible{outline:none}
+  .sentence input:focus{outline:none;box-shadow:none}
   /* The sentence itself: every word is a button, and the picked one does the looking. */
-  .words{position:absolute;z-index:1;left:14px;right:14px;display:flex;flex-wrap:wrap;justify-content:center;gap:var(--line-gap,0) var(--gap,8px);pointer-events:none}
-  .stage:not([data-view=arcs]) .words{display:none}
-  .word{display:grid;justify-items:center;gap:7px;padding:0;border:0;background:none;color:var(--ink);pointer-events:auto}
-  .word>span{padding:.24em .5em .28em;border-radius:.45em;font-size:var(--fs,22px);font-weight:500;line-height:1.2;letter-spacing:-.015em;white-space:nowrap;color:var(--on,var(--ink));background:var(--fill,transparent);max-width:min(240px,80vw);overflow:hidden;text-overflow:ellipsis;transition:box-shadow .2s}
-  .word>b{min-height:16px;font-size:12.5px;font-weight:500;line-height:1.3;color:var(--ink);text-shadow:0 0 5px var(--plot),0 0 5px var(--plot);font-variant-numeric:tabular-nums}
+  .words{position:absolute;z-index:1;left:.6em;right:.6em;display:flex;flex-wrap:wrap;justify-content:center;gap:var(--line-gap,0) var(--gap,8px);pointer-events:none}
+  .stage:not([data-view=arcs])~.free .words{display:none}
+  .word{display:grid;justify-items:center;gap:.5em;padding:0;border:0;background:none;color:var(--ink);pointer-events:auto}
+  .word>span{padding:.24em .5em .28em;border-radius:.45em;font-size:var(--fs,22px);font-weight:500;line-height:1.2;letter-spacing:-.015em;white-space:nowrap;color:var(--on,var(--ink));background:var(--fill,transparent);max-width:min(11em,80vw);overflow:hidden;text-overflow:ellipsis;transition:box-shadow .2s}
+  .word>b{min-height:1.3em;font-size:max(.95em,calc(var(--fs,22px)*.44));font-weight:500;line-height:1.3;color:var(--ink);text-shadow:0 0 5px var(--plot),0 0 5px var(--plot);font-variant-numeric:tabular-nums}
   .word>b.is-low{color:var(--faint);font-weight:400}
   .word.is-off>span{opacity:.38}
   .word:hover>span{box-shadow:0 0 0 1.5px var(--line-strong)}
   .word[data-pair]>span{box-shadow:0 0 0 1.5px var(--ink)}
-  .word[aria-pressed=true]>span{color:#05060b;background:var(--ink);box-shadow:0 0 0 4px rgba(244,243,239,.16)}
-  .moment{display:block;width:calc(var(--rail) - 26px)}
-  .sums{display:grid;gap:7px;margin:0;font-size:13px;color:var(--muted)}
-  .sums>div{display:flex;justify-content:space-between;gap:12px}
-  .sums dt,.sums dd{margin:0}
+  .word[aria-pressed=true]>span{color:#05060b;background:var(--ink);box-shadow:0 0 0 .18em color-mix(in srgb,var(--ink) 16%,transparent)}
+  /* One row per head: its table in small, its name, and what the picked word gets from it. */
+  .heads{display:grid;gap:.12em;margin:0 -.55em}
+  .heads>button{display:grid;grid-template-columns:2.5em minmax(0,auto) minmax(0,1fr);align-items:center;gap:.75em;padding:.3em .55em .3em .35em;border:0;border-radius:.8em;text-align:left;color:var(--muted);background:none;transition:background .25s,color .25s}
+  .heads canvas{width:2.5em;height:2.5em;border-radius:.5em;background:var(--plot);box-shadow:inset 0 0 0 1px var(--line)}
+  .heads span{font-weight:500;white-space:nowrap}
+  .heads b{overflow:hidden;font-size:.94em;font-weight:400;text-align:right;text-overflow:ellipsis;white-space:nowrap;font-variant-numeric:tabular-nums}
+  .heads>button:hover{color:var(--ink);background:rgba(255,255,255,.06)}
+  .heads>button[aria-pressed=true]{color:var(--ink);background:rgba(255,255,255,.1)}
+  .heads>button[aria-pressed=true] canvas{box-shadow:0 0 0 2px var(--a1)}
+  .sums{display:grid;gap:.45em;margin:0;color:var(--muted)}
+  .sums>div{display:flex;justify-content:space-between;gap:1em}
   .sums dd{color:var(--ink);font-variant-numeric:tabular-nums}
-  #strips{display:block;width:100%;height:66px}
-  @media(max-width:520px){.moment{width:150px}.sentence{flex-basis:100%;max-width:none}.stage{height:440px}#key{display:none}}
+  #strips{display:block;width:100%;height:5em}
+  #pairName{overflow:hidden;text-overflow:ellipsis}
+  @media(max-width:860px){.sentence{flex:1 1 auto}}
+  @media(max-width:520px){.sentence svg{display:none}.sentence{padding-left:.3em}.bar .seg>button{padding:0 .6em}.bar:has(#text:focus)>div:last-child{display:none}}
 </style>
 </head>
 <body>
@@ -48,52 +58,54 @@
     <a class="lab-back" href="../spaces/attention-visualization/">&larr; Back to portfolio</a>
   </header>
   <div class="studio">
-    <div class="rail" id="rail" role="group" aria-label="Examples"></div>
-
-    <section class="stage" id="stage" data-view="arcs" aria-label="Attention">
+    <div class="stage" id="stage" data-view="arcs"></div>
+    <section class="free" id="free" aria-label="Attention">
       <canvas id="view" tabindex="0" role="img" aria-label="Which words the picked word looks at. Left and right pick another word, up and down another pair."></canvas>
       <div class="words" id="words" role="group" aria-label="Words. Pick the one that looks."></div>
-      <div class="hud hud-top">
-        <label class="pill sentence"><svg aria-hidden="true"><use href="#i-pen"/></svg><span class="sr">Sentence, up to 16 words</span><input type="text" id="text" maxlength="140" autocomplete="off" spellcheck="false" enterkeyhint="done"></label>
-        <div class="hud-side"><div class="pill seg" id="views" role="group" aria-label="View"><button type="button" data-value="arcs" aria-pressed="true">Arcs</button><button type="button" data-value="matrix" aria-pressed="false">Matrix</button><button type="button" data-value="steps" aria-pressed="false">Steps</button></div></div>
-      </div>
-      <div class="hud hud-bottom"><div class="key" id="key" hidden><span class="scale-bar"></span><span class="scale-ends"><span>0%</span><span>100%</span></span></div></div>
+      <div class="key corner-left handle" id="key" hidden><span class="scale-bar"></span><span class="scale-ends"><span>0%</span><span>100%</span></span></div>
     </section>
 
-    <div class="note" id="note"><p id="noteText"></p><div class="tries" id="tries"></div></div>
+    <div class="bar">
+      <div><label class="pill sentence"><svg aria-hidden="true"><use href="#i-pen"/></svg><span class="sr">Sentence, up to 16 words</span><input type="text" id="text" maxlength="140" autocomplete="off" spellcheck="false" enterkeyhint="done"></label></div>
+      <div><div class="pill seg" id="views" role="group" aria-label="View"><button type="button" data-value="arcs" aria-pressed="true">Arcs</button><button type="button" data-value="matrix" aria-pressed="false">Matrix</button><button type="button" data-value="steps" aria-pressed="false">Steps</button></div></div>
+    </div>
 
-    <section class="dock" aria-label="Heads">
+    <div class="card scenes" id="rail" role="group" aria-label="Examples"></div>
+
+    <section class="card dock" aria-label="Which word looks">
       <div class="transport">
         <div class="transport-row">
-          <button class="tool" type="button" id="back" aria-label="Previous word"><svg aria-hidden="true"><use href="#i-back"/></svg></button>
-          <button class="tool tool-main" type="button" id="play" aria-label="Go through the words"><svg aria-hidden="true"><use id="playIcon" href="#i-play"/></svg></button>
-          <button class="tool" type="button" id="next" aria-label="Next word"><svg aria-hidden="true"><use href="#i-next"/></svg></button>
+          <button class="icon" type="button" id="back" aria-label="Previous word"><svg aria-hidden="true"><use href="#i-back"/></svg></button>
+          <button class="play" type="button" id="play" aria-label="Go through the words"><svg aria-hidden="true"><use id="playIcon" href="#i-play"/></svg></button>
+          <button class="icon" type="button" id="next" aria-label="Next word"><svg aria-hidden="true"><use href="#i-next"/></svg></button>
         </div>
+        <span class="transport-text" id="turnText"></span>
         <input class="moment" type="range" id="turn" min="0" max="8" value="0" aria-label="Which word looks">
-        <div class="transport-text" id="turnText"></div>
       </div>
-      <div class="shelf" id="shelf" role="group" aria-label="Heads"></div>
     </section>
 
-    <aside class="inspector" aria-label="Settings">
+    <div class="caption" id="note"><p id="noteText"></p><div class="tries" id="tries"></div></div>
+
+    <aside class="card controls" aria-label="Settings">
       <section class="sect">
-        <div class="sect-head"><h2 id="headName"></h2><button class="quiet" type="button" id="reset">Reset</button></div>
+        <header><h2>Head</h2><button class="quiet" type="button" id="reset">Reset</button></header>
+        <div class="heads" id="shelf" role="group" aria-label="Heads, with what the picked word looks at in each"></div>
         <p class="explain" id="headText"></p>
-        <label class="dial"><span title="How strongly the query asks for words close by">Nearby words</span><input type="range" id="near" min="0" max="8" step="0.5"><output for="near"></output></label>
-        <label class="dial"><span title="How strongly the query asks for the word right before">Word before</span><input type="range" id="before" min="0" max="8" step="0.5"><output for="before"></output></label>
-        <label class="dial"><span title="How strongly the query asks for the same word">Same word</span><input type="range" id="same" min="0" max="8" step="0.5"><output for="same"></output></label>
-        <label class="dial"><span title="How strongly words like she or it ask for something they could stand for">Pronouns</span><input type="range" id="refers" min="0" max="8" step="0.5"><output for="refers"></output></label>
+        <label class="dial" id="rowNear"><span class="has-tip">Nearby words</span><input type="range" id="near" min="0" max="8" step="0.5"><output for="near"></output></label>
+        <label class="dial" id="rowBefore"><span class="has-tip">Word before</span><input type="range" id="before" min="0" max="8" step="0.5"><output for="before"></output></label>
+        <label class="dial" id="rowSame"><span class="has-tip">Same word</span><input type="range" id="same" min="0" max="8" step="0.5"><output for="same"></output></label>
+        <label class="dial" id="rowRefers"><span class="has-tip">Pronouns</span><input type="range" id="refers" min="0" max="8" step="0.5"><output for="refers"></output></label>
       </section>
       <section class="sect">
-        <h2 id="pairName"></h2>
+        <header><h2><span id="pairName"></span></h2></header>
         <canvas id="strips" role="img" aria-label="The numbers of the query, of the key, and their products"></canvas>
-        <dl class="sums"><div><dt>Query · key</dt><dd id="sumRaw"></dd></div><div><dt id="sumRootName">÷ √36</dt><dd id="sumScore"></dd></div><div><dt>After softmax</dt><dd id="sumWeight"></dd></div></dl>
+        <dl class="sums"><div id="rowRaw"><dt><span class="has-tip">Query · key</span></dt><dd id="sumRaw"></dd></div><div id="rowScore"><dt><span class="has-tip">÷ √36</span></dt><dd id="sumScore"></dd></div><div id="rowWeight"><dt><span class="has-tip">After softmax</span></dt><dd id="sumWeight"></dd></div></dl>
       </section>
       <section class="sect">
-        <h2>How it calculates</h2>
-        <label class="pair" for="positions"><span>Tell words their position</span><span class="check"><input type="checkbox" id="positions" checked></span></label>
-        <label class="pair" for="scaled"><span>Divide by √36</span><span class="check"><input type="checkbox" id="scaled" checked></span></label>
-        <label class="pair" for="mask"><span>Only look back</span><span class="check"><input type="checkbox" id="mask"></span></label>
+        <header><h2>How it calculates</h2></header>
+        <label class="pair" for="positions" id="rowPositions"><span class="has-tip">Tell words their position</span><span class="check"><input type="checkbox" id="positions" checked></span></label>
+        <label class="pair" for="scaled" id="rowScaled"><span class="has-tip">Divide by √36</span><span class="check"><input type="checkbox" id="scaled" checked></span></label>
+        <label class="pair" for="mask" id="rowMask"><span class="has-tip">Only look back</span><span class="check"><input type="checkbox" id="mask"></span></label>
       </section>
     </aside>
   </div>
@@ -104,6 +116,38 @@
 (() => {
   'use strict';
   const $ = id => document.getElementById(id), clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v)), lerp = (a, b, t) => a + (b - a) * t, ease = t => t * t * (3 - 2 * t);
+  // What every control means: shown on hover, on keyboard focus, and as a list behind the "?" button.
+  SGLab.studio({
+    left: 'the examples', title: 'What everything does',
+    keys: [['Space', 'Go through the words, or pause'], ['←  →', 'Another word looks (with the picture in focus)'], ['↑  ↓', 'Another pair (with the picture in focus)'], ['V', 'Arcs, matrix, steps'], ['1 – 5', 'Pick a head']],
+    tips: {
+      '.scene': el => [sceneOf(el.dataset.id).name, sceneOf(el.dataset.id).about],
+      '.word': el => { const j = Number(el.dataset.i), i = state.at; return [`“${words[j]}”`, i === j ? 'This word does the looking. Click another one to let it look.' : blocked(i, j) ? `It comes after “${words[i]}”, so “${words[i]}” is not allowed to see it.` : `“${words[i]}” gives it ${pct(R.weight[i][j])} of its attention. Click to let this word do the looking.`, '', 'bottom']; },
+      '.sentence': ['The sentence', 'Type your own. Up to 16 words count.'],
+      '#views [data-value=arcs]': ['Arcs', 'What one word looks at. The thicker the arc, the more attention.', 'V'],
+      '#views [data-value=matrix]': ['Matrix', 'Every word at once: the row is the word that looks, the column is the word it looks at.', 'V'],
+      '#views [data-value=steps]': ['Steps', 'The calculation behind one word, from its query to its percentages.', 'V'],
+      '#key': ['Share of attention', 'The lighter a square, the more of its attention a word gives. Every row adds up to 100%.'],
+      '#back': ['Previous word', 'Lets the word before look.'],
+      '#play': () => [playing ? 'Pause' : 'Go through the words', 'Lets one word after the other look.', 'Space'],
+      '#next': ['Next word', 'Lets the word after look.'],
+      '#turnText': ['Which word looks', 'Its place in the sentence.'],
+      '#turn': ['Which word looks', 'Drag to go through the sentence.'],
+      ...Object.fromEntries(['refers', 'before', 'same', 'near', 'own'].map((key, i) => [`.heads [data-key=${key}]`, () => [headOf(key).name, headOf(key).text, String(i + 1)]])),
+      '#reset': ['Reset', 'Back to the mix it came with.'],
+      '#rowNear': ['Nearby words', 'How strongly the query asks for words close by. Moving a slider turns the head into your own mix.'],
+      '#rowBefore': ['Word before', 'How strongly the query asks for the word right before.'],
+      '#rowSame': ['Same word', 'How strongly the query asks for the same word again.'],
+      '#rowRefers': ['Pronouns', 'How strongly words like “she” or “it” ask for something they could stand for.'],
+      '#strips': () => ['The numbers behind it', `36 numbers describe each word: 16 for its place, 16 for which word it is, 4 for its kind. ${SGLab.word('pos').replace(/^./, c => c.toUpperCase())} is above zero, ${SGLab.word('neg')} below.`],
+      '#rowRaw': ['Query · key', 'Multiply each number of the query with the same number of the key, then add everything up. A large sum means a good fit.'],
+      '#rowScore': ['÷ √36', 'Divided by the square root of how many numbers there are, so that scores stay in a range softmax can work with.'],
+      '#rowWeight': ['After softmax', 'Turns the scores of all words into shares that add up to 100%.'],
+      '#rowPositions': ['Tell words their position', 'Adds each word’s place to its query and key. Without it the order of the words is lost.'],
+      '#rowScaled': ['Divide by √36', 'Keeps scores small. Without it, softmax gives nearly everything to the best fit.'],
+      '#rowMask': ['Only look back', 'Blocks every later word, the way models that write text have to work.'],
+    },
+  });
 
   /* ------------------------------------------------------------------ Words */
   const MAX = 16;
@@ -180,22 +224,22 @@
   const say = i => { const all = twins(i); return all.length > 1 && all.indexOf(i) < 8 ? `the ${COUNT[all.indexOf(i)]} ${quote(i)}` : quote(i); }, Say = i => { const s = say(i); return s[0].toUpperCase() + s.slice(1); };
   // Texts are functions: the numbers in them always come from the calculation.
   const SCENES = [
-    { id: 'who', name: 'Who is she?', text: 'The girl lost her ball but she found it', head: 'refers', at: 6,
+    { id: 'who', name: 'Who is she?', about: 'A pronoun looks for the word it stands for.', text: 'The girl lost her ball but she found it', head: 'refers', at: 6,
       note: () => `<strong>“She” has a question.</strong> Its query asks for a girl or a woman, and the key of “girl” fits. It gets ${of(6, 1)}.`,
       tries: [['Ask “it”', s => { s.at = 8; }, () => `“It” asks for a thing instead. “Ball” is the only one in this sentence, so it gets ${of(8, 4)}.`], ['Ask “lost”', s => { s.at = 2; }, () => `“Lost” asks for nothing in this head. All its scores are zero, and softmax spreads the attention evenly: ${of(2, 0)} each.`]] },
-    { id: 'step', name: 'One step back', text: 'every word looks at the word before it', head: 'before', at: 6,
+    { id: 'step', name: 'One step back', about: 'A head that always looks at the word before.', text: 'every word looks at the word before it', head: 'before', at: 6,
       note: () => `<strong>Position is information too.</strong> The query of “before” describes the place one step back. The word there gets ${of(6, 5)}.`,
       tries: [['First word', s => { s.at = 0; }, () => `Nothing stands before “every”, so no key really fits. The best one gets just ${pct(Math.max(...R.weight[0]))}.`], ['Hide positions', s => { s.positions = false; }, () => `Without positions a sentence is just a bag of words. This head has nothing left to go by, and every word gets the same ${of(6, 0)}.`]] },
-    { id: 'twice', name: 'Same word', text: 'the cat saw the dog and the dog saw the cat', head: 'same', at: 10,
+    { id: 'twice', name: 'Same word', about: 'A head that finds the same word again, however far away it is.', text: 'the cat saw the dog and the dog saw the cat', head: 'same', at: 10,
       note: () => `<strong>Words can find themselves again.</strong> The last “cat” looks at itself and at the first “cat”, with ${of(10, 1)} each. How far apart they are makes no difference.`,
       tries: [['Ask “the”', s => { s.at = 0; }, () => `“The” appears four times, so its attention is split four ways: ${of(0, 0)} each.`], ['Four jobs at once', s => { s.head = 'own'; s.job = { near: S, before: S, same: S, refers: S }; }, () => `One head, four jobs, and they get in each other’s way. The first “cat” now gets ${of(10, 1)}. That is why transformers run many heads side by side.`]] },
-    { id: 'tie', name: 'A tie', text: 'the animal did not cross the street because it was too tired', head: 'refers', at: 8,
+    { id: 'tie', name: 'A tie', about: 'Two words fit equally well, and this head has no way to choose.', text: 'the animal did not cross the street because it was too tired', head: 'refers', at: 8,
       note: () => `<strong>What was too tired?</strong> This head gives “animal” ${of(8, 1)} and “street” ${of(8, 6)}. It knows that both are things, but not that streets never get tired. Trained models learn that from text.`,
       tries: [['Too wide', s => { s.text = 'the animal did not cross the street because it was too wide'; }, () => `Now it has to be the street, yet nothing changes: “animal” ${of(8, 1)}, “street” ${of(8, 6)}. In this head “it” only asks for a thing, and “wide” plays no part.`], ['Prefer close words', s => { s.head = 'own'; s.job = { ...none, refers: S, near: 2 }; }, () => `A taste for close words breaks the tie, but only by distance: “street” gets ${of(8, 6)} and “animal” ${of(8, 1)}. For a tired animal that is the wrong answer.`]] },
-    { id: 'mask', name: 'No peeking', text: 'once upon a time there was a small dragon', head: 'near', at: 4, mask: true, view: 'matrix',
+    { id: 'mask', name: 'No peeking', about: 'How a model that writes is kept from seeing the next words.', text: 'once upon a time there was a small dragon', head: 'near', at: 4, mask: true, view: 'matrix',
       note: () => `<strong>A model that writes must not see what comes next.</strong> Later words get a score of minus infinity, and softmax turns that into exactly 0%. ${state.view === 'matrix' ? 'That is why the upper right half is empty' : 'In the matrix, the upper right half stays empty'}.`,
       tries: [['Let it peek', s => { s.mask = false; }, () => `Now “there” looks both ways: ${of(4, 3)} for the word before and ${of(4, 5)} for the word after. Models that read rather than write work like this.`], ['Skip ÷ √36', s => { s.scaled = false; }, () => `The scores are now six times as large, and softmax turns a small lead into a landslide: “there” gives itself ${of(4, 4)}. Dividing by √36 keeps attention from locking on to one word.`]] },
-    { id: 'own', name: 'Your sentence', text: 'my neighbor gave her dog a bath and it was not happy', head: 'refers', at: 3,
+    { id: 'own', name: 'Your sentence', about: 'Type anything, and see what every head does with it.', text: 'my neighbor gave her dog a bath and it was not happy', head: 'refers', at: 3,
       note: () => `<strong>Type your own sentence at the top.</strong> Up to ${MAX} words count. All heads work on whatever you write, but “Pronouns” only knows a short word list, so it will get some words wrong.`,
       tries: [['Ask “it”', s => { s.at = 8; }, () => `“It” can’t decide: ${of(8, 4)} for “dog” and ${of(8, 6)} for “bath”. To this head both are just things.`]] },
   ];
@@ -248,12 +292,13 @@
   const write = (el, value) => { if (el.textContent !== value) el.textContent = value; };
   const plain = v => (v === -Infinity ? '−∞' : (Math.abs(v) < .05 ? 0 : v).toFixed(1).replace('-', '−'));
   // One scale for every view, a little steeper at the start so that small weights stay visible.
-  const level = w => .06 + .94 * clamp(w, 0, 1) ** .62, tone = w => SGLab.ramp(level(w)), onTone = w => (level(w) > .52 ? '#05060b' : '#f4f3ef');
-  const ABOVE = '#3987e5', BELOW = '#e66767';
+  const level = w => .06 + .94 * clamp(w, 0, 1) ** .62, tone = w => SGLab.ramp(level(w)), onTone = w => SGLab.inkOn(SGLab.rampRGB(level(w)));
   const view = SGLab.surface($('view'), () => { layWords(); paint(); }), strips = SGLab.surface($('strips'), () => drawStrips());
   const font = (ctx, size, weight = 400) => { ctx.font = `${weight} ${size}px Geist,system-ui,sans-serif`; };
   const clip = (ctx, text, room) => { if (ctx.measureText(text).width <= room) return text; let s = text; while (s.length > 1 && ctx.measureText(`${s}…`).width > room) s = s.slice(0, -1); return `${s}…`; };
-  const headroom = () => { const hud = $('stage').querySelector('.hud-top'); return hud.offsetTop + hud.offsetHeight; };
+  const headroom = () => SGLab.em() * .3;
+  // Tables are laid out at a fixed size and then drawn as large as the free space allows.
+  let zoom = 1; const enlarge = (width, height, most) => { const base = SGLab.em() / 13.5; zoom = clamp(Math.min(view.width / width, view.height / height), base, base * most); view.ctx.scale(zoom, zoom); return [view.width / zoom, view.height / zoom]; };
 
   let boxes = [], lines = 1;
   function buildWords() {
@@ -265,11 +310,11 @@
   function layWords() {
     const holder = $('words'), list = [...holder.children]; if (!list.length || state.view !== 'arcs' || view.width < 2) return;
     const rows = size => { holder.style.setProperty('--fs', `${size}px`); holder.style.setProperty('--gap', `${Math.round(size * .28)}px`); return new Set(list.map(b => b.offsetTop)).size; };
-    holder.style.setProperty('--line-gap', '0px'); let size = 0; lines = 1; const largest = Math.round(clamp(view.width / 28, 24, 40));
-    for (let want = 1; want <= 8 && !size; want++) for (let s = want === 1 ? largest : 24; s >= (want === 1 ? 19 : want < 4 ? 17 : 14); s--) if (rows(s) <= want) { size = s; lines = want; break; }
+    holder.style.setProperty('--line-gap', '0px'); let size = 0; lines = 1; const largest = Math.round(clamp(view.width / 26, 24, 56));
+    for (let want = 1; want <= 8 && !size; want++) for (let s = want === 1 ? largest : Math.round(clamp(view.width / 34, 24, 34)); s >= (want === 1 ? 19 : want < 4 ? 17 : 14); s--) if (rows(s) <= want) { size = s; lines = want; break; }
     if (!size) lines = rows(size = 14);
-    const top = headroom() + 6, room = view.height - top - 8, row = list[0].offsetHeight, gap = lines > 1 ? clamp((room - lines * row) / lines, 8, 66) : 0; holder.style.setProperty('--line-gap', `${gap}px`);
-    holder.style.top = `${Math.round(lines > 1 ? top + (room - lines * row - (lines - 1) * gap) / 2 + gap * .3 : clamp(view.height * .7, top + 90, view.height - row - 22))}px`;
+    const top = headroom() + 6, room = view.height - top - 8, row = list[0].offsetHeight, gap = lines > 1 ? clamp((room - lines * row) / lines, 8, 110) : 0; holder.style.setProperty('--line-gap', `${gap}px`);
+    holder.style.top = `${Math.round(lines > 1 ? top + (room - lines * row - (lines - 1) * gap) / 2 + gap * .3 : clamp(view.height * .7, top + 90, view.height - row - 26))}px`;
     boxes = list.map(b => ({ x: holder.offsetLeft + b.offsetLeft + b.offsetWidth / 2, y: holder.offsetTop + b.offsetTop, w: b.offsetWidth, h: b.firstChild.offsetHeight, all: b.offsetHeight, row: b.offsetTop }));
     boxes.gap = lines > 1 ? gap : holder.offsetTop - top;
   }
@@ -277,22 +322,23 @@
   const PARTS = 90, bezier = (a, b, c, d) => Array.from({ length: PARTS + 1 }, (_, i) => { const t = i / PARTS, s = 1 - t; return [0, 1].map(q => s ** 3 * a[q] + 3 * s * s * t * b[q] + 3 * s * t * t * c[q] + t ** 3 * d[q]); });
   function way(i, j) {
     const a = boxes[i], b = boxes[j], first = a.row === boxes[0].row, room = Math.max(14, lines > 1 && !first ? boxes.gap - 4 : Math.min(boxes.gap, a.y - headroom()) - 6);
-    if (i === j) { const r = Math.min(a.w * .32, 26), h = Math.min(room, 34) / .75; return bezier([a.x - r, a.y - 4], [a.x - r, a.y - 4 - h], [a.x + r, a.y - 4 - h], [a.x + r, a.y - 4]); }
+    if (i === j) { const r = Math.min(a.w * .32, 26 * thick()), h = Math.min(room, 34 * thick()) / .75; return bezier([a.x - r, a.y - 4], [a.x - r, a.y - 4 - h], [a.x + r, a.y - 4 - h], [a.x + r, a.y - 4]); }
     if (a.row === b.row) { const h = room * (1 - Math.exp(-Math.abs(b.x - a.x) * .62 / room)) / .75; return bezier([a.x, a.y - 4], [a.x, a.y - 4 - h], [b.x, b.y - 4 - h], [b.x, b.y - 4]); }
     const down = b.row > a.row, y0 = down ? a.y + a.all + 1 : a.y - 4, y1 = down ? b.y - 4 : b.y + b.all + 1, bend = Math.max(16, Math.abs(y1 - y0) * .55) * (down ? 1 : -1); return bezier([a.x, y0], [a.x, y0 + bend], [b.x, y1 - bend], [b.x, y1]);
   }
+  const thick = () => clamp((parseFloat($('words').style.getPropertyValue('--fs')) || 22) / 24, 1, 2.1);
   function trace(ctx, points, part, width, color) { const last = Math.max(1, Math.round((points.length - 1) * part)); ctx.beginPath(); points.slice(0, last + 1).forEach((p, q) => (q ? ctx.lineTo(...p) : ctx.moveTo(...p))); ctx.strokeStyle = color; ctx.lineWidth = width; ctx.stroke(); }
   function paintArcs() {
-    const ctx = view.ctx, i = state.at, part = ease(clamp(grow * 1.25, 0, 1)); if (boxes.length !== R.n) return; ctx.lineCap = ctx.lineJoin = 'round';
+    const ctx = view.ctx, i = state.at, fat = thick(), ink = SGLab.toRGB(SGLab.ink()).join(','), part = ease(clamp(grow * 1.25, 0, 1)); if (boxes.length !== R.n) return; ctx.lineCap = ctx.lineJoin = 'round';
     // The other words' strongest links stay in the background, so the pattern of the head shows.
-    if (lines === 1) for (let a = 0; a < R.n; a++) for (let b = 0; b < R.n; b++) if (a !== i && a !== b && weightAt(a, b) > .18) trace(ctx, way(a, b), 1, 1.3, `rgba(139,158,240,${(.3 * weightAt(a, b)).toFixed(3)})`);
+    if (lines === 1) for (let a = 0; a < R.n; a++) for (let b = 0; b < R.n; b++) if (a !== i && a !== b && weightAt(a, b) > .18) trace(ctx, way(a, b), 1, 1.3 * fat, SGLab.fade(SGLab.land[4], (.32 * weightAt(a, b)).toFixed(3)));
     const order = words.map((_, j) => j).filter(j => weightAt(i, j) > .004).sort((a, b) => weightAt(i, a) - weightAt(i, b)), ways = order.map(j => way(i, j));
-    order.forEach((j, q) => trace(ctx, ways[q], part, 1 + 10 * weightAt(i, j), SGLab.ramp(Math.min(.72, level(weightAt(i, j))))));
+    order.forEach((j, q) => trace(ctx, ways[q], part, (1 + 10 * weightAt(i, j)) * fat, SGLab.ramp(Math.min(.72, level(weightAt(i, j))))));
     // Small dots run back along the arcs: what a word looks at is what flows into it.
-    if (part >= 1 && phase > 0) order.forEach((j, q) => { const w = weightAt(i, j); if (w < .06) return; const count = Math.round(1 + 3 * w); for (let d = 0; d < count; d++) { const t = 1 - ((phase * .42 + d / count) % 1), at = t * PARTS, a = Math.floor(at), p = ways[q][a], r = ways[q][Math.min(PARTS, a + 1)], f = at - a; ctx.beginPath(); ctx.arc(lerp(p[0], r[0], f), lerp(p[1], r[1], f), 1.4 + 1.9 * w, 0, 7); ctx.fillStyle = `rgba(244,243,239,${(.95 * Math.min(1, Math.sin(Math.PI * t) * 2.4) * Math.min(1, phase * 1.5)).toFixed(3)})`; ctx.fill(); } });
+    if (part >= 1 && phase > 0) order.forEach((j, q) => { const w = weightAt(i, j); if (w < .06) return; const count = Math.round(1 + 3 * w); for (let d = 0; d < count; d++) { const t = 1 - ((phase * .42 + d / count) % 1), at = t * PARTS, a = Math.floor(at), p = ways[q][a], r = ways[q][Math.min(PARTS, a + 1)], f = at - a; ctx.beginPath(); ctx.arc(lerp(p[0], r[0], f), lerp(p[1], r[1], f), (1.4 + 1.9 * w) * fat, 0, 7); ctx.fillStyle = `rgba(${ink},${(.95 * Math.min(1, Math.sin(Math.PI * t) * 2.4) * Math.min(1, phase * 1.5)).toFixed(3)})`; ctx.fill(); } });
     [...$('words').children].forEach((b, j) => {
       const w = weightAt(i, j) * (grow < 1 ? ease(clamp(grow * 1.6 - .5, 0, 1)) : 1), off = blocked(i, j); b.setAttribute('aria-pressed', String(j === i)); b.toggleAttribute('data-pair', j === hovered && j !== i); b.classList.toggle('is-off', off);
-      b.style.setProperty('--fill', w > .004 ? tone(w) : lines > 1 ? 'rgba(11,13,22,.84)' : 'transparent'); b.style.setProperty('--on', w > .004 ? onTone(w) : 'var(--ink)'); write(b.lastChild, off ? 'blocked' : pct(R.weight[i][j]).replace('under ', '<')); b.lastChild.classList.toggle('is-low', R.weight[i][j] < .05 || off);
+      b.style.setProperty('--fill', w > .004 ? tone(w) : lines > 1 ? SGLab.fade(SGLab.plot(), .84) : 'transparent'); b.style.setProperty('--on', w > .004 ? onTone(w) : 'var(--ink)'); write(b.lastChild, off ? 'blocked' : pct(R.weight[i][j]).replace('under ', '<')); b.lastChild.classList.toggle('is-low', R.weight[i][j] < .05 || off);
       b.setAttribute('aria-label', `${words[j]}, ${off ? 'blocked' : pct(R.weight[i][j])}`);
     });
   }
@@ -300,13 +346,13 @@
   // The whole table: one row per word that looks, one column per word it looks at.
   let grid = null;
   function paintMatrix() {
-    const ctx = view.ctx, { n } = R, top = headroom(), small = view.width < 560, plan = size => {
+    const ctx = view.ctx, { n } = R, small = view.width < 560, longest = Math.max(...words.map(w => { font(ctx, 13); return ctx.measureText(w).width; })), [width, height] = small ? [view.width, view.height] : enlarge(46 * n + Math.min(longest, 110) + 130, 46 * n + Math.min(longest, 92) * .72 + 40, 1.9), top = small ? 4 : 2, plan = size => {
       font(ctx, size); const longest = Math.max(...words.map(w => ctx.measureText(w).width)), upright = size < 11.5, side = Math.min(longest, small ? 64 : 110) + 10, most = small || upright ? 58 : 92, head = Math.min(longest, most) * (upright ? 1 : .72) + 12;
-      return { size, side, most, head, upright, cell: Math.min(46, (view.width - side - (small ? 34 : 120)) / n, (view.height - top - head - 24) / n) };
+      return { size, side, most, head, upright, cell: Math.min(46, (width - side - (small ? 34 : 120)) / n, (height - top - head - 24) / n) };
     };
     // Long sentences in a low window: smaller words, standing upright above their columns.
     let { size, side, most, head, upright, cell } = plan(small ? 11.5 : 13); if (cell < 16) ({ size, side, most, head, upright, cell } = plan(clamp(cell, 9.5, 11)));
-    const x = (view.width - side - cell * n) / 2 + side - (small ? 8 : 0), y = top + head + Math.max(0, (view.height - top - head - 14 - cell * n) / 2); grid = { x, y, cell };
+    const x = (width - side - cell * n) / 2 + side - (small ? 8 : 0), y = top + head + Math.max(0, (height - top - head - 14 - cell * n) / 2), by = small ? 1 : zoom; grid = { x: x * by, y: y * by, cell: cell * by };
     ctx.textBaseline = 'middle';
     for (let i = 0; i < n; i++) {
       const picked = i === state.at; ctx.fillStyle = picked ? SGLab.ink() : SGLab.muted(); font(ctx, size, picked ? 600 : 400); ctx.textAlign = 'right'; ctx.fillText(clip(ctx, words[i], side - 10), x - 9, y + (i + .5) * cell);
@@ -322,17 +368,17 @@
 
   // One word's calculation, from its query to its weights.
   let table = null;
-  // Blue is above zero, red below. Numbers that the query doesn't ask about are dimmed.
+  // Above and below zero have opposite colors. Numbers that the query doesn't ask about are dimmed.
   function strip(ctx, list, x, y, c, h, max, asked = null) {
     const top = asked ? Math.max(...asked.map(Math.abs), 1e-6) : 1, before = ctx.globalAlpha;
-    list.forEach((v, d) => { ctx.globalAlpha = before * (asked ? .2 + .8 * Math.sqrt(Math.abs(asked[d]) / top) : 1); ctx.fillStyle = SGLab.diverging(-v / max); ctx.fillRect(x + d * c + (d >= 16 ? c * .8 : 0) + (d >= 32 ? c * .8 : 0), y, Math.max(1, c - (c > 4 ? 1 : .4)), h); }); ctx.globalAlpha = before;
+    list.forEach((v, d) => { ctx.globalAlpha = before * (asked ? .2 + .8 * Math.sqrt(Math.abs(asked[d]) / top) : 1); ctx.fillStyle = SGLab.diverging(v / max); ctx.fillRect(x + d * c + (d >= 16 ? c * .8 : 0) + (d >= 32 ? c * .8 : 0), y, Math.max(1, c - (c > 4 ? 1 : .4)), h); }); ctx.globalAlpha = before;
   }
   function paintSteps() {
-    const ctx = view.ctx, i = state.at, { n } = R, small = view.width < 620, W = Math.min(view.width - (small ? 24 : 48), 900), pad = (view.width - W) / 2, name = small ? 56 : 92, c = small ? 2.4 : clamp(W * .3 / 38, 4, 7.2), key = 37.6 * c, number = small ? 32 : 46;
-    const top = headroom() + 8, low = !small && (view.height - top - 88) / n < 16, sub = small || low ? 0 : 16, high = clamp((view.height - top - (low ? 58 : 72) - sub) / n, 10, 29);
+    const ctx = view.ctx, i = state.at, { n } = R, small = view.width < 620, [width, height] = small ? [view.width, view.height] : enlarge(930, n * 29 + 150, 1.75), by = small ? 1 : zoom, W = Math.min(width - (small ? 24 : 48), 900), pad = (width - W) / 2, name = small ? 56 : 92, c = small ? 2.4 : clamp(W * .3 / 38, 4, 7.2), key = 37.6 * c, number = small ? 32 : 46;
+    const top = 10, low = !small && (height - top - 88) / n < 16, sub = small || low ? 0 : 16, high = clamp((height - top - (low ? 58 : 72) - sub) / n, 10, 29);
     const x1 = pad + name + 10, x2 = x1 + key + (small ? 10 : 28), wide = small ? 0 : W * .16, x3 = x2 + wide + number, x4 = x3 + (small ? 0 : 74) + (small ? 10 : 30), end = pad + W - (small ? 36 : 46);
-    const y0 = top + (low ? 50 : 60) + sub + Math.max(0, (view.height - top - 72 - sub - high * n) / 2.6), raw = R.raw[i], lowest = Math.min(0, ...raw), highest = Math.max(.1, ...raw), unit = wide / (highest - lowest), zero = x2 - lowest * unit;
-    table = { y: y0, high }; ctx.textBaseline = 'middle'; const cellHigh = Math.min(16, high - Math.min(5, high * .25)), thick = Math.min(9, high * .4), text = Math.min(small ? 11.5 : 13, high);
+    const y0 = top + (low ? 50 : 60) + sub + Math.max(0, (height - top - 72 - sub - high * n) / 2.2), raw = R.raw[i], lowest = Math.min(0, ...raw), highest = Math.max(.1, ...raw), unit = wide / (highest - lowest), zero = x2 - lowest * unit;
+    table = { y: y0 * by, high: high * by }; ctx.textBaseline = 'middle'; const cellHigh = Math.min(16, high - Math.min(5, high * .25)), thick = Math.min(9, high * .4), text = Math.min(small ? 11.5 : 13, high);
     const line = (text, x, y, align = 'left', color = SGLab.muted(), size = small ? 11 : 12.5, weight = 400) => { font(ctx, size, weight); ctx.textAlign = align; ctx.fillStyle = color; ctx.fillText(text, x, y); };
     const title = (text, under, x, align = 'left') => { line(text, x, y0 - 13 - sub, align, SGLab.ink(), small ? 11 : 12.5, 500); if (sub) line(under, x, y0 - 13, align, SGLab.muted(), 11.5); };
     font(ctx, small ? 11.5 : 13, 600); const qy = y0 - (low ? 34 : 38) - sub - (sub ? 6 : 0); line(clip(ctx, words[i], name), pad + name, qy, 'right', SGLab.ink(), small ? 11.5 : 13, 600); strip(ctx, R.Q[i], x1, qy - 8, c, 16, Math.max(...R.Q[i].map(Math.abs), .1));
@@ -342,7 +388,7 @@
     for (let j = 0; j < n; j++) {
       const y = y0 + (j + .5) * high, w = weightAt(i, j), off = blocked(i, j), on = j === seen(), ink = on ? SGLab.ink() : SGLab.muted(); if (on) { ctx.fillStyle = 'rgba(255,255,255,.06)'; ctx.beginPath(); ctx.roundRect(pad - 8, y - high / 2, W + 16, high, 7); ctx.fill(); }
       ctx.globalAlpha = off ? .4 : 1; font(ctx, text, on ? 600 : 400); line(clip(ctx, words[j], name), pad + name, y, 'right', ink, text, on ? 600 : 400); strip(ctx, R.K[j], x1, y - cellHigh / 2, c, cellHigh, 2.6, R.Q[i]);
-      if (!small && Math.abs(raw[j]) > .05) { const b = raw[j] * unit; ctx.fillStyle = b < 0 ? BELOW : ABOVE; ctx.beginPath(); ctx.roundRect(Math.min(zero, zero + b), y - thick / 2, Math.abs(b), thick, b < 0 ? [3, 0, 0, 3] : [0, 3, 3, 0]); ctx.fill(); }
+      if (!small && Math.abs(raw[j]) > .05) { const b = raw[j] * unit; ctx.fillStyle = b < 0 ? SGLab.neg : SGLab.pos; ctx.beginPath(); ctx.roundRect(Math.min(zero, zero + b), y - thick / 2, Math.abs(b), thick, b < 0 ? [3, 0, 0, 3] : [0, 3, 3, 0]); ctx.fill(); }
       const digits = Math.min(small ? 11 : 12.5, high); line(plain(small ? R.score[i][j] : raw[j]), x3, y, 'right', ink, digits); if (!small) line(plain(R.score[i][j]), x3 + 74, y, 'right', ink, digits); ctx.globalAlpha = 1;
       ctx.fillStyle = tone(w); ctx.beginPath(); ctx.roundRect(x4 + 1, y - thick * .75, Math.max(1, (end - x4) * w), thick * 1.5, [0, 4, 4, 0]); ctx.fill(); line(off ? '0%' : pct(R.weight[i][j]).replace('under ', '<'), x4 + (end - x4) * w + 8, y, 'left', on || R.weight[i][j] >= .05 ? SGLab.ink() : SGLab.muted(), text, on ? 600 : 400);
     }
@@ -350,19 +396,24 @@
   }
 
   function drawStrips() {
-    if (!R) return; const ctx = strips.ctx, i = state.at, j = seen(), q = R.Q[i], k = R.K[j], product = q.map((v, d) => v * k[d]), left = 56, c = (strips.width - left) / 37.6; strips.begin(); ctx.textBaseline = 'middle';
+    if (!R) return; const ctx = strips.ctx, i = state.at, j = seen(), q = R.Q[i], k = R.K[j], product = q.map((v, d) => v * k[d]), u = SGLab.em() / 13.5, wide = strips.width / u, left = 58, c = (wide - left) / 37.6; strips.begin(); ctx.scale(u, u); ctx.textBaseline = 'middle';
     [['Query', q], ['Key', k], ['Product', product]].forEach(([name, list], r) => { const y = r * 17; font(ctx, 12); ctx.textAlign = 'left'; ctx.fillStyle = SGLab.muted(); ctx.fillText(name, 0, y + 6.5); strip(ctx, list, left, y, c, 12, name === 'Key' ? 2.6 : Math.max(...list.map(Math.abs), .1), name === 'Key' ? q : null); });
     // What each part of the numbers adds to the score.
-    font(ctx, 11.5); ctx.textAlign = 'left'; const sums = BLOCKS.map(([, a, b]) => product.slice(a, b).reduce((s, v) => s + v, 0)); [[`place ${plain(sums[0])}`, left, 'left'], [`word ${plain(sums[1])}`, left + 16.8 * c, 'left'], [`kind ${plain(sums[2])}`, strips.width, 'right']].forEach(([text, x, align]) => { ctx.textAlign = align; ctx.fillStyle = SGLab.muted(); ctx.fillText(text, x, 59); }); ctx.textBaseline = 'alphabetic';
+    font(ctx, 11.5); ctx.textAlign = 'left'; const sums = BLOCKS.map(([, a, b]) => product.slice(a, b).reduce((s, v) => s + v, 0)); [[`place ${plain(sums[0])}`, left, 'left'], [`word ${plain(sums[1])}`, left + 16.8 * c, 'left'], [`kind ${plain(sums[2])}`, wide, 'right']].forEach(([text, x, align]) => { ctx.textAlign = align; ctx.fillStyle = SGLab.muted(); ctx.fillText(text, x, 59); }); ctx.textBaseline = 'alphabetic';
   }
 
   function paint() { if (!R) return; view.begin(); $('stage').dataset.view = state.view; ({ arcs: paintArcs, matrix: paintMatrix, steps: paintSteps })[state.view](); }
 
   /* -------------------------------------------------------------------- Shelf */
-  $('shelf').innerHTML = HEADS.map((h, i) => `<button type="button" data-key="${h.key}" aria-pressed="false" title="${h.name} (${i + 1})"><canvas aria-hidden="true"></canvas><span>${h.name}</span></button>`).join('');
+  $('shelf').innerHTML = HEADS.map((h, i) => `<button type="button" data-key="${h.key}" aria-pressed="false"><canvas aria-hidden="true"></canvas><span>${h.name}</span><b></b></button>`).join('');
   const cards = HEADS.map(h => [h, SGLab.surface($('shelf').querySelector(`[data-key=${h.key}] canvas`), () => drawShelf())]);
   function tiles(ctx, weight, x, y, size) { const n = weight.length, c = size / n; weight.forEach((row, i) => row.forEach((w, j) => { ctx.fillStyle = tone(w); ctx.fillRect(x + j * c, y + i * c, c - (c > 5 ? 1 : .5), c - (c > 5 ? 1 : .5)); })); }
-  function drawShelf() { if (!words.length) return; for (const [h, box] of cards) { box.resize(); box.begin(); const size = Math.min(box.width, box.height) - 12; tiles(box.ctx, attend(words, h.key === 'own' ? state.mix : h.job, state).weight, (box.width - size) / 2, (box.height - size) / 2, size); } }
+  function drawShelf() { if (!words.length) return; for (const [h, box] of cards) { box.resize(); box.begin(); const size = Math.min(box.width, box.height) - 6, { weight } = attend(words, h.key === 'own' ? state.mix : h.job, state); tiles(box.ctx, weight, (box.width - size) / 2, (box.height - size) / 2, size); write($('shelf').querySelector(`[data-key=${h.key}] b`), favorite(weight)); } }
+  // What the picked word looks at in this head, in two words.
+  function favorite(weight) {
+    const i = state.at, row = weight[i], open = row.map((_, j) => j).filter(j => !blocked(i, j)), high = Math.max(...open.map(j => row[j])), best = open.filter(j => row[j] > high - .015);
+    if (best.length === open.length && open.length > 1) return 'evenly'; if (best.length > 1) return `${best.length} words ${pct(high)}`; return `${best[0] === i ? 'itself' : words[best[0]]} ${pct(high)}`;
+  }
 
   /* ----------------------------------------------------------------- Playback */
   let playing = false, wait = 0, last = 0, alive = 0, phase = 0; const redraw = SGLab.scheduler(tick), PACE = 1.7;
@@ -378,11 +429,11 @@
   /* ----------------------------------------------------------------- Controls */
   const DIALS = ['near', 'before', 'same', 'refers'], SWITCHES = ['positions', 'scaled', 'mask'], LETTER = { positions: 'p', scaled: 'd', mask: 'm' };
   function syncControls() {
-    const h = headOf(state.head), i = state.at, j = seen(); write($('headName'), h.name); write($('headText'), h.text); $('reset').hidden = h.key !== 'own' || DIALS.every(k => state.mix[k] === MIX[k]);
+    const h = headOf(state.head), i = state.at, j = seen(); write($('headText'), h.text); $('reset').hidden = h.key !== 'own' || DIALS.every(k => state.mix[k] === MIX[k]);
     for (const id of DIALS) { $(id).value = state.job[id]; $(id).nextElementSibling.textContent = state.job[id] ? state.job[id].toFixed(1) : '0'; } for (const id of SWITCHES) $(id).checked = state[id];
     for (const b of $('rail').children) b.setAttribute('aria-pressed', String(b.dataset.id === state.scene.id)); for (const b of $('shelf').children) b.setAttribute('aria-pressed', String(b.dataset.key === state.head)); for (const b of $('views').children) b.setAttribute('aria-pressed', String(b.dataset.value === state.view)); $('key').hidden = state.view !== 'matrix';
     $('turn').max = R.n - 1; $('turn').value = i; $('turn').setAttribute('aria-valuetext', words[i]); write($('turnText'), `Word ${i + 1} of ${R.n}`); $('back').disabled = !i; $('next').disabled = i >= R.n - 1; if (document.activeElement !== $('text') && $('text').value !== state.text) $('text').value = state.text;
-    showPair(i, j); tell(); SGLab.syncRanges(); SGLab.touched();
+    showPair(i, j); tell(); drawShelf(); SGLab.syncRanges(); SGLab.touched();
   }
   function showPair(i, j) {
     write($('pairName'), `From “${words[i]}” to ${i === j ? 'itself' : `“${words[j]}”`}`); write($('sumRaw'), plain(R.raw[i][j])); write($('sumScore'), blocked(i, j) ? '−∞, blocked' : state.scaled ? plain(R.score[i][j]) : 'skipped'); write($('sumWeight'), pct(R.weight[i][j])); drawStrips();
@@ -398,13 +449,14 @@
     const b = event.target.closest('[data-try]'); if (!b) return; const [, apply, text] = state.scene.tries[b.dataset.try], { head, at, text: sentence } = state; setPlaying(false); Object.assign(state, prepared(state.scene)); state.job = null; apply(state);
     if (state.head === 'own' && state.job) state.mix = { ...state.job }; state.job = { ...(headOf(state.head).job || state.mix) }; if (state.at !== at && state.head === head && state.text === sentence) grow = SGLab.reducedMotion ? 1 : 0; wake(); note = text; solve();
   });
-  $('rail').innerHTML = SCENES.map(s => `<button class="scene" type="button" data-id="${s.id}" aria-pressed="false"><canvas width="100" height="76" aria-hidden="true"></canvas><span>${s.name}</span></button>`).join('');
+  const PICTURE = { w: 216, h: 148 };
+  $('rail').innerHTML = SCENES.map(s => `<button class="scene" type="button" data-id="${s.id}" aria-pressed="false"><canvas width="${PICTURE.w}" height="${PICTURE.h}" aria-hidden="true"></canvas><span>${s.name}</span></button>`).join('');
   $('rail').addEventListener('click', event => { const b = event.target.closest('.scene'); if (!b) return; openScene(sceneOf(b.dataset.id)); if (b.dataset.id === 'own' && matchMedia('(pointer:fine)').matches) { $('text').focus({ preventScroll: true }); $('text').select(); } });
   // Every picture is the scene's own result.
   function drawPictures() {
     for (const s of SCENES) {
-      const list = wordsOf(s.text), r = attend(list, headOf(s.head).job, s), out = $('rail').querySelector(`[data-id=${s.id}] canvas`).getContext('2d'); out.clearRect(0, 0, 100, 76); if (s.view === 'matrix') { tiles(out, r.weight, 19, 7, 62); continue; }
-      const total = list.reduce((t, w) => t + w.length + 1, -1), at = []; let x = 9; list.forEach((w, i) => { const wide = 82 * w.length / total; at.push(x + wide / 2); out.fillStyle = i === s.at ? '#f4f3ef' : '#3a3f58'; out.beginPath(); out.roundRect(x, 57, wide, 7, 2); out.fill(); x += 82 * (w.length + 1) / total; });
+      const list = wordsOf(s.text), r = attend(list, headOf(s.head).job, s), out = $('rail').querySelector(`[data-id=${s.id}] canvas`).getContext('2d'), big = PICTURE.h / 76; out.setTransform(1, 0, 0, 1, 0, 0); out.clearRect(0, 0, PICTURE.w, PICTURE.h); out.setTransform(big, 0, 0, big, (PICTURE.w - 100 * big) / 2, 0); if (s.view === 'matrix') { tiles(out, r.weight, 19, 7, 62); continue; }
+      const total = list.reduce((t, w) => t + w.length + 1, -1), at = []; let x = 9; list.forEach((w, i) => { const wide = 82 * w.length / total; at.push(x + wide / 2); out.fillStyle = i === s.at ? SGLab.ink() : SGLab.axis(); out.beginPath(); out.roundRect(x, 57, wide, 7, 2); out.fill(); x += 82 * (w.length + 1) / total; });
       list.forEach((_, j) => { const w = r.weight[s.at][j]; if (w < .06 || j === s.at) return; const a = at[s.at], b = at[j], h = Math.min(56, 14 + Math.abs(a - b) * .75); out.beginPath(); out.moveTo(a, 53); out.bezierCurveTo(a, 53 - h, b, 53 - h, b, 53); out.strokeStyle = tone(w); out.lineWidth = 1.5 + 4 * w; out.lineCap = 'round'; out.stroke(); });
     }
   }
@@ -451,9 +503,9 @@
     const mix = (q.get('j') || '').split(' ').map(Number); if (mix.length === 4 && mix.every(Number.isFinite)) state.mix = Object.fromEntries(DIALS.map((k, i) => [k, clamp(Math.round(mix[i] * 2) / 2, 0, 8)])); if (HEADS.some(h => h.key === q.get('h'))) state.head = q.get('h'); state.job = { ...(headOf(state.head).job || state.mix) };
     for (const id of SWITCHES) if (['0', '1'].includes(q.get(LETTER[id]))) state[id] = q.get(LETTER[id]) === '1'; const at = Number.parseInt(q.get('a'), 10); if (Number.isFinite(at)) state.at = clamp(at, 0, MAX); if (['arcs', 'matrix', 'steps'].includes(q.get('v'))) state.view = q.get('v'); $('stage').dataset.view = state.view; solve(); layWords(); return true;
   }
-  $('key').querySelector('.scale-bar').style.background = `linear-gradient(90deg,${Array.from({ length: 11 }, (_, i) => tone(i / 10)).join(',')})`;
-  drawPictures(); if (!restore(SGLab.saved)) openScene(SCENES[0], { quiet: true }); last = performance.now(); wake(); document.fonts?.ready.then(() => { layWords(); redraw(); });
-  SGLab.onTheme(redraw); addEventListener('visibilitychange', wake);
+  const paintKey = () => { $('key').querySelector('.scale-bar').style.background = `linear-gradient(90deg,${Array.from({ length: 11 }, (_, i) => tone(i / 10)).join(',')})`; };
+  paintKey(); drawPictures(); if (!restore(SGLab.saved)) openScene(SCENES[0], { quiet: true }); last = performance.now(); wake(); document.fonts?.ready.then(() => { layWords(); redraw(); });
+  SGLab.onTheme(() => { paintKey(); drawPictures(); drawShelf(); drawStrips(); redraw(); }); addEventListener('visibilitychange', wake);
   // For the picture script, and for the checks described in docs/verification.md.
   window.lab = { state, SCENES, HEADS, get words() { return words; }, get result() { return R; }, attend, wordsOf, kindOf, openScene, sceneOf, look, pick, show, still() { alive = 0; blend = grow = 1; setPlaying(false); redraw(); } };
 })();

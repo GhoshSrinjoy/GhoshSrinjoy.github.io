@@ -174,6 +174,14 @@ def project_card(p, i, pre='../', compact=False):
       {more}{demo}<a class="card-link" href="{E(repo)}" target="_blank" rel="noopener noreferrer"><span>View repository</span><span class="arrow-circle">{icon('arrow',17)}</span></a>
     </article>'''
 
+def lab_picture(slug, prefix, alt, sizes):
+    """The playground itself, photographed once per color theme by scripts/capture_labs.mjs. CSS shows the one that
+    matches the visitor's theme, and lazy loading leaves the hidden ones unloaded."""
+    folder=f'{prefix}assets/labs/{slug}'
+    return ''.join(f'<img class="for-{theme}" src="{folder}-{theme}-small.webp" srcset="{folder}-{theme}-small.webp 960w, {folder}-{theme}.webp 1920w" sizes="{sizes}" width="1920" height="1080" alt="{E(alt)}" loading="lazy" decoding="async">' for theme,_ in THEMES)
+
+def has_pictures(slug): return all((ROOT/'assets'/'labs'/f'{slug}-{theme}{size}.webp').exists() for theme,_ in THEMES for size in ('','-small'))
+
 def lab_card(lab, i, prefix, ext=False):
     href=lab['url'] if ext else prefix+'spaces/'+lab['slug']+'/'
     attrs=' target="_blank" rel="noopener noreferrer"' if ext else ''
@@ -328,12 +336,12 @@ def lab_page(lab, i):
     source=f'../../labs/{slug}.html'
     launch=button('Launch playground','','primary','play',f' data-launch-lab="{source}"')
     # The picture is the playground itself (scripts/capture_labs.mjs). Until one exists, the diagram stands in.
-    picture=ROOT/'assets'/'labs'/f'{slug}.webp'
-    poster=f'<img src="../../assets/labs/{slug}.webp" width="1920" height="1080" alt="{E(lab["picture"])}" decoding="async">' if picture.exists() else diagram(lab['visual'])
+    poster=lab_picture(slug,'../../',lab['picture'],'100vw') if has_pictures(slug) else diagram(lab['visual'])
     tools=f'''<div class="lab-tools"><span data-lab-tools hidden><button type="button" data-lab-link>{icon('link',16)}<span aria-live="polite">Copy link</span></button><button type="button" data-lab-full>{icon('expand',16)}<span>Full screen</span></button></span><a href="{source}" target="_blank" rel="noopener">{icon('arrow',16)}<span>New tab</span></a></div>'''
     notes=''.join(f'<p>{n}</p>' for n in how['notes'])
+    keys='<p class="lab-keys">Rest your pointer on any control to see what it does. Press <kbd>H</kbd> to see only the picture, and <kbd>?</kbd> for a list of everything.</p>' if has_pictures(slug) else ''
     explainer=f'''<section class="explainer"><div class="explainer-head"><span class="eyebrow">The idea</span><h2>{E(how['title'])}</h2><p>{how['intro']}</p></div>{step_list(how['steps'])}<div class="explainer-notes">{notes}</div></section>'''
-    return f'''<section class="container lab-intro has-action"><div><a class="back-link mono" href="../">{icon('arrow-left',15)}All spaces</a><span class="eyebrow" data-reveal><b>{i+1:02}</b>{lab['kind']}</span><h1 data-split>{split_words(lab['heading'])}</h1><p data-reveal>{E(lab['description'])}</p></div><div class="lab-intro-action" data-reveal>{launch}</div></section><section class="container lab-section"><div class="lab-shell surface"><div class="lab-shell-bar"><span class="lab-shell-name"><span class="status-dot"></span>{E(lab['title'])}</span>{tools}</div><button class="lab-poster" type="button" data-lab-placeholder data-launch-lab="{source}" aria-label="Launch the {E(lab['title'])} playground"><span class="lab-poster-image" style="view-transition-name:lab-{slug}">{poster}</span><span class="lab-poster-play">{icon('play',30)}</span></button><iframe class="lab-frame" title="{lab['title']} interactive playground" data-lab-frame data-height="{lab['height']}" style="height:{lab['height']}px" hidden sandbox="allow-scripts allow-downloads"></iframe><noscript><p><a href="{source}">Open the playground in a new tab.</a></p></noscript></div>{notice}<div class="lab-guide"><div class="surface" data-spotlight data-reveal><h2>Quick start</h2><p>{lab['controls']}</p></div><div class="surface" data-spotlight data-reveal><h2>What to look for</h2><ul>{concepts}</ul></div></div>{explainer}{extra}<div class="next-lab"><a class="text-link" href="../">{icon('arrow-left',18)}All experiments</a><a class="text-link" href="../{nextlab['slug']}/">Next: {nextlab['short']}{icon('arrow',18)}</a></div></section>'''
+    return f'''<section class="container lab-intro has-action"><div><a class="back-link mono" href="../">{icon('arrow-left',15)}All spaces</a><span class="eyebrow" data-reveal><b>{i+1:02}</b>{lab['kind']}</span><h1 data-split>{split_words(lab['heading'])}</h1><p data-reveal>{E(lab['description'])}</p></div><div class="lab-intro-action" data-reveal>{launch}</div></section><section class="container lab-section"><div class="lab-shell surface"><div class="lab-shell-bar"><span class="lab-shell-name"><span class="status-dot"></span>{E(lab['title'])}</span>{tools}</div><button class="lab-poster" type="button" data-lab-placeholder data-launch-lab="{source}" aria-label="Launch the {E(lab['title'])} playground"><span class="lab-poster-image" style="view-transition-name:lab-{slug}">{poster}</span><span class="lab-poster-play">{icon('play',30)}</span></button><iframe class="lab-frame" title="{lab['title']} interactive playground" data-lab-frame data-height="{lab['height']}" style="height:{lab['height']}px" hidden sandbox="allow-scripts allow-downloads"></iframe><noscript><p><a href="{source}">Open the playground in a new tab.</a></p></noscript></div>{notice}<div class="lab-guide"><div class="surface" data-spotlight data-reveal><h2>Quick start</h2><p>{lab['controls']}</p>{keys}</div><div class="surface" data-spotlight data-reveal><h2>What to look for</h2><ul>{concepts}</ul></div></div>{explainer}{extra}<div class="next-lab"><a class="text-link" href="../">{icon('arrow-left',18)}All experiments</a><a class="text-link" href="../{nextlab['slug']}/">Next: {nextlab['short']}{icon('arrow',18)}</a></div></section>'''
 
 def figure(image, eager=False):
     """A screenshot from assets/projects/. Sizes are written out so the page doesn't jump while it loads."""

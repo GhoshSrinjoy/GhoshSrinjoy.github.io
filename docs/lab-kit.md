@@ -2,65 +2,106 @@
 
 Every playground in `labs/` is a standalone HTML document built on two shared files:
 
-- `assets/lab.css` supplies the interface: tokens, layout, panels, controls, data display.
-- `assets/lab-bridge.js` supplies `window.SGLab`: data colours, marker shapes, colour ramps, responsive canvas helpers, a tooltip, theme sync with the portfolio, settings that travel in a link, and iframe height reporting.
+- `assets/lab-kit.css` supplies the interface: tokens, layout, panels, controls, explanations.
+- `assets/lab-kit.js` supplies `window.SGLab`: color palettes for each theme, foldable panels, hover explanations, canvas helpers, settings that travel in a link, and everything a lab says to the page around it.
 
 Labs with a 3D view add a third: `assets/lab-3d.js` supplies `window.SG3D`, an orbit camera and its pointer handling.
 
-There are two layouts. **Studio** is the one to use. `labs/gradient-descent-visualizer.html` is its reference implementation, `labs/manifold-learning-visualizer.html` shows it with a row of results instead of a chart, and `labs/attention-visualization.html` puts real buttons on top of the canvas: read one of them before building or changing a lab. The older card layout further down remains for labs that haven't been moved yet.
+The K-Means, PCA, decision tree and neural network labs still run on an older pair, `assets/lab.css` and `assets/lab-bridge.js`. It goes when the last of them has moved.
 
-## The studio layout
+Read a finished lab before building or changing one. `labs/gradient-descent-visualizer.html` has a 3D stage and a chart that folds away, `labs/manifold-learning-visualizer.html` shows results side by side in a panel, and `labs/attention-visualization.html` puts real buttons on the picture.
 
-One window, divided by hairlines, that always fits the visitor's screen: nobody has to scroll between a control and the thing it changes.
+## The layout
+
+The picture fills the whole window. Everything else floats on top of it as a panel that can be folded away, and nobody has to scroll between a control and the thing it changes.
 
 ```text
-+--------+--------------------------+-------------+
-| rail   | stage                    | inspector   |
-| scenes |   .hud-top               |  .sect      |
-|        |                          |  .sect      |
-|        |              .hud-bottom |             |
-|        +--------------------------+             |
-|        | note: what to notice     |             |
-+--------+--------------------------+             |
-| transport | strip: chart, timeline|             |
-+-----------+-----------------------+-------------+
++--------------------------------------------------+
+| .bar     what is on the stage       views, tools |
+| +------+                            +----------+ |
+| |scenes|                            | controls | |
+| |      |        .free               |  .sect   | |
+| |      |  (the part no panel covers)|  .sect   | |
+| |      |                            |  .sect   | |
+| +------+      +------------+        |          | |
+|               |  caption   |        |          | |
+| +--------------------------------+  |          | |
+| | dock: play, slider, chart      |  +----------+ |
++--------------------------------------------------+
+        .stage lies under all of it
 ```
 
 ```html
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">   <!-- search lands on spaces/<slug>/, not on the bare lab -->
+<title>… playground | Srinjoy Ghosh</title>
+<link rel="icon" type="image/svg+xml" href="../assets/favicon.svg">
+<link rel="stylesheet" href="../assets/lab-kit.css">
+<script src="../assets/lab-kit.js"></script>   <!-- synchronous on purpose: SGLab must exist first -->
+<style>/* only rules for this lab's own drawing */</style>
+</head>
+<body>
 <div class="lab">
-  <header class="lab-head">…h1 + back link…</header>            <!-- hidden automatically when embedded -->
-  <div class="studio">                                          <!-- add .no-rail when there are no scenes -->
-    <div class="rail" role="group">…button.scene (picture + name)…</div>
-    <section class="stage"><canvas></canvas>
-      <div class="hud hud-top">….pill….hud-side…</div>
-      <div class="hud hud-bottom">….key…</div>
+  <header class="lab-head">…h1 + a.lab-back…</header>            <!-- hidden when embedded -->
+  <div class="studio">
+    <section class="stage" aria-label="…"><canvas tabindex="0" role="img" aria-label="…"></canvas></section>
+    <div class="free">….corner….corner-left….key…</div>          <!-- small things in the corners of the picture -->
+    <div class="bar"><div>….pill…</div><div>….pill.seg…</div></div>
+    <div class="card scenes" role="group" aria-label="…">…button.scene (canvas + span)…</div>
+    <section class="card dock" aria-label="…">
+      <div class="transport">….transport-row, .transport-text, .moment, .dock-tools…</div>
+      <div class="dock-body"><div class="strip"><canvas></canvas></div></div>       <!-- optional; this part folds -->
     </section>
-    <div class="note"><p></p><div class="tries">…button.try…</div></div>
-    <section class="dock"><div class="transport">…</div><div class="strip"><canvas></canvas></div></section>
-    <aside class="inspector">….sect….dial….pair….figures…</aside>
+    <div class="caption"><p></p><div class="tries">…button.try…</div></div>
+    <aside class="card controls" aria-label="Settings">
+      <section class="sect"><header><h2>…</h2><button class="quiet">Reset</button></header>….dial….pair….figures…</section>
+    </aside>
   </div>
 </div>
+<script>
+(() => {
+  'use strict';
+  SGLab.studio({ left: 'the shapes', bottom: 'the loss chart', title: 'What everything does', keys: [['Space', 'Play or pause']], tips: { … } });
+  …
+})();
+</script>
 ```
+
+`SGLab.studio()` comes first in a lab's script, before anything is measured. It turns the headings of the `.sect`s into fold buttons and adds the panel buttons, the `?` list and the keys `H` (only the picture) and `?`. `left` and `bottom` complete the sentence "Hide …". Leave `bottom` out if the dock has nothing to fold.
 
 What makes a lab feel right, in order of importance:
 
-1. **Work the result out ahead of time, then play it back.** A slider change recomputes the whole run and redraws in the same frame. Play, step and scrub only move a playhead.
-2. **Touch the picture, not the panel.** Whatever can be dragged on the stage should be: start points, centroids, the view itself. Give it a keyboard way too.
-3. **The note says what to notice**, and each `.try` button changes one thing that proves the point. Run every try and read the outcome before writing its sentence. Defaults come from measurements, not guesses. Once a visitor changes something else, a prepared sentence may no longer be true: replace it with one worked out from the result.
-4. **Open on something worth looking at**, already running.
-5. Controls are single lines (`.dial`: name, track, value). Rare ones go under "More settings".
+1. **The picture comes first.** It gets the window, and it stays large when the window is small. If something competes with it for room, that something folds.
+2. **Work the result out ahead of time, then play it back.** A slider change recomputes the whole run and redraws in the same frame. Play, step and scrub only move a playhead.
+3. **Touch the picture, not the panel.** Whatever can be dragged on the stage should be: start points, centers, the view itself. Give it a keyboard way too.
+4. **The caption says what to notice**, and each `.try` button changes one thing that proves the point. Run every try and read the outcome before writing its sentence. Once a visitor changes something else, a prepared sentence may no longer be true: replace it with one worked out from the result.
+5. **Every control explains itself** (next section).
+6. **Open on something worth looking at**, already running.
 
-The page passes in how much height it has (`--room`), and the studio is exactly that tall. The stage takes what the other rows leave, so draw into whatever size you get (`SGLab.surface`). Below 1080px the rail becomes a strip above the stage; below 860px everything stacks.
+### Size
 
-The dock holds a `.strip` with a chart, or a `.shelf`: a row of results to pick from.
+All sizes are in `em`. One font size on `.studio` (13 to 15.5 px) scales the interface with the window, and `SGLab.em()` gives the same unit to canvas code, so text on the picture grows with everything else. The page passes in how much height it has (`--room`), and the studio is exactly that tall.
 
-```html
-<div class="shelf" role="group" aria-label="Methods"><button type="button" aria-pressed="true"><canvas aria-hidden="true"></canvas><span>Isomap<b>91%</b></span></button>…</div>
+`SGLab.surface(canvas, draw)` returns a view of the canvas in CSS pixels. On the stage, `view.box` is the part that no panel covers. Center the picture in it and let the rest run on under the panels; `box` changes while a panel folds, and `draw` is called every time. `SG3D.camera().frame(points, box, width, height)` does this for a 3D scene.
+
+Below 860 px everything stacks: picture, dock, caption, scenes, settings. Panels don't fold there, but the parts of the settings do.
+
+### Explanations
+
+Every button, slider and switch says what it means when the pointer rests on it, when it gets keyboard focus, and in the list behind `?`.
+
+```js
+tips: {
+  '#play': () => [playing ? 'Pause' : 'Play', 'Runs through the steps one after another.', 'Space'],
+  '.dial:has(#beta)': ['Momentum β', 'How much of the last step is kept: 0 keeps nothing, 0.9 is common.'],
+}
 ```
 
-### When a file goes missing
-
-The kit shows "Part of this playground didn't load" with a **Try again** button when one of a lab's scripts doesn't arrive. If a lab stays silent altogether, its page goes back to the picture and says so (`checkLab` in `assets/main.js`). Neither needs anything from the lab itself.
+A key is any selector, a value is `[title, text, key, side]` or a function that gets the element and returns that. Later entries win. Say what the thing does and why someone would touch it, in words a newcomer knows. Give the label in the panel the class `has-tip`. `title` attributes are not used: they are slow, can't be styled, and don't reach the keyboard.
 
 ### Settings in a link
 
@@ -72,102 +113,75 @@ const k = clamp(Number(SGLab.saved.get('k')) || 3, 2, 8);          // on load; u
 
 ### Pictures
 
-`node scripts/capture_labs.mjs <slug>` takes the picture a lab's page shows before launch and saves it as `assets/labs/<slug>.webp`. Run it again after changing how a lab looks when it opens. Add the lab to `LABS` in that script and write its `picture` description in `scripts/content.py`.
+`node scripts/capture_labs.mjs <slug>` photographs a lab once per color theme for the page of the lab and for the cards, and saves the results in `assets/labs/`. The lab opens with `?panels=none`, which leaves only the stage; anything that makes no sense in a still picture gets the class `handle`. Run the script again after changing how a lab looks when it opens. Add new labs to `LABS` in the script and write their `picture` description in `scripts/content.py`.
 
-`window.lab` exposes a lab's state and main functions, for the capture script and for the checks in `docs/verification.md`.
+`window.lab` exposes a lab's state and main functions, for the picture script and for the checks in `docs/verification.md`.
 
-## The card layout
+### When a file goes missing
 
-```html
-<!doctype html>
-<html lang="en">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="robots" content="noindex">   <!-- search lands on spaces/<slug>/, not the bare lab -->
-<title>… playground | Srinjoy Ghosh</title>
-<link rel="icon" type="image/svg+xml" href="../assets/favicon.svg">
-<link rel="stylesheet" href="../assets/lab.css">
-<script src="../assets/lab-bridge.js"></script>   <!-- synchronous on purpose: SGLab must exist first -->
-<style>/* only rules specific to this lab's plots */</style>
-</head>
-<body>
-<div class="lab">
-  <header class="lab-head">…back link + h1…</header>          <!-- hidden automatically when embedded -->
-  <aside class="lab-note">…</aside>                            <!-- optional honesty note -->
-  <div class="lab-app">                                        <!-- add .side-wide for a 380px sidebar -->
-    <aside class="lab-side"><section class="group">…</section></aside>
-    <main class="lab-stage"><div class="panel">…</div></main>
-  </div>
-</div>
-<script>(() => { 'use strict'; … })();</script>
-</body>
-</html>
-```
+The kit shows "Part of this playground didn't load" with a **Try again** button when one of a lab's scripts doesn't arrive. If a lab stays silent altogether, its page goes back to the picture and says so (`checkLab` in `assets/main.js`). Neither needs anything from the lab itself.
 
-`labs/k-means.html` shows it in use. On screens under 860px the stage moves above the sidebar, so the main actions live in the panel's `.toolbar`, next to the plot.
-
-## Components
+## Parts
 
 | Class | Use |
 |---|---|
-| `.group` + `.group-title` | A sidebar card and its mono heading. `details.group` makes it collapsible. |
-| `.panel`, `.panel-head` (h2 + `.toolbar`), `.panel-body`, `.plot`, `.statusbar` | A stage card. `.plot` owns the opaque chart surface. |
-| `.stage-grid` | Auto-fitting grid for several panels. |
-| `.field` (label + `output` + control), `.field-pair`, `.hint` | Form rows. Range inputs get their filled track automatically. |
-| `.btn`, `.btn-primary`, `.btn-ghost`, `.btn-danger`, `.btn-block`, `.btn-row` | Buttons. One primary action per toolbar. |
-| `.seg`, `.tabs` / `.tab` | Segmented control and tabs (`aria-pressed` / `aria-selected`). |
-| `.check` | Checkbox rendered as a switch. |
-| `.stat-grid` / `.stat` (`.stat-label`, `.stat-value`) | Stat tiles. Proportional figures. |
-| `.kv` | Definition list for label and value rows. |
-| `.chip`, `.chip-row` | Small mono tags. |
-| `.legend` | Legend list. Text stays in ink; only the swatch is coloured. |
-| `.scale` (`.scale-bar`, `.scale-ends`) | Legend for a colour ramp. |
-| `.explain`, `.lab-note` | Body copy and the honesty note. |
-| `.table-wrap` + `table` | Data tables. |
-| `.statusbar[data-state]` | `idle`, `running`, `done`, `warn`, `error`. Set it with `SGLab.status(el, state, text)`. |
+| `.pill`, `.seg`, `.icons`, `.icon` | The toolbar: a rounded box, a choice between views (`aria-pressed`), a group of icon buttons. |
+| `.scenes` > `.scene` | A picture with its name. Draw the picture with the lab's own code. |
+| `.sect` (`header` > `h2` + `.quiet`), `data-closed` | A foldable part of the settings; `data-closed` starts it folded. |
+| `.dial` (`span`, range, `output`) | A slider on one line. |
+| `.pair`, `.check` | A label with a control on the right; a checkbox drawn as a switch. |
+| `.tiles` | Results side by side in a panel: picture, name, one number. `--across` sets how many per row. |
+| `.shelf` | The same as one row in the dock. |
+| `.figures` | Large numbers with a small label. |
+| `.key` (`.scale-bar`, `.scale-ends`) | Legend of a color ramp. |
+| `.explain` | A short paragraph in the settings. |
+| `.chip`, `.try`, `.quiet` | Small buttons: a setting, a suggestion in the caption, a reset. |
+| `.when-open`, `.when-folded` | Shown while the dock's chart is open, or folded. |
 
 ## `SGLab`
 
 | Member | Purpose |
 |---|---|
-| `series`, `color(slot)` | The eight categorical colours, in fixed order. |
-| `shapes`, `shape(slot)`, `marker(ctx, slot, x, y, r, options)` | Marker per slot. `options`: `color`, `shape`, `ring`, `ringWidth`, `ringColor`. |
-| `ramp(t)`, `rampRGB(t)`, `rampCSS` | One-hue sequential ramp, `t` in 0..1. |
-| `diverging(t)`, `divergingRGB(t)`, `divergingCSS` | Blue to grey to red, `t` in -1..1. |
-| `ink()`, `muted()`, `faint()`, `grid()`, `axis()`, `plot()`, `unassigned()`, `accent(n)` | Chart chrome read from the stylesheet. |
-| `fitCanvas(canvas, width, height, draw)` | Fixed logical coordinates with a crisp, responsive backing store. Returns `{ctx, begin(), px(n), mark(n), toLogical(event), toClient(x, y), scale, dpr}`. Call `view.begin()` at the top of `draw`. The first `draw` runs after your script finishes initialising. |
-| `surface(canvas, draw)` | A canvas that fills its box at any proportion, in CSS pixels. Returns `{ctx, width, height, dpr, begin(), at(event)}`. |
+| `studio(options)`, `explain(tips)`, `setPanel(name, open)`, `isOpen(name)` | The layout, as above. Panels are `left`, `right`, `bottom` and `note`. |
+| `zoomer(by, home)` | Zoom buttons for the corner of a picture. `by(factor)` zooms, `home()` goes back. |
+| `surface(canvas, draw)` | A canvas that fills its box at any proportion: `{ctx, width, height, dpr, box, begin(), at(event), resize()}`. |
+| `em()` | The interface's unit in pixels, for text and marks on a canvas. |
 | `scheduler(draw)` | Returns a function that runs `draw(now)` once on the next frame, however often it is called. When an animation has several phases, make sure the last frame of one asks for the first frame of the next. |
+| `series`, `color(slot)`, `nameOf(slot)` | The eight categorical colors of the theme, in fixed order, and what to call them in a sentence. |
+| `shape(slot)`, `marker(ctx, slot, x, y, r, options)` | Marker per slot. `options`: `color`, `shape`, `ring`, `ringWidth`, `ringColor`. |
+| `ramp(t)`, `rampRGB(t)`, `rampCSS` | How much, `t` in 0..1. |
+| `diverging(t)`, `divergingRGB(t)`, `divergingCSS`, `pos`, `neg`, `word('pos')`, `word('neg')` | Which side of zero, `t` in -1..1, and what the two colors are called. |
+| `land`, `landRGB(t)` | Height of a surface. Darker than the series colors, so that lines on top stand out. |
+| `ink()`, `muted()`, `faint()`, `grid()`, `axis()`, `plot()`, `accent(n)` | Colors of the interface. |
+| `toRGB(hex)`, `fade(hex, alpha)`, `inkOn(rgb)` | Helpers. `inkOn` picks dark or light text for a colored background. |
+| `onTheme(listener)` | Called after the theme changed. Redraw everything, including pictures that were drawn once and kept. |
+| `tooltip.show(clientX, clientY, html)`, `tooltip.hide()`, `escapeHTML(text)` | Values under the pointer. Escape any text a visitor typed. |
 | `share(describe)`, `saved`, `touched()` | Settings in a link, as above. |
-| `tooltip.show(clientX, clientY, html)`, `tooltip.hide()`, `escapeHTML(text)` | One shared tooltip. Escape any user-supplied text. |
-| `status(el, state, text)`, `syncRanges()`, `resize()` | Status bar, refresh range fills after setting `value` from code, re-report height. |
-| `onTheme(listener)`, `embedded`, `reducedMotion` | Redraw on theme change; skip non-essential animation when `reducedMotion` is true. |
+| `syncRanges()`, `resize()`, `embedded`, `reducedMotion`, `bare` | Refresh slider tracks after setting `value` from code; report the height again; skip animation that isn't needed when `reducedMotion` is true. |
 
 ## `SG3D`
 
 | Member | Purpose |
 |---|---|
-| `camera({yaw, pitch, zoom, fov, target})` | World space is right-handed with z up. `update(width, height)`, then `project(x, y, z)` gives `[screenX, screenY, depth]`; `ray(px, py)` goes the other way; `fit(corners, marginX, marginY)` returns the distance that keeps every corner in view; `matrix` feeds a WebGL layer. |
+| `camera({yaw, pitch, zoom, fov, target})` | World space is right-handed with z up. `update(width, height)`, then `project(x, y, z)` gives `[screenX, screenY, depth]`; `ray(px, py)` goes the other way; `frame(points, box, width, height)` returns the `{distance, shift}` that make the points fill a part of the canvas; `fit(corners, marginX, marginY)` does the same for a whole canvas; `matrix` feeds a WebGL layer. |
 | `orbit(element, pose, {change, tap, hover, leave, enabled, pitch, yaw, inertia})` | Drag to turn, pinch or Ctrl + wheel to zoom, arrow keys when focused. A plain wheel and vertical swipes still scroll the page. `tap` is a press without movement. |
 
-## Data colour rules
+## Color
 
-These follow a validated method, so do not pick colours by eye.
+The playgrounds follow the site's color theme. Each theme has its own palettes in `PALETTES` (`assets/lab-kit.js`), and each set was checked on its plot surface for lightness, chroma, contrast (3:1) and for neighbors that stay apart with full and with color-blind vision. Don't pick colors by eye, and don't write a color into a lab.
 
-1. **Categorical** (which series): use `SGLab.color(slot)` in slot order. Never cycle past eight, never invent a ninth, and never recolour a series when another is filtered out. The palette passes lightness, chroma, colour-vision-deficiency and contrast checks on `--plot`.
-2. **Scatter plots**: only the first three slots stay distinct when any two marks can sit side by side, so draw points with `SGLab.marker`, which pairs every slot with its own shape.
-3. **Sequential** (how much): `SGLab.ramp`. One hue, and on this dark surface low values recede while high values get lighter. No rainbow or multi-hue colormaps. Show a `.scale` legend.
-4. **Diverging** (which side of zero): `SGLab.diverging`. The midpoint is neutral grey.
-5. **Status** (`--good`, `--warning`, `--serious`, `--critical`) means state only, always with an icon or label. Never use it as "series 4".
-6. Text, values and legend labels wear `--ink`, `--muted` or `--faint`, never a series colour. Put a coloured swatch beside the text instead.
-7. Grids and axes are solid hairlines in `SGLab.grid()` / `SGLab.axis()`. No dashed grids. Lines are about 2px, markers at least 8px across, with a ring of `SGLab.plot()` where marks overlap.
-8. Two or more series always get a legend. Inspectable marks get a hover tooltip, and the value must also be readable without hovering.
+1. **Which one** (categories): `SGLab.color(slot)` in slot order. Never cycle past eight, and never recolor a series when another is switched off.
+2. **Where any two can touch**, as in a scatter plot, only the first three slots are safe on their own. Draw points with `SGLab.marker`, which pairs every slot with its own shape, or put a letter on them.
+3. **How much**: `SGLab.ramp`. One hue; low values recede into the surface, high values get lighter. No rainbows. Show a `.key`.
+4. **Which side of zero**: `SGLab.diverging`. The middle is a neutral grey.
+5. **Status** (`--good`, `--warning`, `--critical`) means state only, always with an icon or a label.
+6. Text and values wear `--ink`, `--muted` or `--faint`, never a series color. Put a colored swatch beside the text instead.
+7. A sentence that names a color is a function that asks `SGLab.nameOf()` or `SGLab.word()`, so it stays true in every theme.
+8. Grids and axes are solid hairlines. Two or more series get a legend or direct labels, and a value must also be readable without hovering.
 
-## Behaviour rules
+## Rules
 
-- Keep each lab's algorithm and its documented controls. Presentation, layout and bugs are fair game.
-- Guard timers with a token (see `cancel()` and `later()` in the reference) so Reset or a parameter change during a run cannot fire a stale step.
-- Counts shown to the user must match what was asked for.
-- No emoji in the interface and no network requests. Third-party libraries come from `assets/vendor/`.
+- Counts and claims shown to a visitor come from the calculation, not from the text.
+- Nothing random without a seed, so the same settings always give the same picture.
+- No emoji in the interface and no network requests. Data ships as a script; third-party libraries come from `assets/vendor/`.
 - Inline scripts must pass `node --check`; `python scripts/check.py` enforces this along with unique IDs, a `<title>` and `lang`.

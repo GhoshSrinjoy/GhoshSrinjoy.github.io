@@ -1,4 +1,5 @@
-// Takes the picture of each playground that its page shows before launch, from the playground itself.
+// Takes the pictures of the playgrounds that the site shows, from the playgrounds themselves: one per color theme,
+// without panels, large for the page of the playground and small for the cards.
 //
 //   node scripts/capture_labs.mjs                      every playground listed below
 //   node scripts/capture_labs.mjs k-means              only these
@@ -13,14 +14,15 @@ import { fileURLToPath } from 'node:url';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const OUT = path.join(ROOT, 'assets', 'labs');
+const THEMES = ['aurora', 'ember', 'acid'];
 // state: settings the lab opens with, in the form of a shared link. wait: milliseconds until it looks its best.
 // before: optional script to run in the lab before the picture is taken.
 const LABS = {
   'gradient-descent-visualizer': { wait: 900, before: 'lab.setPlaying(false); lab.seek(lab.total)' },
-  'attention-visualization': { wait: 400, before: "lab.openScene(lab.sceneOf('tie')); lab.still()" },
-  'manifold-learning-visualizer': { wait: 500, before: 'lab.still(); lab.finishAll(); lab.seek(.47)' },
+  'attention-visualization': { wait: 500, before: "lab.openScene(lab.sceneOf('tie')); lab.still()" },
+  'manifold-learning-visualizer': { wait: 600, before: 'lab.still(); lab.finishAll(); lab.seek(0)' },
 };
-const WIDTH = 1280, HEIGHT = 720, DENSITY = 1.5;
+const WIDTH = 1280, HEIGHT = 720, DENSITY = 1.5, SIZES = [['', 1, 82], ['-small', .5, 78]];
 
 const sleep = ms => new Promise(resolve => setTimeout(resolve, ms));
 const TYPES = { '.html': 'text/html', '.css': 'text/css', '.js': 'text/javascript', '.svg': 'image/svg+xml', '.woff2': 'font/woff2', '.webp': 'image/webp', '.png': 'image/png', '.json': 'application/json' };
@@ -40,29 +42,41 @@ if (!chrome) { console.error('Google Chrome was not found. Set CHROME to its pat
 const profile = mkdtempSync(path.join(tmpdir(), 'capture-')), port = 9400 + Math.floor(Math.random() * 500);
 const browser = spawn(chrome, ['--headless=new', `--remote-debugging-port=${port}`, `--user-data-dir=${profile}`, '--no-first-run', '--hide-scrollbars', '--force-color-profile=srgb', '--ignore-gpu-blocklist', 'about:blank'], { stdio: 'ignore' });
 
-async function connect() {
-  for (let i = 0; i < 80; i++) { try { const pages = await (await fetch(`http://127.0.0.1:${port}/json/list`)).json(); const page = pages.find(p => p.type === 'page'); if (page) return page.webSocketDebuggerUrl; } catch { /* still starting */ } await sleep(150); }
-  throw new Error('Chrome did not start.');
+async function openTab() {
+  for (let i = 0; ; i++) {
+    try { const page = await (await fetch(`http://127.0.0.1:${port}/json/new?about:blank`, { method: 'PUT' })).json(); if (page.webSocketDebuggerUrl) return connect(page.webSocketDebuggerUrl); }
+    catch (error) { if (i > 80) throw error; }
+    await sleep(150);
+  }
 }
-let failed = false;
-try {
-  const socket = new WebSocket(await connect()); await new Promise((ok, bad) => { socket.onopen = ok; socket.onerror = bad; });
+async function connect(address) {
+  const socket = new WebSocket(address); await new Promise((ok, bad) => { socket.onopen = ok; socket.onerror = bad; });
   let id = 0; const waiting = new Map();
   socket.onmessage = event => { const m = JSON.parse(event.data); if (!m.id) return; const w = waiting.get(m.id); waiting.delete(m.id); if (m.error) w.bad(new Error(m.error.message)); else w.ok(m.result); };
   const send = (method, params = {}) => new Promise((ok, bad) => { const n = ++id; waiting.set(n, { ok, bad }); socket.send(JSON.stringify({ id: n, method, params })); });
   const run = async expression => { const r = await send('Runtime.evaluate', { expression, awaitPromise: true, returnByValue: true }); if (r.exceptionDetails) throw new Error(r.exceptionDetails.exception?.description || r.exceptionDetails.text); return r.result.value; };
   await send('Page.enable'); await send('Emulation.setDeviceMetricsOverride', { width: WIDTH, height: HEIGHT, deviceScaleFactor: DENSITY, mobile: false });
+  return { send, run };
+}
+const wanted = process.argv.slice(2), unknown = wanted.filter(slug => !LABS[slug]);
+if (unknown.length) console.error(`Not in the LABS list of this script: ${unknown.join(', ')}`);
+const list = wanted.length ? wanted.filter(slug => LABS[slug]) : Object.keys(LABS), notes = [];
+try {
   mkdirSync(OUT, { recursive: true });
-  const wanted = process.argv.slice(2);
-  for (const slug of wanted.length ? wanted : Object.keys(LABS)) {
-    const lab = LABS[slug]; if (!lab) { console.error(`${slug}: not in the LABS list of this script`); failed = true; continue; }
-    await send('Page.navigate', { url: `${base}/__frame` }); await sleep(300);
-    // In a frame, because that is how visitors see it. motion=off skips the opening animation.
-    await run(`new Promise(ok => { const f = document.querySelector('iframe'); f.onload = ok; f.src = '/labs/${slug}.html?motion=off&room=${HEIGHT}#${lab.state || ''}'; })`);
-    await sleep(500); if (lab.before) await run(`frames[0].eval(${JSON.stringify(lab.before)})`); await sleep(lab.wait);
-    const { data } = await send('Page.captureScreenshot', { format: 'webp', quality: 84 });
-    const file = path.join(OUT, `${slug}.webp`); writeFileSync(file, Buffer.from(data, 'base64')); console.log(`${path.relative(ROOT, file)}  ${Math.round(statSync(file).size / 1024)} KB`);
-  }
-  socket.close();
+  // One tab per theme, side by side.
+  await Promise.all(THEMES.map(async theme => {
+    const { send, run } = await openTab();
+    for (const slug of list) {
+      const lab = LABS[slug]; await send('Page.bringToFront'); await send('Page.navigate', { url: `${base}/__frame` }); await sleep(300);
+      // In a frame, because that is how visitors see it. motion=off skips the opening animation.
+      await run(`new Promise(ok => { const f = document.querySelector('iframe'); f.onload = ok; f.src = '/labs/${slug}.html?motion=off&panels=none&theme=${theme}&room=${HEIGHT}#${lab.state || ''}'; })`);
+      await sleep(600); if (lab.before) await run(`frames[0].eval(${JSON.stringify(lab.before)})`); await sleep(lab.wait);
+      for (const [suffix, scale, quality] of SIZES) {
+        const { data } = await send('Page.captureScreenshot', { format: 'webp', quality, clip: { x: 0, y: 0, width: WIDTH, height: HEIGHT, scale } });
+        const file = path.join(OUT, `${slug}-${theme}${suffix}.webp`); writeFileSync(file, Buffer.from(data, 'base64')); notes.push(`${path.relative(ROOT, file)}  ${Math.round(statSync(file).size / 1024)} KB`);
+      }
+    }
+  }));
+  console.log(notes.sort().join('\n'));
 } finally { browser.kill(); server.close(); await sleep(400); try { rmSync(profile, { recursive: true, force: true }); } catch { /* Chrome may hold a lock for a moment; it is a temp folder. */ } }
-process.exit(failed ? 1 : 0);
+process.exit(unknown.length ? 1 : 0);

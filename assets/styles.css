@@ -92,7 +92,7 @@ h1 em .w,h2 em .w{background:var(--grad);-webkit-background-clip:text;background
 .site-header{position:fixed;top:16px;left:0;right:0;z-index:100;display:flex;justify-content:center;padding-inline:16px;pointer-events:none;transition:transform .7s var(--ease);view-transition-name:site-header}
 .site-header.is-hidden{transform:translateY(-150%)}
 .site-header:focus-within{transform:none}
-.header-pill{position:relative;pointer-events:auto;display:flex;align-items:center;gap:6px;padding:7px;border-radius:999px;background:rgba(13,14,24,.62);box-shadow:inset 0 0 0 1px var(--line),inset 0 1px 0 rgba(255,255,255,.07),0 18px 50px -12px rgba(0,0,0,.6);-webkit-backdrop-filter:blur(20px) saturate(1.6);backdrop-filter:blur(20px) saturate(1.6)}
+.header-pill{position:relative;pointer-events:auto;display:flex;align-items:center;gap:6px;padding:7px;border-radius:999px;background:color-mix(in srgb,var(--bg) 88%,transparent);box-shadow:inset 0 0 0 1px var(--line),inset 0 1px 0 rgba(255,255,255,.07),0 18px 50px -12px rgba(0,0,0,.6);-webkit-backdrop-filter:blur(20px) saturate(1.6);backdrop-filter:blur(20px) saturate(1.6)}
 .brand{display:inline-flex;align-items:center;gap:12px;padding-right:14px;font-size:15px;font-weight:550;letter-spacing:-.02em;white-space:nowrap}
 .brand-mark{display:grid;place-items:center;width:38px;height:38px;border-radius:50%;font:600 13px/1 var(--mono);letter-spacing:-.04em;color:#05060b;background:conic-gradient(from 140deg,var(--a1),var(--a2),var(--a3),var(--a1));transition:rotate .9s var(--ease)}
 .brand:hover .brand-mark{rotate:360deg}
@@ -371,28 +371,40 @@ h1 em .w,h2 em .w{background:var(--grad);-webkit-background-clip:text;background
 .lab-intro>p{max-width:760px;font-size:clamp(17px,1.5vw,20px)}
 .lab-section{padding-bottom:clamp(80px,10vw,140px)}
 .lab-shell{overflow:hidden}
-/* On wide screens a playground may be wider than the text around it. */
-@media(min-width:1440px){.lab-shell{--wide:min(1560px,calc(100vw - 2*var(--gutter)));width:var(--wide);margin-inline:calc((100% - var(--wide))/2)}}
-.lab-shell-bar{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:50px;padding:6px 10px 6px 20px;border-bottom:1px solid var(--line);background:rgba(255,255,255,.03)}
+/* A playground gets nearly the whole window, however narrow the text around it is. */
+.lab-shell{--rim:20px;--wide:min(2400px,calc(100vw - 2*var(--rim)));width:var(--wide);margin-inline:calc((100% - var(--wide))/2);border-radius:22px}
+/* Its heading starts where the title in the bar starts. */
+@media(min-width:861px){.lab-intro.has-action{width:min(2360px,calc(100vw - 80px))}}
+.lab-shell-bar{position:relative;z-index:3;display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:44px;padding:4px 8px 4px 20px;border-bottom:1px solid var(--line);background:rgba(255,255,255,.03)}
 .lab-shell-name{display:inline-flex;align-items:center;gap:11px;overflow:hidden;font-size:14.5px;font-weight:500;letter-spacing:-.01em;white-space:nowrap}
 .lab-tools,.lab-tools>span{display:flex;align-items:center;gap:2px}
 .lab-tools button,.lab-tools a{display:inline-flex;align-items:center;gap:8px;min-height:36px;padding:0 12px;border:0;border-radius:10px;font-size:13.5px;font-weight:500;color:var(--muted);background:none;transition:color .25s,background .25s}
 .lab-tools button:hover,.lab-tools a:hover{color:var(--ink);background:rgba(255,255,255,.08)}
 .lab-tools [hidden]{display:none}
-.lab-shell:fullscreen{border-radius:0;background:var(--bg)}
+.lab-shell:fullscreen{width:100vw;margin:0;border-radius:0;background:var(--bg)}
 .lab-shell:fullscreen::backdrop{background:var(--bg)}
 .lab-failed{padding:14px 20px;font-size:15px;color:var(--ink);background:rgba(250,178,25,.12)}
 .lab-poster{position:relative;display:block;width:100%;padding:0;border:0;color:var(--ink);background:none;overflow:hidden}
 .lab-poster-image{display:block}
-.lab-poster img{display:block;width:100%;height:auto;transition:scale 1.2s var(--ease),opacity .5s}
+/* One picture per color theme. Only the matching one is shown, and only that one loads. */
+.for-ember,.for-acid,html[data-theme=ember] .for-aurora,html[data-theme=acid] .for-aurora{display:none!important}
+html[data-theme=ember] .for-ember,html[data-theme=acid] .for-acid{display:block!important}
+.lab-poster img{display:block;width:100%;height:clamp(360px,calc(100svh - 470px),920px);object-fit:cover;transition:scale 1.2s var(--ease),opacity .5s}
 .lab-poster .lab-poster-image>svg{display:block;width:min(100%,760px);margin:0 auto;padding:clamp(20px,4vw,56px)}
-.lab-poster::after{content:'';position:absolute;inset:0;background:radial-gradient(ellipse 60% 70% at 50% 50%,rgba(5,6,11,.5),rgba(5,6,11,.12));transition:opacity .5s}
+.lab-poster::after{content:'';position:absolute;inset:0;background:radial-gradient(ellipse 34% 46% at 50% 50%,rgba(5,6,11,.42),rgba(5,6,11,.06));transition:opacity .5s}
 .lab-poster:hover img{scale:1.012}
 .lab-poster:hover::after{opacity:.55}
 .lab-poster-play{position:absolute;z-index:1;top:50%;left:50%;display:grid;place-items:center;width:clamp(72px,8vw,104px);aspect-ratio:1;margin:0;translate:-50% -50%;border-radius:50%;color:#05060b;background:var(--ink);box-shadow:0 0 0 10px rgba(244,243,239,.12),0 24px 60px -10px #000;transition:scale .5s var(--ease),box-shadow .5s}
 .lab-poster-play svg{margin-left:5px;fill:currentColor}
 .lab-poster:hover .lab-poster-play{scale:1.08;box-shadow:0 0 0 18px rgba(244,243,239,.1),0 24px 60px -10px #000}
 .lab-frame{display:block;width:100%;border:0;background:transparent}
+/* The picture stays on top until the playground behind it has drawn its first frame. */
+.lab-shell.is-starting .lab-poster{position:absolute;z-index:2;inset:44px 0 0;pointer-events:none}
+.lab-shell.is-starting .lab-poster-image,.lab-shell.is-starting .lab-poster img{height:100%}
+.lab-shell.is-starting .lab-poster-play{color:transparent;background:none;box-shadow:inset 0 0 0 3px rgba(244,243,239,.22);animation:none}
+.lab-shell.is-starting .lab-poster-play::after{content:'';position:absolute;inset:0;border-radius:50%;border:3px solid transparent;border-top-color:var(--ink);animation:lab-turn .9s linear infinite}
+.lab-shell.is-ready .lab-poster{opacity:0;transition:opacity .45s}
+@keyframes lab-turn{to{rotate:360deg}}
 .lab-notice{margin-top:18px;padding:18px 24px;border-radius:18px;font-size:15px;line-height:1.7;color:color-mix(in srgb,var(--warm) 45%,var(--ink));background:color-mix(in srgb,var(--warm) 7%,transparent);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--warm) 28%,transparent)}
 .lab-guide{display:grid;grid-template-columns:1fr 1fr;gap:18px;margin-top:18px}
 .lab-guide>div{padding:clamp(26px,3.4vw,44px)}
@@ -401,6 +413,9 @@ h1 em .w,h2 em .w{background:var(--grad);-webkit-background-clip:text;background
 .lab-guide ul{margin:16px 0 0;padding-left:20px}
 .lab-guide li{margin:10px 0;padding-left:6px}
 .lab-guide li::marker{color:var(--a3)}
+.lab-guide .lab-keys{margin-top:16px;padding-top:16px;border-top:1px solid var(--line)}
+.lab-keys kbd{display:inline-block;min-width:1.8em;padding:.1em .45em;border-radius:7px;font:500 .8em/1.6 var(--mono);text-align:center;color:var(--ink);background:rgba(255,255,255,.1);box-shadow:inset 0 0 0 1px var(--line)}
+@media(hover:none){.lab-guide .lab-keys{display:none}}
 .explainer{margin-top:clamp(76px,9vw,130px)}
 .explainer-head{max-width:800px;margin-bottom:clamp(26px,3vw,42px)}
 .explainer-head .eyebrow{margin-bottom:18px}
@@ -566,7 +581,9 @@ html[data-vt=theme] *,html[data-vt=theme] *::before{view-transition-name:none!im
   .article-row .arrow-circle{width:44px;height:44px}
   .contact-buttons .button{flex:1;justify-content:space-between}
   .footer-links{gap:22px}
-  .lab-shell-bar{padding:6px 6px 6px 14px}
+  .lab-shell{--rim:8px;border-radius:18px}
+  .lab-shell-bar{padding:4px 6px 4px 14px}
+  .lab-poster img{height:clamp(300px,100vw,520px)}
   .lab-tools button,.lab-tools a{padding:0 10px}
   .lab-tools button span,.lab-tools a span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
   .lab-intro.has-action{grid-template-columns:1fr}

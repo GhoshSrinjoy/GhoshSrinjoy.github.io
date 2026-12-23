@@ -47,6 +47,8 @@ def inline_document(file):
         if not target.is_file():return match.group(0)
         media=mimetypes.guess_type(target.name)[0] or 'image/webp'
         return match.group(1)+'data:'+media+';base64,'+base64.b64encode(target.read_bytes()).decode()+'"'
+    # One size is enough here.
+    html=re.sub(r'\s(?:srcset|sizes)="[^"]*"','',html)
     html=re.sub(r'(<img\b[^>]*?src=")([^":]+)"',image,html)
     return html.replace('</body>',''.join(deferred)+'</body>')
 

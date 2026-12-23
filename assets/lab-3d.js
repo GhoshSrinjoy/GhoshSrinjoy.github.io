@@ -41,6 +41,19 @@ window.SG3D = (() => {
         const ty = Math.tan(cam.fov / 2) * marginY, tx = Math.tan(cam.fov / 2) * cam.width / cam.height * marginX;
         return Math.max(...corners.map(c => { const v = c.map((q, i) => q - cam.target[i]); return Math.max(Math.abs(dot(v, right)) / tx, Math.abs(dot(v, up)) / ty) - dot(v, forward); }));
       },
+      // The distance and the sideways shift that make these points fill box, a part of a canvas of this size.
+      // The rest of the canvas shows more of the scene around it. For a camera on a full canvas: set both, then update().
+      frame(points, box, width, height) {
+        const cy = Math.cos(cam.yaw), sy = Math.sin(cam.yaw), cp = Math.cos(cam.pitch), sp = Math.sin(cam.pitch);
+        const right = [cy, sy, 0], forward = [-sy * cp, cy * cp, -sp], up = [-sy * sp, cy * sp, cp], k = height / 2 / Math.tan(cam.fov / 2);
+        const seen = points.map(p => { const v = p.map((q, i) => q - cam.target[i]); return [dot(v, right), dot(v, up), dot(v, forward)]; });
+        const nearest = Math.min(...seen.map(v => v[2]));
+        const span = d => { let x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity; for (const [x, y, z] of seen) { const s = k / (z + d); if (x * s < x0) x0 = x * s; if (x * s > x1) x1 = x * s; if (y * s < y0) y0 = y * s; if (y * s > y1) y1 = y * s; } return [x0, x1, y0, y1]; };
+        let lo = -nearest + .05, hi = -nearest + 400;
+        for (let i = 0; i < 44; i++) { const d = Math.sqrt((lo + nearest + 1e-3) * (hi + nearest + 1e-3)) - nearest, [x0, x1, y0, y1] = span(d); if (x1 - x0 > box.width || y1 - y0 > box.height) lo = d; else hi = d; }
+        const [x0, x1, y0, y1] = span(hi);
+        return { distance: hi, shift: [(box.x + box.width / 2 - width / 2 - (x0 + x1) / 2) / (width / 2), (height / 2 - box.y - box.height / 2 - (y0 + y1) / 2) / (height / 2)] };
+      },
     };
     return cam.update();
   }

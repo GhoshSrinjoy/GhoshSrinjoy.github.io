@@ -87,7 +87,7 @@
   function labInFocus() {
     if (!labShell || !labShell.querySelector('[data-lab-frame]:not([hidden])')) return false;
     const rect = labShell.getBoundingClientRect();
-    return rect.top < 96 && rect.bottom > 160;
+    return rect.top < innerHeight * .45 && rect.bottom > 160;
   }
   function onScroll() {
     const y = scrollY;
@@ -351,16 +351,26 @@
   const poster = document.querySelector('[data-lab-placeholder]');
   let labAnswered = false;
   // The height a playground can fill below its title bar. The site header hides while one is in view.
-  const labRoom = () => innerHeight - (document.fullscreenElement === shell ? 50 : 78);
-  const scrollToLab = () => scrollTo({ top: shell.getBoundingClientRect().top + scrollY - 14, behavior: motionOn() ? 'smooth' : 'auto' });
+  const RIM = 12;
+  const labRoom = () => innerHeight - shell.querySelector('.lab-shell-bar').offsetHeight - (document.fullscreenElement === shell ? 0 : 2 * RIM);
+  const scrollToLab = () => scrollTo({ top: shell.getBoundingClientRect().top + scrollY - RIM, behavior: motionOn() ? 'smooth' : 'auto' });
+  // The picture gives way once the playground has answered and drawn itself.
+  function showLab() {
+    if (!shell.classList.contains('is-starting') || shell.classList.contains('is-ready')) return;
+    setTimeout(() => {
+      shell.classList.add('is-ready');
+      setTimeout(() => { poster.hidden = true; shell.classList.remove('is-starting', 'is-ready'); }, motionOn() ? 450 : 0);
+    }, 160);
+  }
   function launchLab(state = '') {
-    scrollToLab();
-    if (!labFrame.hidden) return;
+    if (!labFrame.hidden) { scrollToLab(); return; }
     // The query string lets the lab paint in the right theme and at the right size on its very first frame.
     labFrame.src = `${launchers[0].dataset.launchLab}?theme=${encodeURIComponent(currentTheme())}&room=${Math.round(labRoom())}${motionOn() ? '' : '&motion=off'}${state ? `#${state}` : ''}`;
+    if (innerWidth > 900) labFrame.style.height = `${Math.round(labRoom())}px`;
     labFrame.hidden = false;
-    poster.hidden = true;
+    shell.classList.add('is-starting');
     shell.querySelector('.lab-failed')?.remove();
+    scrollToLab();
     if (toolbar) toolbar.hidden = false;
     labFrame.addEventListener('load', () => { labFrame.focus({ preventScroll: true }); setTimeout(checkLab, 2000); }, { once: true });
   }
@@ -369,6 +379,7 @@
     if (labAnswered) return;
     labFrame.hidden = true;
     labFrame.removeAttribute('src');
+    shell.classList.remove('is-starting', 'is-ready');
     poster.hidden = false;
     if (toolbar) toolbar.hidden = true;
     const message = document.createElement('p');
@@ -398,6 +409,7 @@
     addEventListener('message', async event => {
       if (event.source !== labFrame.contentWindow || !event.data) return;
       labAnswered = true;
+      showLab();
       if (event.data.type === 'sg-lab-height' && Number.isFinite(event.data.height)) {
         const height = Math.max(300, Math.min(6000, Math.ceil(event.data.height)));
         if (Math.abs(labFrame.getBoundingClientRect().height - height) > 3) labFrame.style.height = `${height}px`;
