@@ -22,7 +22,7 @@
   {
     "source": "https://sites.google.com/view/srinjoy-ghosh/spaces/neural-network-playground",
     "file": "labs/neural-network-playground.html",
-    "kind": "playground rebuilt on the lab kit; algorithm retained from the original embedded application"
+    "kind": "playground written anew on the lab kit in December 2026; it shares only its topic with the original embedded application. The digits it learns from and its trained weights are described in assets/digits/NOTICE.md"
   },
   {
     "source": "https://sites.google.com/view/srinjoy-ghosh/spaces/gradient-descent-visualizer",

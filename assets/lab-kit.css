@@ -271,11 +271,11 @@ kbd{display:inline-block;min-width:1.7em;padding:.12em .45em;border-radius:.4em;
   .scenes{display:grid;grid-auto-flow:column;grid-auto-rows:auto;grid-auto-columns:6.4em;width:auto;overflow:auto hidden;scroll-snap-type:x proximity}
   .scene{align-content:start;grid-template-rows:auto auto;scroll-snap-align:start}
   .scene>canvas,.scene>svg,.scene>img{height:auto;aspect-ratio:1.45}
-  .controls{width:auto;max-height:none}
+  .controls{justify-self:stretch;width:auto;max-height:none}
   .caption{justify-self:stretch;flex-wrap:wrap;max-width:none;padding:.8em 1.1em .9em}
   .caption>p{flex:1 1 100%}
   .caption>.icon{display:none}
-  .tries{justify-content:flex-start;max-width:none}
+  .tries{flex:1 1 100%;justify-content:flex-start;max-width:none}
   .transport{flex-wrap:wrap}
   .dock-title{display:none!important}
   .dial{grid-template-columns:minmax(0,9em) minmax(0,1fr) 3.6em;min-height:2.5em}
@@ -290,4 +290,6 @@ kbd{display:inline-block;min-width:1.7em;padding:.12em .45em;border-radius:.4em;
 /* For pictures of the bare stage (?panels=none): scripts/capture_labs.mjs. */
 .is-bare .bar,.is-bare .card,.is-bare .caption,.is-bare .handle{display:none!important}
 .is-bare .studio{grid-template:"free" minmax(0,1fr)/minmax(0,1fr);padding:2em}
+.is-bare *,.is-bare *::before,.is-bare *::after{transition:none!important}
+.is-bare .has-tip{text-decoration:none}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}

@@ -19,6 +19,7 @@ const THEMES = ['aurora', 'ember', 'acid'];
 // before: optional script to run in the lab before the picture is taken.
 const LABS = {
   'gradient-descent-visualizer': { wait: 900, before: 'lab.setPlaying(false); lab.seek(lab.total)' },
+  'neural-network-playground': { wait: 700, before: 'lab.still()' },
   'attention-visualization': { wait: 500, before: "lab.openScene(lab.sceneOf('tie')); lab.still()" },
   'manifold-learning-visualizer': { wait: 600, before: 'lab.still(); lab.finishAll(); lab.seek(0)' },
 };

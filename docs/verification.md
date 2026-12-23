@@ -106,3 +106,29 @@ Defects fixed, by lab:
 - Checked by driving real pointer and key events: words, matrix cells, rows of the calculation, playback, all sliders and switches, the keyboard, typing (empty field, markup, a 45-letter word, Japanese, emoji), copied links and links with nonsense values. Typed text is always shown as text.
 - Checked in Chrome inside its page at 1024x700, 1366x650, 1440x790 and 1920x960 and at 820x1100, in phone emulation at 390x844, in all three themes, with reduced motion, and with 16 long words. No sideways scrolling and no script errors.
 - Not tested: Safari, Firefox and real phones.
+
+## Playgrounds that fill the window
+
+23 December 2026
+
+- Gradient descent, manifold learning, attention and the neural network moved to the second lab kit (`assets/lab-kit.css`, `assets/lab-kit.js`): the picture fills the window, and the panels around it fold away.
+- Each of the four was driven with a real mouse and keyboard in headless Chrome: every button, slider and switch, all scenes and one-click experiments, dragging on the picture, links with settings (including malformed ones), and changing the color theme while it runs. No console errors.
+- Every visible control in every playground shows an explanation on hover. A test walks through all of them.
+- The page around them: shared links, Copy link, full screen, the theme button while a playground runs, a playground that doesn't arrive, and a playground with a missing script. A page loads only the picture of the current theme.
+- The neural network was tested at 52 combinations of window size (330 to 2,300 pixels wide) and network size (2 to 128 neurons): nothing sticks out and nothing overlaps the panels.
+- Data colors were run through the palette validator for each of the three themes on its own plot surface.
+
+What the neural network can do, measured with the code that visitors run:
+
+| Network | Test | Right |
+| --- | --- | --- |
+| The one that ships | MNIST, 10,000 test digits | 98.25% |
+| The one that ships | All 3,498 pen digits by the 14 test writers | 97.11% |
+| The one that ships | The 1,000 of them that ship with the playground | 96.6% |
+| Trained in the browser with the settings it opens with | The same 1,000 | 94.6% |
+
+The version before learned from synthetic digits and read 24 to 34% of real ones.
+
+### Remaining verification
+
+- Safari, Firefox and real phones were not tested. Touch was emulated.

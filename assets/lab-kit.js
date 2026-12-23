@@ -246,6 +246,8 @@ window.SGLab = (() => {
   document.addEventListener('scroll', release, true);
   root.addEventListener('pointerleave', release);
   document.addEventListener('keydown', event => { if (event.key === 'Escape') release(); });
+  // Nobody wants a bubble next to the words they are typing.
+  document.addEventListener('input', event => { if (event.target.matches('input:not([type=range],[type=checkbox]),textarea')) release(); });
 
   /* ---------------------------------------------------------------- Panels */
   const ICONS = {
