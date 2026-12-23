@@ -7,7 +7,7 @@ Every playground in `labs/` is a standalone HTML document built on two shared fi
 
 Labs with a 3D view add a third: `assets/lab-3d.js` supplies `window.SG3D`, an orbit camera and its pointer handling.
 
-There are two layouts. **Studio** is the one to use. `labs/gradient-descent-visualizer.html` is its reference implementation, and `labs/manifold-learning-visualizer.html` shows it with a row of results instead of a chart: read one of them before building or changing a lab. The older card layout further down remains for labs that haven't been moved yet.
+There are two layouts. **Studio** is the one to use. `labs/gradient-descent-visualizer.html` is its reference implementation, `labs/manifold-learning-visualizer.html` shows it with a row of results instead of a chart, and `labs/attention-visualization.html` puts real buttons on top of the canvas: read one of them before building or changing a lab. The older card layout further down remains for labs that haven't been moved yet.
 
 ## The studio layout
 

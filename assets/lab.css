@@ -206,7 +206,7 @@ html:not(.is-embedded) body:has(.studio){padding:clamp(10px,2vw,28px)}
 .lab:has(.studio) .lab-head{align-items:center;margin-bottom:16px}
 .lab:has(.studio) .lab-head h1{font-size:clamp(20px,2.2vw,28px);letter-spacing:-.035em}
 /* The window keeps its height; when a note needs another line, the stage gives it up. */
-.studio{--dock:140px;--rail:154px;--inspector:316px;display:grid;height:clamp(518px,var(--room,720px),878px);grid-template:"rail stage inspector" minmax(0,1fr) "rail note inspector" minmax(58px,auto) "dock dock inspector" minmax(var(--dock),auto) / var(--rail) minmax(0,1fr) var(--inspector);overflow:hidden;font-size:13.5px;background:rgba(7,8,14,.55)}
+.studio{--dock:140px;--rail:154px;--inspector:316px;display:grid;height:clamp(518px,var(--room,720px),878px);grid-template:"rail stage inspector" minmax(0,1fr) "rail note inspector" minmax(60px,auto) "dock dock inspector" minmax(var(--dock),auto) / var(--rail) minmax(0,1fr) var(--inspector);overflow:hidden;font-size:13.5px;background:rgba(7,8,14,.55)}
 .studio.no-rail{grid-template-columns:minmax(0,1fr) var(--inspector);grid-template-areas:"stage inspector" "note inspector" "dock inspector"}
 html:not(.is-embedded) .studio{border-radius:var(--radius);box-shadow:0 0 0 1px var(--line),0 40px 120px -50px #000}
 

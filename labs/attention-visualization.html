@@ -4,857 +4,458 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="robots" content="noindex">
-<title>Transformer attention playground | Srinjoy Ghosh</title>
+<title>Attention playground | Srinjoy Ghosh</title>
 <link rel="icon" type="image/svg+xml" href="../assets/favicon.svg">
 <link rel="stylesheet" href="../assets/lab.css">
 <script src="../assets/lab-bridge.js"></script>
-<script src="../assets/vendor/d3-7.9.0.min.js"></script>
-<script src="../assets/vendor/d3-sankey-0.12.3.min.js"></script>
 <style>
-  /* Layout: one column of panels. The pipeline and the matrix share a row on wide screens. */
-  .viz-grid,.extras{grid-template-columns:minmax(0,1fr)}
-  .viz-grid>.panel>.plot{flex:1 1 auto;display:grid;align-items:center}
-  .io{display:grid;gap:22px 36px;grid-template-columns:minmax(0,1fr)}
-  .io>.field{align-content:start}
-  .field>.input-row,.field>.examples,.field>.token-row{grid-column:1/-1}
-  .foot{display:grid;gap:14px}
-  .panel-head>.chip{margin-right:8px}
-  .toolbar>.seg{flex:1 1 auto}
-  @media(min-width:720px){
-    .extras{grid-template-columns:repeat(2,minmax(0,1fr))}
-    .extras>.wide{grid-column:1/-1}
-  }
-  @media(min-width:900px){.io{grid-template-columns:repeat(2,minmax(0,1fr))}}
-  @media(min-width:1080px){
-    .viz-grid{grid-template-columns:minmax(0,1.2fr) minmax(0,1fr)}
-    .viz-grid.matrix-off{grid-template-columns:minmax(0,1fr)}
-    .extras{grid-template-columns:repeat(3,minmax(0,1fr))}
-    .extras>.wide{grid-column:auto}
-  }
-  .sr-only{position:absolute;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip-path:inset(50%);white-space:nowrap;border:0}
-
-  /* Input */
-  .input-row{display:flex;gap:8px}
-  .input-row input{flex:1 1 0;min-width:0}
-  .examples{display:flex;flex-wrap:wrap;align-items:center;gap:6px}
-  .examples>.hint{margin-right:4px}
-  .btn-sm{min-height:32px;padding:0 14px;font-size:13px}
-
-  /* Tokens: the tint of a token repeats the active token's matrix row. */
-  .token-row{display:flex;flex-wrap:wrap;gap:6px;min-height:34px}
-  .token{display:inline-flex;align-items:center;gap:7px;max-width:100%;min-height:34px;padding:0 13px 0 10px;border:0;border-radius:999px;font:500 13px/1 var(--mono);color:var(--tc,var(--ink));background:var(--tb,rgba(255,255,255,.06));box-shadow:inset 0 0 0 1px var(--line-strong);transition:background-color .2s,color .2s,box-shadow .2s}
-  .token i{font-style:normal;font-size:10.5px;opacity:.6}
-  .token span{max-width:16ch;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;line-height:1.5}
-  .token:hover{background:var(--tb,rgba(255,255,255,.12))}
-  .token[aria-pressed=true]{box-shadow:inset 0 0 0 1.5px var(--a3)}
-  .token.is-active{box-shadow:0 0 0 2px var(--ink)}
-  .token.is-active[aria-pressed=true]{box-shadow:0 0 0 2px var(--ink),inset 0 0 0 1.5px var(--a3)}
-  .trace{min-height:3.1em}
-
-  /* Pipeline (Sankey) */
-  #sankey text{pointer-events:none;-webkit-user-select:none;user-select:none}
-  .sk-link{fill:none;stroke-opacity:.38;transition:stroke-opacity .2s}
-  .sk-hit{fill:none;stroke:#000;stroke-opacity:0;pointer-events:stroke;cursor:pointer}
-  .sk-node{transition:opacity .2s}
-  .sk-node rect{cursor:pointer}
-  .sk-label{font:500 12px var(--sans);fill:var(--ink);paint-order:stroke;stroke:var(--plot);stroke-width:3px;stroke-linejoin:round}
-  .sk-label.minor{font:500 10.5px var(--mono);fill:var(--muted)}
-  .sk-caption{font:500 10px var(--mono);letter-spacing:.12em;fill:var(--faint)}
-  .has-active .sk-lane .sk-link{stroke-opacity:.07}
-  .has-active .sk-lane.is-on .sk-link{stroke-opacity:.8}
-  .has-active .sk-node{opacity:.25}
-  .has-active .sk-node.is-on{opacity:1}
-  .stage-legend{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr));gap:10px 20px}
-  .stage-legend li{align-items:flex-start;line-height:1.45}
-  .stage-legend .swatch{margin-top:3px}
-  .stage-legend b{font-weight:550;color:var(--ink)}
-
-  /* Attention matrix: a real table, sized from the space it has. */
-  .head-note{padding:14px 20px 4px}
-  .matrix-scroll{overflow-x:auto;padding:12px 8px}
-  table.attn{width:auto;margin:0 auto;table-layout:fixed;border-collapse:separate;border-spacing:2px}
-  table.attn th,table.attn td{position:static;padding:0;border:0;background:none;text-transform:none;letter-spacing:0}
-  col.c-axis{width:18px}
-  col.c-label{width:var(--label-w,64px)}
-  col.c-cell{width:var(--cell,48px)}
-  table.attn th.axis{font:500 10px/1 var(--mono);letter-spacing:.12em;text-transform:uppercase;text-align:center;color:var(--faint)}
-  table.attn th.axis-x{height:20px;vertical-align:top}
-  table.attn th.axis-y span{display:inline-block;writing-mode:vertical-rl;transform:rotate(180deg);white-space:nowrap}
-  table.attn th.col,table.attn th.row{font:500 var(--label-fs,11.5px)/1.25 var(--mono);color:var(--ink);transition:color .2s}
-  table.attn th.col{height:24px;padding-bottom:5px;vertical-align:bottom;text-align:center}
-  table.attn th.col span{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-  table.attn.vertical th.col{height:var(--head-h,60px)}
-  table.attn.vertical th.col span{display:inline-block;max-height:var(--head-h,60px);writing-mode:vertical-rl;transform:rotate(180deg)}
-  table.attn th.row{padding-right:8px;text-align:right;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-  table.attn tbody tr td{height:var(--cell,48px);border-radius:5px;text-align:center;font:600 var(--fs,11.5px)/1 var(--mono);font-variant-numeric:tabular-nums;color:var(--tc,var(--ink));background:var(--tb,var(--grid));cursor:pointer;transition:background-color .35s,color .35s,opacity .2s,box-shadow .2s}
-  table.attn.has-focus th.col,table.attn.has-focus th.row{color:var(--faint)}
-  table.attn.has-focus th.is-on{color:var(--ink)}
-  table.attn.has-focus tbody tr td{opacity:.3}
-  table.attn.has-focus tbody tr td.is-on{opacity:1}
-  table.attn tbody tr td.is-cell{box-shadow:0 0 0 2px var(--ink)}
-
-  /* Next token: one series, so one colour. */
-  .bars{display:grid;gap:10px;margin:0;padding:0;list-style:none}
-  .bars li,.bars-axis{display:grid;grid-template-columns:3em minmax(0,1fr) 3em;align-items:center;gap:12px}
-  .bars li{font-size:13.5px}
-  .bar-label{font-family:var(--mono);color:var(--ink)}
-  .bar-track{height:8px;border-radius:999px;background:rgba(255,255,255,.07)}
-  .bar-fill{display:block;width:var(--w);height:100%;border-radius:999px;background:var(--s1);transform-origin:left;animation:bar-in .7s var(--ease) backwards}
-  .bar-value{text-align:right;font-variant-numeric:tabular-nums;color:var(--ink)}
-  .bars-axis{margin-top:-2px;font-size:12px;color:var(--faint)}
-  .bars-axis .scale-ends{grid-column:2}
-  @keyframes bar-in{from{transform:scaleX(0)}}
-
-  .stat-value small.below{display:block;margin-top:5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-  .formula{padding:11px 14px;border-radius:var(--radius-sm);font:13px/1.5 var(--mono);color:var(--ink);background:rgba(255,255,255,.04);box-shadow:inset 0 0 0 1px var(--line);overflow-x:auto;white-space:nowrap}
-  .guide{display:grid;gap:12px}
-  .lab-tip{overflow-wrap:anywhere}
-  .no-motion *,.no-motion *::before,.no-motion *::after{animation:none!important;transition:none!important}
+  .sentence{flex:1 1 260px;max-width:460px;padding:0 4px 0 12px}
+  .sentence svg{flex:none;width:15px;height:15px}
+  .studio .sentence input{flex:1;min-width:0;padding:0 8px 0 2px;border:0;box-shadow:none;background:none;color:var(--ink)}
+  .sentence:focus-within{box-shadow:inset 0 0 0 1.5px var(--a3)}
+  .sentence input:focus-visible{outline:none}
+  /* The sentence itself: every word is a button, and the picked one does the looking. */
+  .words{position:absolute;z-index:1;left:14px;right:14px;display:flex;flex-wrap:wrap;justify-content:center;gap:var(--line-gap,0) var(--gap,8px);pointer-events:none}
+  .stage:not([data-view=arcs]) .words{display:none}
+  .word{display:grid;justify-items:center;gap:7px;padding:0;border:0;background:none;color:var(--ink);pointer-events:auto}
+  .word>span{padding:.24em .5em .28em;border-radius:.45em;font-size:var(--fs,22px);font-weight:500;line-height:1.2;letter-spacing:-.015em;white-space:nowrap;color:var(--on,var(--ink));background:var(--fill,transparent);max-width:min(240px,80vw);overflow:hidden;text-overflow:ellipsis;transition:box-shadow .2s}
+  .word>b{min-height:16px;font-size:12.5px;font-weight:500;line-height:1.3;color:var(--ink);text-shadow:0 0 5px var(--plot),0 0 5px var(--plot);font-variant-numeric:tabular-nums}
+  .word>b.is-low{color:var(--faint);font-weight:400}
+  .word.is-off>span{opacity:.38}
+  .word:hover>span{box-shadow:0 0 0 1.5px var(--line-strong)}
+  .word[data-pair]>span{box-shadow:0 0 0 1.5px var(--ink)}
+  .word[aria-pressed=true]>span{color:#05060b;background:var(--ink);box-shadow:0 0 0 4px rgba(244,243,239,.16)}
+  .moment{display:block;width:calc(var(--rail) - 26px)}
+  .sums{display:grid;gap:7px;margin:0;font-size:13px;color:var(--muted)}
+  .sums>div{display:flex;justify-content:space-between;gap:12px}
+  .sums dt,.sums dd{margin:0}
+  .sums dd{color:var(--ink);font-variant-numeric:tabular-nums}
+  #strips{display:block;width:100%;height:66px}
+  @media(max-width:520px){.moment{width:150px}.sentence{flex-basis:100%;max-width:none}.stage{height:440px}#key{display:none}}
 </style>
 </head>
 <body>
+<svg hidden><defs>
+  <symbol id="i-play" viewBox="0 0 24 24"><path fill="currentColor" d="M8 5.2v13.6a.8.8 0 0 0 1.2.7l11-6.8a.8.8 0 0 0 0-1.4l-11-6.8a.8.8 0 0 0-1.2.7z"/></symbol>
+  <symbol id="i-pause" viewBox="0 0 24 24"><path fill="currentColor" d="M7.5 5h3v14h-3zm6 0h3v14h-3z"/></symbol>
+  <symbol id="i-next" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" d="m9 6 6 6-6 6"/></symbol>
+  <symbol id="i-back" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" d="m15 6-6 6 6 6"/></symbol>
+  <symbol id="i-pen" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" d="m4 20 1-4.2L16.6 4.2a1.6 1.6 0 0 1 2.3 0l.9.9a1.6 1.6 0 0 1 0 2.3L8.2 19zM14.5 6.5l3 3"/></symbol>
+</defs></svg>
 <div class="lab">
   <header class="lab-head">
-    <div><a class="lab-back" href="../spaces/attention-visualization/">&larr; Back to portfolio</a><h1>Transformer attention</h1></div>
+    <h1>Attention playground</h1>
+    <a class="lab-back" href="../spaces/attention-visualization/">&larr; Back to portfolio</a>
   </header>
+  <div class="studio">
+    <div class="rail" id="rail" role="group" aria-label="Examples"></div>
 
-  <aside class="lab-note">Educational simulation: attention patterns and next-token probabilities are illustrative, not outputs from a trained language model.</aside>
-
-  <main class="lab-stage">
-    <section class="panel" aria-labelledby="inputTitle">
-      <div class="panel-head">
-        <h2 id="inputTitle">Sentence</h2>
-        <div class="toolbar"><label class="check"><input type="checkbox" id="showMatrix" checked>Show attention matrix</label></div>
+    <section class="stage" id="stage" data-view="arcs" aria-label="Attention">
+      <canvas id="view" tabindex="0" role="img" aria-label="Which words the picked word looks at. Left and right pick another word, up and down another pair."></canvas>
+      <div class="words" id="words" role="group" aria-label="Words. Pick the one that looks."></div>
+      <div class="hud hud-top">
+        <label class="pill sentence"><svg aria-hidden="true"><use href="#i-pen"/></svg><span class="sr">Sentence, up to 16 words</span><input type="text" id="text" maxlength="140" autocomplete="off" spellcheck="false" enterkeyhint="done"></label>
+        <div class="hud-side"><div class="pill seg" id="views" role="group" aria-label="View"><button type="button" data-value="arcs" aria-pressed="true">Arcs</button><button type="button" data-value="matrix" aria-pressed="false">Matrix</button><button type="button" data-value="steps" aria-pressed="false">Steps</button></div></div>
       </div>
-      <div class="panel-body io">
-        <div class="field">
-          <label for="textInput">Text to tokenize</label>
-          <div class="input-row">
-            <input type="text" id="textInput" value="The cat sat on the mat" placeholder="Type a short sentence" maxlength="400" autocomplete="off" spellcheck="false" enterkeyhint="go" aria-describedby="inputHint">
-            <button class="btn btn-primary" type="button" id="visualize"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg>Visualize</button>
-          </div>
-          <div class="examples" id="examples" role="group" aria-label="Example sentences">
-            <span class="hint">Examples</span>
-            <button class="btn btn-sm" type="button" data-example="The cat sat on the mat">Simple</button>
-            <button class="btn btn-sm" type="button" data-example="Attention is all you need!">Classic</button>
-            <button class="btn btn-sm" type="button" data-example="Machine learning is amazing">ML</button>
-            <button class="btn btn-sm" type="button" data-example="Hello, how are you?">Question</button>
-          </div>
-          <p class="hint" id="inputHint">Up to 10 tokens. Words are lowercased, and punctuation and contractions become tokens of their own.</p>
-        </div>
-        <div class="field">
-          <span class="label" id="tokensLabel">Tokens</span><output id="tokenCount" for="textInput">0 / 10</output>
-          <div class="token-row" id="tokens" role="group" aria-labelledby="tokensLabel"></div>
-          <p class="hint trace" id="trace"></p>
-        </div>
-      </div>
-      <div class="statusbar" id="mainStatus" role="status" aria-live="polite">Loading the example sentence.</div>
+      <div class="hud hud-bottom"><div class="key" id="key" hidden><span class="scale-bar"></span><span class="scale-ends"><span>0%</span><span>100%</span></span></div></div>
     </section>
 
-    <div class="stage-grid viz-grid" id="vizGrid">
-      <section class="panel" aria-labelledby="pipelineTitle">
-        <div class="panel-head">
-          <h2 id="pipelineTitle">Attention pipeline</h2>
-          <span class="chip">Simulated</span>
-        </div>
-        <div class="plot" id="sankeyPlot"><svg id="sankey" role="img" aria-label="Sankey diagram of the simulated attention pipeline."></svg></div>
-        <div class="panel-body foot">
-          <ul class="legend stage-legend" id="stageLegend" aria-label="Pipeline stages"></ul>
-          <p class="hint">Ribbon thickness encodes link strength: fixed, illustrative values of 2 into each projection, 3 from query to attention and 4 from attention to output. Each lane follows one token. Keys and values stop at the projection column because every token's query reads them, and that mixing is what the matrix shows.</p>
-        </div>
-      </section>
+    <div class="note" id="note"><p id="noteText"></p><div class="tries" id="tries"></div></div>
 
-      <section class="panel" id="matrixPanel" aria-labelledby="matrixTitle">
-        <div class="panel-head">
-          <h2 id="matrixTitle">Attention matrix</h2>
-          <div class="toolbar">
-            <div class="seg" id="heads" role="group" aria-label="Attention head">
-              <button type="button" data-head="0" aria-pressed="true">Local</button>
-              <button type="button" data-head="1" aria-pressed="false">Previous</button>
-              <button type="button" data-head="2" aria-pressed="false">Self</button>
-              <button type="button" data-head="3" aria-pressed="false">Diverse</button>
-            </div>
-          </div>
+    <section class="dock" aria-label="Heads">
+      <div class="transport">
+        <div class="transport-row">
+          <button class="tool" type="button" id="back" aria-label="Previous word"><svg aria-hidden="true"><use href="#i-back"/></svg></button>
+          <button class="tool tool-main" type="button" id="play" aria-label="Go through the words"><svg aria-hidden="true"><use id="playIcon" href="#i-play"/></svg></button>
+          <button class="tool" type="button" id="next" aria-label="Next word"><svg aria-hidden="true"><use href="#i-next"/></svg></button>
         </div>
-        <p class="explain head-note" id="headNote"></p>
-        <div class="plot">
-          <div class="matrix-scroll" id="matrixScroll">
-            <table class="attn" id="matrix"></table>
-          </div>
-        </div>
-        <div class="panel-body foot">
-          <div class="scale">
-            <div class="scale-bar" id="scaleBar"></div>
-            <div class="scale-ends"><span>0%</span><span>attention weight</span><span id="scaleMax">&ndash;</span></div>
-          </div>
-          <p class="hint">Rows are the attending token and columns the attended token. Every row sums to 100%, which is the job row-wise softmax does in a real attention layer. Here each simulated row is rescaled by its own total.</p>
-        </div>
-      </section>
-    </div>
+        <input class="moment" type="range" id="turn" min="0" max="8" value="0" aria-label="Which word looks">
+        <div class="transport-text" id="turnText"></div>
+      </div>
+      <div class="shelf" id="shelf" role="group" aria-label="Heads"></div>
+    </section>
 
-    <div class="stage-grid extras">
-      <section class="panel" aria-labelledby="readoutTitle">
-        <div class="panel-head"><h2 id="readoutTitle">Head readout</h2></div>
-        <div class="panel-body foot">
-          <div class="stat-grid">
-            <div class="stat"><span class="stat-label">Tokens</span><span class="stat-value" id="statTokens">&ndash;</span></div>
-            <div class="stat"><span class="stat-label">Even split</span><span class="stat-value" id="statEven">&ndash;</span></div>
-            <div class="stat"><span class="stat-label">Self-attention</span><span class="stat-value" id="statSelf">&ndash;</span></div>
-            <div class="stat"><span class="stat-label">Peak weight</span><span class="stat-value" id="statPeak">&ndash;</span></div>
-          </div>
-          <p class="hint">Even split is what every cell would hold if a token spread its attention evenly. Self-attention is the average of the diagonal. Switch heads and watch both move.</p>
-        </div>
+    <aside class="inspector" aria-label="Settings">
+      <section class="sect">
+        <div class="sect-head"><h2 id="headName"></h2><button class="quiet" type="button" id="reset">Reset</button></div>
+        <p class="explain" id="headText"></p>
+        <label class="dial"><span title="How strongly the query asks for words close by">Nearby words</span><input type="range" id="near" min="0" max="8" step="0.5"><output for="near"></output></label>
+        <label class="dial"><span title="How strongly the query asks for the word right before">Word before</span><input type="range" id="before" min="0" max="8" step="0.5"><output for="before"></output></label>
+        <label class="dial"><span title="How strongly the query asks for the same word">Same word</span><input type="range" id="same" min="0" max="8" step="0.5"><output for="same"></output></label>
+        <label class="dial"><span title="How strongly words like she or it ask for something they could stand for">Pronouns</span><input type="range" id="refers" min="0" max="8" step="0.5"><output for="refers"></output></label>
       </section>
-
-      <section class="panel" aria-labelledby="nextTitle">
-        <div class="panel-head">
-          <h2 id="nextTitle">Next token</h2>
-          <span class="chip">Illustrative</span>
-        </div>
-        <div class="panel-body foot">
-          <p class="hint">A fixed example of the distribution a model would produce after the last layer. It is not predicted from your text.</p>
-          <ol class="bars" id="predictions" aria-label="Illustrative next-token probabilities, highest first"></ol>
-          <div class="bars-axis" aria-hidden="true"><div class="scale-ends"><span>0%</span><span id="barsMax"></span></div></div>
-        </div>
+      <section class="sect">
+        <h2 id="pairName"></h2>
+        <canvas id="strips" role="img" aria-label="The numbers of the query, of the key, and their products"></canvas>
+        <dl class="sums"><div><dt>Query · key</dt><dd id="sumRaw"></dd></div><div><dt id="sumRootName">÷ √36</dt><dd id="sumScore"></dd></div><div><dt>After softmax</dt><dd id="sumWeight"></dd></div></dl>
       </section>
-
-      <section class="panel wide" aria-labelledby="guideTitle">
-        <div class="panel-head"><h2 id="guideTitle">Reading guide</h2></div>
-        <div class="panel-body guide">
-          <div class="formula" role="math" aria-label="Attention of Q, K and V equals softmax of Q times K transposed, divided by the square root of d k, times V">Attention(Q, K, V) = softmax(QK<sup>T</sup> / &radic;d<sub>k</sub>) &middot; V</div>
-          <p class="explain"><strong>Queries, keys, values.</strong> Every token is projected three ways. Its query is compared with every key, and the dot products are scaled by the square root of the key size to give one row of scores.</p>
-          <p class="explain"><strong>Row-wise softmax.</strong> Softmax turns each row of scores into weights that sum to 100%, so a row reads as where that token looks. The output mixes the values by those weights.</p>
-          <p class="explain"><strong>Heads.</strong> A layer runs several heads side by side, and each can pick up a different relationship. The four heads here are hand-made patterns with random noise, not learned weights.</p>
-        </div>
+      <section class="sect">
+        <h2>How it calculates</h2>
+        <label class="pair" for="positions"><span>Tell words their position</span><span class="check"><input type="checkbox" id="positions" checked></span></label>
+        <label class="pair" for="scaled"><span>Divide by √36</span><span class="check"><input type="checkbox" id="scaled" checked></span></label>
+        <label class="pair" for="mask"><span>Only look back</span><span class="check"><input type="checkbox" id="mask"></span></label>
       </section>
-    </div>
-  </main>
+    </aside>
+  </div>
+  <p class="sr" id="live" role="status" aria-live="polite"></p>
 </div>
 
 <script>
 (() => {
   'use strict';
-  const MAX_TOKENS = 10;
-  const MIN_CELL = 24, MAX_CELL = 60;
-  const TOKEN_FONT = '500 12px Geist, system-ui, sans-serif';
-  const DARK = '#05060b';
-  const $ = id => document.getElementById(id);
-  const make = (tag, className) => { const el = document.createElement(tag); if (className) el.className = className; return el; };
-  const percent = new Intl.NumberFormat('en', { style: 'percent', maximumFractionDigits: 0 });
-  const percent1 = new Intl.NumberFormat('en', { style: 'percent', maximumFractionDigits: 1 });
-  const plural = (n, word) => `${n} ${word}${n === 1 ? '' : 's'}`;
+  const $ = id => document.getElementById(id), clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v)), lerp = (a, b, t) => a + (b - a) * t, ease = t => t * t * (3 - 2 * t);
 
-  // Pipeline stages are categories, so they take the data colours 0..5 in this fixed order.
-  const STAGES = [
-    { name: 'Input', blurb: 'the token embedding entering the layer', tip: 'Feeds three projections at strength 2 each.' },
-    { name: 'Query', blurb: 'what this token is looking for', tip: 'Strength 2 in, 3 out to attention.' },
-    { name: 'Key', blurb: 'what this token offers for matching', tip: 'Read by the query of every token.' },
-    { name: 'Value', blurb: 'the content it passes along', tip: 'Mixed into outputs by the attention weights.' },
-    { name: 'Attention', blurb: 'query and key scores, normalized per row', tip: 'Strength 3 in, 4 out to the output.' },
-    { name: 'Output', blurb: 'values mixed by the attention weights', tip: 'What leaves the layer for this token.' },
-  ];
-  const COLUMNS = ['INPUT', 'Q · K · V', 'ATTENTION', 'OUTPUT'];
-  const HEADS = [
-    { name: 'Local', text: 'Scores fall off with distance, so each token looks mostly at itself and its nearest neighbors.' },
-    { name: 'Previous', text: 'Scores are high for the token itself and everything before it and low for what follows, like a causal mask.' },
-    { name: 'Self', text: 'Scores peak on the diagonal, so each token looks mostly at itself.' },
-    { name: 'Diverse', text: 'Scores are uniformly random, so no structure emerges. Use it as a baseline for the other heads.' },
-  ];
-  // Illustrative only: a fixed table, never computed from the input.
-  const PREDICTIONS = [
-    { word: 'the', prob: 0.25 }, { word: 'and', prob: 0.18 }, { word: 'is', prob: 0.15 },
-    { word: 'on', prob: 0.12 }, { word: 'in', prob: 0.10 }, { word: 'a', prob: 0.08 },
-    { word: 'to', prob: 0.06 }, { word: 'was', prob: 0.04 }, { word: 'it', prob: 0.02 },
-  ];
-  const TRACE_IDLE = 'Hover, focus or tap a token to trace it: its lane lights up in the pipeline and its row in the matrix.';
-
-  let tokens = [];
-  let weights = [];        // weights[i][j]: how much token i attends to token j
-  let weightMax = 1;
-  let head = 0;
-  let pinned = -1;         // token kept highlighted by a click or tap
-  let hover = -1;          // token under the pointer or holding keyboard focus
-  let cell = null;         // matrix cell being inspected: { i, j }
-  let touch = false;       // the last pointer was a finger, so hover cannot be relied on
-  let chips = [], cells = [], rowHeads = [], colHeads = [];
-  let compactCells = false;
-  let sankeyWidth = 0, matrixWidth = 0;
-
-  /* ------------------------------------------------------------ Simulation */
-  function tokenize(text) {
-    text = text.trim();
-    text = text.replace(/([.!?,;:])/g, ' $1 ');                     // punctuation stands alone
-    const result = text.split(/\s+/).filter(t => t.length > 0);
-    const final = [];
-    result.forEach(token => {
-      if (token.includes("'")) {                                     // contractions: don't -> don + 't
-        const parts = token.split("'");
-        if (parts[0]) final.push(parts[0]);                          // a leading apostrophe used to leave an empty token
-        parts.slice(1).forEach(part => { if (part) final.push("'" + part); });
-      } else {
-        final.push(token);
-      }
-    });
-    return final.map(t => t.toLowerCase());
+  /* ------------------------------------------------------------------ Words */
+  const MAX = 16;
+  const wordsOf = text => (text.replace(/[‘’]/g, "'").match(/[\p{L}\p{M}\p{N}]+(?:['-][\p{L}\p{M}\p{N}]+)*|[^\s\p{L}\p{M}\p{N}]/gu) || []);
+  // A small word list, typed in by hand. It only has to know what a word like "she" or "it" could stand for.
+  const list = s => new Set(s.split(' '));
+  const WOMEN = list('girl girls woman women lady ladies mother mom mum sister sisters queen queens daughter daughters aunt grandmother grandma princess wife niece witch actress waitress');
+  const MEN = list('boy boys man men gentleman father dad brother brothers king kings son sons uncle grandfather grandpa prince husband nephew wizard waiter');
+  const PEOPLE = list('child children kid kids baby babies friend friends teacher teachers student students doctor doctors nurse nurses pilot pilots farmer farmers driver drivers chef cook artist singer writer scientist engineer engineers lawyer judge neighbor neighbors parent parents person people player players team family crowd');
+  const MANY = list('women men children people mice geese feet teeth sheep fish friends');
+  const NOT_THINGS = list(('the a an this that these those my your his her its our their some any no every each all both few many much more most other another such what which whose ' +
+    'i me we us you he him she it they them mine yours hers ours theirs myself yourself himself herself itself themselves who whom ' +
+    'and or but nor so yet if because although though while when whenever where wherever until since before after as than whether unless once ' +
+    'in on at by for with about against between into through during above below to from up down out off over under again near behind beside across along around toward towards upon of inside outside without within ' +
+    'is am are was were be been being do does did done doing have has had having will would shall should can could may might must not never always often sometimes very too also just only still even then there here now soon later today yesterday tomorrow ' +
+    'see saw seen look looks looked find finds found lose loses lost take takes took taken give gives gave given get gets got make makes made go goes went gone come comes came run runs ran walk walks walked eat eats ate eaten drink drank sleep sleeps slept say says said tell tells told ask asks asked know knows knew known think thinks thought want wants wanted like likes liked love loves loved need needs needed help helps helped play plays played ' +
+    'chase chases chased cross crossed catch caught throw threw thrown put puts keep kept hold held bring brought read reads write wrote written open opened close closed buy bought sell sold build built break broke broken fall fell fallen fly flew sing sang sit sits sat stand stood hide hid drop drops dropped fits fit push pushed pull pulled carry carried stop stopped start started turn turned wait waited work works worked call called feel felt leave left learn learned teach taught show showed shown hear heard laugh laughed cry cried smile smiled visit visited thank thanked hug hugged attend attends notice noticed fix fixed clean cleaned paint painted cook cooked follow followed ' +
+    'good bad big small little large tiny tall short long old young new red blue green yellow black white brown pink happy sad tired hungry thirsty angry afraid scared brave kind nice funny quiet loud fast slow quick warm cold hot wide narrow deep heavy light full empty dirty wet dry easy hard early late own same different first second last next great best better worse worst sure ready free busy close far high low soft one two three four five six seven eight nine ten zero ' +
+    'quickly slowly quietly loudly happily sadly finally suddenly really almost maybe perhaps please yes no').split(' ').filter(Boolean).join(' '));
+  const ENDINGS = list('thing king ring wing string spring wedding building evening morning ceiling painting seed bed shed sled butterfly jelly belly lily table cable vegetable');
+  // "she'll" counts as "she", "cat's" as "cat".
+  const stem = word => { const w = word.toLowerCase(); return /n't$/.test(w) ? '' : w.replace(/'(?:s|ll|re|ve|d|m)$/, ''); };
+  // What a word could be, as four numbers: a woman or girl, a man or boy, a thing, more than one.
+  function kindOf(word) {
+    const w = stem(word); if (!/\p{L}/u.test(w)) return [0, 0, 0, 0];
+    const many = MANY.has(w) || (/[^su]s$/.test(w) && w.length > 3 && !NOT_THINGS.has(w)) ? 1 : 0;
+    if (WOMEN.has(w)) return [1, 0, 0, many]; if (MEN.has(w)) return [0, 1, 0, many]; if (PEOPLE.has(w)) return [.7, .7, 0, many];
+    return NOT_THINGS.has(w) || (/(?:ly|ed|ing|able|ible|less|ous|ful)$/.test(w) && !ENDINGS.has(w)) ? [0, 0, 0, 0] : [0, 0, 1, many];
   }
+  // What a pronoun asks for, in the same four numbers.
+  const ASKS = { she: [1, 0, 0, 0], her: [1, 0, 0, 0], hers: [1, 0, 0, 0], herself: [1, 0, 0, 0], he: [0, 1, 0, 0], him: [0, 1, 0, 0], his: [0, 1, 0, 0], himself: [0, 1, 0, 0], it: [0, 0, 1, -.6], its: [0, 0, 1, -.6], itself: [0, 0, 1, -.6], they: [.3, .3, 0, 1], them: [.3, .3, 0, 1], their: [.3, .3, 0, 1], theirs: [.3, .3, 0, 1], themselves: [.3, .3, 0, 1] };
 
-  function generateAttention(list, which) {
-    const n = list.length;
-    const out = [];
+  /* --------------------------------------------------------------- Attention */
+  // A query and a key have 36 numbers each: 16 for the position, 16 for which word it is, 4 for what it could be.
+  const WAVES = [.11, .23, .42, .7, 1.1, 1.6, 2.2, 2.85], LOW = [1.6, 1.9, 1.9, 1.2, 0, 0, 0, 0], ALL = [.2, .5, .9, 1, 1, 1, 1, 1], SIZE = 36, ROOT = 6;
+  const BLOCKS = [['position', 0, 16], ['word', 16, 32], ['kind', 32, 36]];
+  const place = (i, gain) => WAVES.flatMap((w, f) => [gain[f] * Math.cos(w * i), gain[f] * Math.sin(w * i)]);
+  // Sixteen patterns of plus and minus that have nothing in common, one for each different word.
+  const code = c => Array.from({ length: 16 }, (_, b) => { let v = c & b, odd = 0; while (v) { odd ^= v & 1; v >>= 1; } return odd ? -.64 : .64; });
+  const JOBS = ['near', 'before', 'same', 'refers'];
+  // head: how strongly it looks for each of the four things. This is what the query weights are made of.
+  function attend(words, head, { positions = true, scaled = true, mask = false } = {}) {
+    const n = words.length, seen = new Map(), one = new Array(8).fill(1), Q = [], K = [];
+    words.forEach((word, i) => {
+      const w = word.toLowerCase(); if (!seen.has(w)) seen.set(w, seen.size % 16); const c = code(seen.get(w)), asks = ASKS[stem(word)] || [0, 0, 0, 0], a = positions ? place(i, LOW) : null, b = positions ? place(i - 1, ALL) : null;
+      Q.push([...Array.from({ length: 16 }, (_, d) => (positions ? head.near * a[d] + head.before * b[d] : 0)), ...c.map(v => head.same * v), ...asks.map(v => head.refers * v * 2.6)]);
+      K.push([...(positions ? place(i, one) : new Array(16).fill(0)), ...c, ...kindOf(word).map(v => v * 2.6)]);
+    });
+    const raw = [], score = [], weight = [];
     for (let i = 0; i < n; i++) {
-      const row = [];
-      for (let j = 0; j < n; j++) {
-        let w;
-        if (which === 0) w = Math.exp(-Math.abs(i - j) * 0.5) + Math.random() * 0.2;        // local context
-        else if (which === 1) w = j <= i ? 0.6 + Math.random() * 0.4 : Math.random() * 0.2;  // previous tokens
-        else if (which === 2) w = i === j ? 0.8 + Math.random() * 0.2 : Math.random() * 0.3; // self
-        else w = Math.random();                                                              // diverse
-        row.push(w);
-      }
-      const sum = row.reduce((a, b) => a + b, 0);
-      out.push(row.map(w => (sum > 0 ? w / sum : 1 / n)));           // every row sums to 1
+      raw.push([]); score.push([]); let top = -Infinity;
+      for (let j = 0; j < n; j++) { let s = 0; for (let d = 0; d < SIZE; d++) s += Q[i][d] * K[j][d]; raw[i].push(s); const v = mask && j > i ? -Infinity : scaled ? s / ROOT : s; score[i].push(v); top = Math.max(top, v); }
+      const e = score[i].map(v => Math.exp(v - top)), sum = e.reduce((p, q) => p + q, 0); weight.push(e.map(v => v / sum));
     }
-    return out;
+    // On average, over how many words does one word spread its attention?
+    const reach = weight.reduce((t, row) => t + Math.exp(-row.reduce((h, w) => h + (w > 0 ? w * Math.log(w) : 0), 0)), 0) / (n || 1);
+    return { n, Q, K, raw, score, weight, reach };
   }
 
-  // The same graph as ever: per token, input -> Q, K, V (2 each), Q -> attention (3), attention -> output (4).
-  function buildGraph() {
-    const n = tokens.length;
-    const nodes = [];
-    const links = [];
-    tokens.forEach((t, i) => nodes.push({ stage: 0, token: i, name: t }));
-    tokens.forEach((t, i) => nodes.push(
-      { stage: 1, token: i, name: `Q${i + 1}` },
-      { stage: 2, token: i, name: `K${i + 1}` },
-      { stage: 3, token: i, name: `V${i + 1}` }));
-    tokens.forEach((t, i) => nodes.push({ stage: 4, token: i, name: `A${i + 1}` }));
-    tokens.forEach((t, i) => nodes.push({ stage: 5, token: i, name: t }));
-    tokens.forEach((t, i) => {
-      const qkv = n + i * 3, att = n + n * 3 + i, out = n + n * 3 + n + i;
-      links.push(
-        { source: i, target: qkv, value: 2, token: i },
-        { source: i, target: qkv + 1, value: 2, token: i },
-        { source: i, target: qkv + 2, value: 2, token: i },
-        { source: qkv, target: att, value: 3, token: i },
-        { source: att, target: out, value: 4, token: i });
-    });
-    return { nodes, links };
+  /* ---------------------------------------------------------- Heads and scenes */
+  const S = 5, none = { near: 0, before: 0, same: 0, refers: 0 };
+  const HEADS = [
+    { key: 'refers', name: 'Pronouns', job: { ...none, refers: S }, text: 'Words like “she” or “it” ask for something they could stand for. Other words ask for nothing. It relies on a short word list typed in by hand.' },
+    { key: 'before', name: 'Word before', job: { ...none, before: S }, text: 'Each query describes the place one step back, so it fits the key of the word right before.' },
+    { key: 'same', name: 'Same word', job: { ...none, same: S }, text: 'Query and key both say which word it is. They fit when the words are the same.' },
+    { key: 'near', name: 'Nearby', job: { ...none, near: S }, text: 'Query and key both say where a word stands. The closer two words are, the better they fit.' },
+    { key: 'own', name: 'Your mix', job: null, text: 'One head that does several jobs. Each slider sets how strongly its queries ask for that.' },
+  ];
+  const headOf = key => HEADS.find(h => h.key === key) || HEADS[0], OPTIONS = { positions: true, scaled: true, mask: false };
+  const pct = v => (v > 0 && v < .005 ? 'under 1%' : `${Math.round(v * 100)}%`), of = (i, j) => pct(R.weight[i][j]), quote = i => `“${SGLab.escapeHTML(words[i])}”`;
+  // A word that appears more than once is counted: the second “cat”.
+  const twins = i => words.map((w, j) => j).filter(j => words[j].toLowerCase() === words[i].toLowerCase());
+  const COUNT = ['first', 'second', 'third', 'fourth', 'fifth', 'sixth', 'seventh', 'eighth'];
+  const say = i => { const all = twins(i); return all.length > 1 && all.indexOf(i) < 8 ? `the ${COUNT[all.indexOf(i)]} ${quote(i)}` : quote(i); }, Say = i => { const s = say(i); return s[0].toUpperCase() + s.slice(1); };
+  // Texts are functions: the numbers in them always come from the calculation.
+  const SCENES = [
+    { id: 'who', name: 'Who is she?', text: 'The girl lost her ball but she found it', head: 'refers', at: 6,
+      note: () => `<strong>“She” has a question.</strong> Its query asks for a girl or a woman, and the key of “girl” fits. It gets ${of(6, 1)}.`,
+      tries: [['Ask “it”', s => { s.at = 8; }, () => `“It” asks for a thing instead. “Ball” is the only one in this sentence, so it gets ${of(8, 4)}.`], ['Ask “lost”', s => { s.at = 2; }, () => `“Lost” asks for nothing in this head. All its scores are zero, and softmax spreads the attention evenly: ${of(2, 0)} each.`]] },
+    { id: 'step', name: 'One step back', text: 'every word looks at the word before it', head: 'before', at: 6,
+      note: () => `<strong>Position is information too.</strong> The query of “before” describes the place one step back. The word there gets ${of(6, 5)}.`,
+      tries: [['First word', s => { s.at = 0; }, () => `Nothing stands before “every”, so no key really fits. The best one gets just ${pct(Math.max(...R.weight[0]))}.`], ['Hide positions', s => { s.positions = false; }, () => `Without positions a sentence is just a bag of words. This head has nothing left to go by, and every word gets the same ${of(6, 0)}.`]] },
+    { id: 'twice', name: 'Same word', text: 'the cat saw the dog and the dog saw the cat', head: 'same', at: 10,
+      note: () => `<strong>Words can find themselves again.</strong> The last “cat” looks at itself and at the first “cat”, with ${of(10, 1)} each. How far apart they are makes no difference.`,
+      tries: [['Ask “the”', s => { s.at = 0; }, () => `“The” appears four times, so its attention is split four ways: ${of(0, 0)} each.`], ['Four jobs at once', s => { s.head = 'own'; s.job = { near: S, before: S, same: S, refers: S }; }, () => `One head, four jobs, and they get in each other’s way. The first “cat” now gets ${of(10, 1)}. That is why transformers run many heads side by side.`]] },
+    { id: 'tie', name: 'A tie', text: 'the animal did not cross the street because it was too tired', head: 'refers', at: 8,
+      note: () => `<strong>What was too tired?</strong> This head gives “animal” ${of(8, 1)} and “street” ${of(8, 6)}. It knows that both are things, but not that streets never get tired. Trained models learn that from text.`,
+      tries: [['Too wide', s => { s.text = 'the animal did not cross the street because it was too wide'; }, () => `Now it has to be the street, yet nothing changes: “animal” ${of(8, 1)}, “street” ${of(8, 6)}. In this head “it” only asks for a thing, and “wide” plays no part.`], ['Prefer close words', s => { s.head = 'own'; s.job = { ...none, refers: S, near: 2 }; }, () => `A taste for close words breaks the tie, but only by distance: “street” gets ${of(8, 6)} and “animal” ${of(8, 1)}. For a tired animal that is the wrong answer.`]] },
+    { id: 'mask', name: 'No peeking', text: 'once upon a time there was a small dragon', head: 'near', at: 4, mask: true, view: 'matrix',
+      note: () => `<strong>A model that writes must not see what comes next.</strong> Later words get a score of minus infinity, and softmax turns that into exactly 0%. ${state.view === 'matrix' ? 'That is why the upper right half is empty' : 'In the matrix, the upper right half stays empty'}.`,
+      tries: [['Let it peek', s => { s.mask = false; }, () => `Now “there” looks both ways: ${of(4, 3)} for the word before and ${of(4, 5)} for the word after. Models that read rather than write work like this.`], ['Skip ÷ √36', s => { s.scaled = false; }, () => `The scores are now six times as large, and softmax turns a small lead into a landslide: “there” gives itself ${of(4, 4)}. Dividing by √36 keeps attention from locking on to one word.`]] },
+    { id: 'own', name: 'Your sentence', text: 'my neighbor gave her dog a bath and it was not happy', head: 'refers', at: 3,
+      note: () => `<strong>Type your own sentence at the top.</strong> Up to ${MAX} words count. All heads work on whatever you write, but “Pronouns” only knows a short word list, so it will get some words wrong.`,
+      tries: [['Ask “it”', s => { s.at = 8; }, () => `“It” can’t decide: ${of(8, 4)} for “dog” and ${of(8, 6)} for “bath”. To this head both are just things.`]] },
+  ];
+  const sceneOf = id => SCENES.find(s => s.id === id) || SCENES[0], MIX = { near: 1, before: 0, same: 2, refers: 3 };
+  const state = { scene: SCENES[0], text: '', head: 'refers', job: { ...none }, mix: { ...MIX }, at: 0, view: 'arcs', ...OPTIONS };
+  let words = [], R = null, old = null, blend = 1, grow = 1, pair = 0, hovered = -1, note = null;
+
+  // Works everything out again. The old weights stay as the start of a short move to the new ones.
+  function solve() {
+    const next = wordsOf(state.text).slice(0, MAX), same = next.join(' ') === words.join(' '); if (next.length && !same) words = next; state.at = clamp(state.at, 0, words.length - 1);
+    const last = R; R = attend(words, state.job, state);
+    if (same && last) { old = last.weight; blend = SGLab.reducedMotion ? 1 : 0; } else { old = null; blend = 1; grow = SGLab.reducedMotion ? 1 : 0; hovered = -1; buildWords(); }
+    choosePair(); drawShelf(); syncControls(); redraw();
   }
+  const weightAt = (i, j) => (blend < 1 && old ? lerp(old[i][j], R.weight[i][j], ease(blend)) : R.weight[i][j]);
+  function choosePair() { const row = R.weight[state.at]; let best = 0; row.forEach((w, j) => { if (w > row[best] + 1e-9) best = j; }); pair = row[state.at] > row[best] - .015 ? state.at : best; }
+  const seen = () => (hovered >= 0 && hovered < R.n ? hovered : pair), blocked = (i, j) => state.mask && j > i;
+  // Another word looks.
+  function look(i) { i = clamp(i, 0, R.n - 1); if (i === state.at) return; state.at = i; grow = SGLab.reducedMotion ? 1 : 0; hovered = -1; note = null; choosePair(); syncControls(); redraw(); }
 
-  /* --------------------------------------------------------------- Helpers */
-  // Positions, not words, identify a token, so clipping a label never merges two of them.
-  function clip(text, max) {
-    const chars = Array.from(text);
-    return chars.length > max ? chars.slice(0, max - 1).join('') + '…' : text;
+  /* -------------------------------------------------------------- What it says */
+  const prepared = s => ({ text: s.text, head: s.head, at: s.at, ...OPTIONS, mask: Boolean(s.mask) });
+  const asPrepared = () => Object.entries(prepared(state.scene)).every(([key, value]) => state[key] === value);
+  // What happened, in words, for settings nobody prepared a text for.
+  function remark() {
+    const i = state.at, row = R.weight[i], open = row.map((w, j) => j).filter(j => !blocked(i, j)), high = Math.max(...open.map(j => row[j])), low = Math.min(...open.map(j => row[j]));
+    if (open.length === 1) return R.n === 1 ? '<strong>One word can only look at itself.</strong> Type a few more.' : `<strong>${Say(i)} can only look at itself.</strong> Everything else comes later and is blocked.`;
+    if (high - low < .015) return `<strong>${Say(i)} spreads its attention evenly,</strong> ${pct(high)} for each word. ${!state.positions && (state.job.near || state.job.before) ? 'Without positions this head can’t tell where the words stand.' : R.Q[i].some(v => Math.abs(v) > .01) ? `What it asks for ${state.mask ? 'doesn’t come before it' : 'isn’t in this sentence'}.` : 'In this head it asks for nothing.'}`;
+    const top = open.filter(j => row[j] >= Math.max(.1, high * .3)).sort((a, b) => row[b] - row[a]); if (!top.length) return `<strong>${Say(i)} spreads its attention widely.</strong> No word gets more than ${pct(high)}.`;
+    const few = top.length > 3 ? top.slice(0, 2) : top, name = j => (j === i ? 'itself' : say(j)), and = list => (list.length > 1 ? `${list.slice(0, -1).join(', ')} and ${list.at(-1)}` : list[0]), names = few.map(j => `${name(j)} (${pct(row[j])})`); if (top.length > 3) names.push(`${top.length - 2} more words`);
+    // Which part of the numbers speaks for a word: its place, which word it is, or what it could be?
+    const part = (j, a, b) => { let s = 0; for (let d = a; d < b; d++) s += R.Q[i][d] * R.K[j][d]; return s; }, usual = BLOCKS.map(([, a, b]) => open.reduce((t, j) => t + part(j, a, b), 0) / open.length), causes = few.map(j => { const lead = BLOCKS.map(([, a, b], q) => part(j, a, b) - usual[q]); return BLOCKS[lead.indexOf(Math.max(...lead))][0]; });
+    const only = causes[0], alone = open.filter(j => twins(i).includes(j)).length === 1, reason = { position: 'because of where it stands', word: 'because it is the same word', kind: `because ${quote(i)} could stand for it` };
+    const why = causes.every(c => c === only) ? { position: 'What counts here is where the words stand.', word: alone ? `The same word appears nowhere else${state.mask ? ' before it' : ''}.` : 'What counts here is that the words are the same.', kind: `What counts here is what ${quote(i)} could stand for.` }[only] : `${few.map((j, q) => `${name(j)} ${reason[causes[q]]}`).join(', ').replace(/^i/, 'I').replace(/^t/, 'T')}.`;
+    return `<strong>${Say(i)} looks at ${and(names)}.</strong> ${why}`;
   }
-  const ruler = make('canvas').getContext('2d');
-  function textWidth(text, font) { ruler.font = font; return ruler.measureText(text).width; }
-
-  const channel = v => { v /= 255; return v <= .03928 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4; };
-  const luminance = ([r, g, b]) => .2126 * channel(r) + .7152 * channel(g) + .0722 * channel(b);
-  const INK_L = luminance([244, 243, 239]), DARK_L = luminance([5, 6, 11]);
-  // Whichever of ink and near-black reads better on this fill.
-  function textOn(rgb) {
-    const l = luminance(rgb);
-    return (l + .05) / (DARK_L + .05) > (INK_L + .05) / (l + .05) ? DARK : 'var(--ink)';
+  // The effect of one of the three switches on the whole table.
+  function effect(key, was) {
+    let most = 0; R.weight.forEach((row, i) => row.forEach((w, j) => { most = Math.max(most, Math.abs(w - was.weight[i][j])); })); const about = v => (v < 9.95 ? v.toFixed(1) : String(Math.round(v)));
+    if (key === 'positions') return state.positions ? '<strong>Every word knows its place again.</strong> Its position is part of its query and its key.' : `<strong>Without positions a sentence is just a bag of words.</strong> ${most < .005 ? 'This head never asked for them, so nothing changes.' : 'Whatever this head did with them is gone.'}`;
+    if (key === 'mask') return state.mask ? '<strong>Later words are blocked.</strong> Their score becomes minus infinity, and softmax turns that into exactly 0%.' : '<strong>Every word sees the whole sentence again,</strong> also what comes after it.';
+    if (most < .005) return `<strong>${state.scaled ? 'Dividing by √36 is back,' : 'No division by √36,'}</strong> but this head only has scores of zero here, so nothing changes.`;
+    // Heads with a clear favorite hardly change, and a word without a favorite can't gain one.
+    if (Math.max(R.reach, was.reach) / Math.min(R.reach, was.reach) < 1.15) return state.scaled ? '<strong>Dividing by √36 is back.</strong> The favorites keep a little less, and little else changes in this head.' : `<strong>Without the division the scores are six times as large.</strong> Clear favorites now get nearly everything${R.weight.some((row, i) => { const o = row.filter((_, j) => !blocked(i, j)); return o.length > 1 && Math.max(...o) - Math.min(...o) < .015; }) ? ', but words that ask for nothing still look everywhere' : ''}.`;
+    return state.scaled ? `<strong>Dividing by √36 calms the scores down.</strong> On average a word spreads its attention over ${about(R.reach)} words, up from ${about(was.reach)}.` : `<strong>Without the division the scores are six times as large.</strong> Small leads turn into landslides: on average a word spreads its attention over ${about(R.reach)} words, down from ${about(was.reach)}.`;
   }
-  function tint(el, weight) {
-    const rgb = SGLab.rampRGB(weight / weightMax);
-    el.style.setProperty('--tb', `rgb(${rgb.join(',')})`);
-    el.style.setProperty('--tc', textOn(rgb));
+  function tell() { const extra = wordsOf(state.text).length > MAX ? ` Only the first ${MAX} words count.` : '', html = (note ? note() : asPrepared() ? state.scene.note() : remark()) + extra; if ($('noteText').dataset.html !== html) { $('noteText').dataset.html = html; $('noteText').innerHTML = html; } }
+
+  /* ------------------------------------------------------------------ Drawing */
+  const write = (el, value) => { if (el.textContent !== value) el.textContent = value; };
+  const plain = v => (v === -Infinity ? '−∞' : (Math.abs(v) < .05 ? 0 : v).toFixed(1).replace('-', '−'));
+  // One scale for every view, a little steeper at the start so that small weights stay visible.
+  const level = w => .06 + .94 * clamp(w, 0, 1) ** .62, tone = w => SGLab.ramp(level(w)), onTone = w => (level(w) > .52 ? '#05060b' : '#f4f3ef');
+  const ABOVE = '#3987e5', BELOW = '#e66767';
+  const view = SGLab.surface($('view'), () => { layWords(); paint(); }), strips = SGLab.surface($('strips'), () => drawStrips());
+  const font = (ctx, size, weight = 400) => { ctx.font = `${weight} ${size}px Geist,system-ui,sans-serif`; };
+  const clip = (ctx, text, room) => { if (ctx.measureText(text).width <= room) return text; let s = text; while (s.length > 1 && ctx.measureText(`${s}…`).width > room) s = s.slice(0, -1); return `${s}…`; };
+  const headroom = () => { const hud = $('stage').querySelector('.hud-top'); return hud.offsetTop + hud.offsetHeight; };
+
+  let boxes = [], lines = 1;
+  function buildWords() {
+    const holder = $('words'); holder.textContent = '';
+    words.forEach((word, i) => { const b = document.createElement('button'), s = document.createElement('span'), p = document.createElement('b'); b.type = 'button'; b.className = 'word'; b.dataset.i = i; s.textContent = word; b.append(s, p); holder.append(b); });
+    layWords();
   }
-  const quoted = (index, max) => `“${clip(tokens[index], max)}”`;
-  function setStatus(state, message) { SGLab.status($('mainStatus'), state, message); }
-
-  /* ---------------------------------------------------------------- Tokens */
-  function renderTokens() {
-    const row = $('tokens');
-    row.textContent = '';
-    chips = tokens.map((token, i) => {
-      const chip = make('button', 'token');
-      chip.type = 'button';
-      chip.dataset.token = i;
-      chip.setAttribute('aria-pressed', 'false');
-      chip.setAttribute('aria-label', `Token ${i + 1}: ${token}`);
-      chip.setAttribute('aria-describedby', 'trace');
-      if (Array.from(token).length > 14) chip.title = token;
-      const index = make('i');
-      index.textContent = i + 1;
-      const word = make('span');
-      word.textContent = token;
-      chip.append(index, word);
-      row.append(chip);
-      return chip;
-    });
-    $('tokenCount').textContent = `${tokens.length} / ${MAX_TOKENS}`;
+  // As large as the sentence fits on one line. If it would get too small, it takes a second line, then a third.
+  function layWords() {
+    const holder = $('words'), list = [...holder.children]; if (!list.length || state.view !== 'arcs' || view.width < 2) return;
+    const rows = size => { holder.style.setProperty('--fs', `${size}px`); holder.style.setProperty('--gap', `${Math.round(size * .28)}px`); return new Set(list.map(b => b.offsetTop)).size; };
+    holder.style.setProperty('--line-gap', '0px'); let size = 0; lines = 1; const largest = Math.round(clamp(view.width / 28, 24, 40));
+    for (let want = 1; want <= 8 && !size; want++) for (let s = want === 1 ? largest : 24; s >= (want === 1 ? 19 : want < 4 ? 17 : 14); s--) if (rows(s) <= want) { size = s; lines = want; break; }
+    if (!size) lines = rows(size = 14);
+    const top = headroom() + 6, room = view.height - top - 8, row = list[0].offsetHeight, gap = lines > 1 ? clamp((room - lines * row) / lines, 8, 66) : 0; holder.style.setProperty('--line-gap', `${gap}px`);
+    holder.style.top = `${Math.round(lines > 1 ? top + (room - lines * row - (lines - 1) * gap) / 2 + gap * .3 : clamp(view.height * .7, top + 90, view.height - row - 22))}px`;
+    boxes = list.map(b => ({ x: holder.offsetLeft + b.offsetLeft + b.offsetWidth / 2, y: holder.offsetTop + b.offsetTop, w: b.offsetWidth, h: b.firstChild.offsetHeight, all: b.offsetHeight, row: b.offsetTop }));
+    boxes.gap = lines > 1 ? gap : holder.offsetTop - top;
   }
-
-  /* -------------------------------------------------------------- Pipeline */
-  function renderSankey() {
-    const W = Math.round($('sankeyPlot').clientWidth);
-    const n = tokens.length;
-    if (!W || !n) return;
-    sankeyWidth = W;
-    const svg = d3.select('#sankey');
-    svg.selectAll('*').remove();
-
-    // Token labels sit outside the first and last columns, so the side margins are sized to hold them.
-    const narrow = W < 520;
-    const sideMax = Math.round(W * .25);
-    let chars = narrow ? 9 : 14, labels, labelWidth;
-    do {
-      labels = tokens.map(t => clip(t, chars));
-      labelWidth = Math.max(...labels.map(t => textWidth(t, TOKEN_FONT)));
-    } while (labelWidth + 16 > sideMax && --chars > 3);
-    const side = Math.max(38, Math.ceil(labelWidth) + 16);
-    const margin = { top: 36, right: side, bottom: 10, left: side };
-    const innerH = Math.max(170, Math.min(n * 3 * 20, 480));
-    const H = margin.top + innerH + margin.bottom;
-    const nodeWidth = narrow ? 10 : 14;
-    // d3-sankey gives leftover height to the nodes, so the padding has to leave them most of it.
-    const padding = Math.min(12, .4 * innerH / Math.max(1, n * 3 - 1));
-
-    const graph = d3.sankey()
-      .nodeWidth(nodeWidth)
-      .nodePadding(padding)
-      .nodeAlign(d3.sankeyLeft)     // keys and values belong to the projection column, not beside the outputs
-      .nodeSort(null)               // keep tokens in reading order
-      .extent([[margin.left, margin.top], [W - margin.right, H - margin.bottom]])(buildGraph());
-
-    svg.attr('viewBox', `0 0 ${W} ${H}`)
-      .attr('aria-label', `Sankey diagram of the simulated attention pipeline for ${plural(n, 'token')}: ${tokens.join(' ')}. Each token flows from its input into query, key and value projections, and the query continues through attention to the output. Ribbon thickness encodes fixed, illustrative link strengths.`);
-
-    const layers = d3.groups(graph.nodes, d => d.layer).sort((a, b) => a[0] - b[0]);
-    svg.append('g').selectAll('text').data(layers).join('text')
-      .attr('class', 'sk-caption')
-      .attr('x', ([, members]) => (members[0].x0 + members[0].x1) / 2)
-      .attr('y', 16)
-      .attr('text-anchor', 'middle')
-      .text(([layer]) => COLUMNS[layer] || '');
-
-    const path = d3.sankeyLinkHorizontal();
-    const lane = svg.append('g').selectAll('g').data(graph.links).join('g')
-      .attr('class', 'sk-lane')
-      .attr('data-token', d => d.token);
-    lane.append('path')
-      .attr('class', 'sk-link')
-      .attr('d', path)
-      .attr('stroke', d => SGLab.color(d.source.stage))
-      .attr('stroke-width', d => Math.max(1, d.width));
-    lane.append('path')
-      .attr('class', 'sk-hit')
-      .attr('d', path)
-      .attr('stroke-width', d => Math.max(14, d.width + 6));
-
-    const node = svg.append('g').selectAll('g').data(graph.nodes).join('g')
-      .attr('class', 'sk-node')
-      .attr('data-token', d => d.token);
-    node.append('rect')
-      .attr('x', d => d.x0)
-      .attr('y', d => d.y0)
-      .attr('width', d => d.x1 - d.x0)
-      .attr('height', d => Math.max(2, d.y1 - d.y0))
-      .attr('rx', d => Math.min(3, (d.y1 - d.y0) / 2))
-      .attr('fill', d => SGLab.color(d.stage));
-    node.append('text')
-      .attr('class', d => (d.stage === 0 || d.stage === 5 ? 'sk-label' : 'sk-label minor'))
-      .attr('x', d => (d.stage === 0 ? d.x0 - 8 : d.x1 + (d.stage === 5 ? 8 : 6)))
-      .attr('y', d => (d.y0 + d.y1) / 2)
-      .attr('dy', '.35em')
-      .attr('text-anchor', d => (d.stage === 0 ? 'end' : 'start'))
-      .text(d => (d.stage === 0 || d.stage === 5 ? labels[d.token] : d.name));
+  // The way from the word that looks to the word it looks at, as a list of points.
+  const PARTS = 90, bezier = (a, b, c, d) => Array.from({ length: PARTS + 1 }, (_, i) => { const t = i / PARTS, s = 1 - t; return [0, 1].map(q => s ** 3 * a[q] + 3 * s * s * t * b[q] + 3 * s * t * t * c[q] + t ** 3 * d[q]); });
+  function way(i, j) {
+    const a = boxes[i], b = boxes[j], first = a.row === boxes[0].row, room = Math.max(14, lines > 1 && !first ? boxes.gap - 4 : Math.min(boxes.gap, a.y - headroom()) - 6);
+    if (i === j) { const r = Math.min(a.w * .32, 26), h = Math.min(room, 34) / .75; return bezier([a.x - r, a.y - 4], [a.x - r, a.y - 4 - h], [a.x + r, a.y - 4 - h], [a.x + r, a.y - 4]); }
+    if (a.row === b.row) { const h = room * (1 - Math.exp(-Math.abs(b.x - a.x) * .62 / room)) / .75; return bezier([a.x, a.y - 4], [a.x, a.y - 4 - h], [b.x, b.y - 4 - h], [b.x, b.y - 4]); }
+    const down = b.row > a.row, y0 = down ? a.y + a.all + 1 : a.y - 4, y1 = down ? b.y - 4 : b.y + b.all + 1, bend = Math.max(16, Math.abs(y1 - y0) * .55) * (down ? 1 : -1); return bezier([a.x, y0], [a.x, y0 + bend], [b.x, y1 - bend], [b.x, y1]);
   }
-
-  function renderLegend() {
-    const list = $('stageLegend');
-    list.textContent = '';
-    STAGES.forEach((stage, slot) => {
-      const item = make('li');
-      const swatch = make('span', 'swatch');
-      swatch.style.setProperty('--c', SGLab.color(slot));
-      const text = make('span');
-      const name = make('b');
-      name.textContent = stage.name;
-      text.append(name, ` ${stage.blurb}`);
-      item.append(swatch, text);
-      list.append(item);
+  function trace(ctx, points, part, width, color) { const last = Math.max(1, Math.round((points.length - 1) * part)); ctx.beginPath(); points.slice(0, last + 1).forEach((p, q) => (q ? ctx.lineTo(...p) : ctx.moveTo(...p))); ctx.strokeStyle = color; ctx.lineWidth = width; ctx.stroke(); }
+  function paintArcs() {
+    const ctx = view.ctx, i = state.at, part = ease(clamp(grow * 1.25, 0, 1)); if (boxes.length !== R.n) return; ctx.lineCap = ctx.lineJoin = 'round';
+    // The other words' strongest links stay in the background, so the pattern of the head shows.
+    if (lines === 1) for (let a = 0; a < R.n; a++) for (let b = 0; b < R.n; b++) if (a !== i && a !== b && weightAt(a, b) > .18) trace(ctx, way(a, b), 1, 1.3, `rgba(139,158,240,${(.3 * weightAt(a, b)).toFixed(3)})`);
+    const order = words.map((_, j) => j).filter(j => weightAt(i, j) > .004).sort((a, b) => weightAt(i, a) - weightAt(i, b)), ways = order.map(j => way(i, j));
+    order.forEach((j, q) => trace(ctx, ways[q], part, 1 + 10 * weightAt(i, j), SGLab.ramp(Math.min(.72, level(weightAt(i, j))))));
+    // Small dots run back along the arcs: what a word looks at is what flows into it.
+    if (part >= 1 && phase > 0) order.forEach((j, q) => { const w = weightAt(i, j); if (w < .06) return; const count = Math.round(1 + 3 * w); for (let d = 0; d < count; d++) { const t = 1 - ((phase * .42 + d / count) % 1), at = t * PARTS, a = Math.floor(at), p = ways[q][a], r = ways[q][Math.min(PARTS, a + 1)], f = at - a; ctx.beginPath(); ctx.arc(lerp(p[0], r[0], f), lerp(p[1], r[1], f), 1.4 + 1.9 * w, 0, 7); ctx.fillStyle = `rgba(244,243,239,${(.95 * Math.min(1, Math.sin(Math.PI * t) * 2.4) * Math.min(1, phase * 1.5)).toFixed(3)})`; ctx.fill(); } });
+    [...$('words').children].forEach((b, j) => {
+      const w = weightAt(i, j) * (grow < 1 ? ease(clamp(grow * 1.6 - .5, 0, 1)) : 1), off = blocked(i, j); b.setAttribute('aria-pressed', String(j === i)); b.toggleAttribute('data-pair', j === hovered && j !== i); b.classList.toggle('is-off', off);
+      b.style.setProperty('--fill', w > .004 ? tone(w) : lines > 1 ? 'rgba(11,13,22,.84)' : 'transparent'); b.style.setProperty('--on', w > .004 ? onTone(w) : 'var(--ink)'); write(b.lastChild, off ? 'blocked' : pct(R.weight[i][j]).replace('under ', '<')); b.lastChild.classList.toggle('is-low', R.weight[i][j] < .05 || off);
+      b.setAttribute('aria-label', `${words[j]}, ${off ? 'blocked' : pct(R.weight[i][j])}`);
     });
   }
 
-  /* ---------------------------------------------------------------- Matrix */
-  function buildMatrix() {
-    const n = tokens.length;
-    const table = $('matrix');
-    table.textContent = '';
-    cells = []; rowHeads = []; colHeads = [];
-
-    const caption = make('caption', 'sr-only');
-    caption.textContent = `Simulated attention weights for ${plural(n, 'token')}. Rows are the attending token, columns the attended token, and every row sums to 100%.`;
-    const columns = make('colgroup');
-    columns.append(make('col', 'c-axis'), make('col', 'c-label'));
-    for (let j = 0; j < n; j++) columns.append(make('col', 'c-cell'));
-
-    const thead = make('thead');
-    const axisRow = make('tr');
-    const corner = make('td');
-    corner.colSpan = 2;
-    corner.rowSpan = 2;
-    const axisX = make('th', 'axis axis-x');
-    axisX.id = 'axisX';
-    axisX.colSpan = n;
-    axisX.scope = 'colgroup';
-    axisRow.append(corner, axisX);
-    const labelRow = make('tr');
-    tokens.forEach(token => {
-      const th = make('th', 'col');
-      th.scope = 'col';
-      if (Array.from(token).length > 5) th.title = token;
-      th.append(make('span'));
-      colHeads.push(th);
-      labelRow.append(th);
-    });
-    thead.append(axisRow, labelRow);
-
-    const tbody = make('tbody');
-    tokens.forEach((token, i) => {
-      const tr = make('tr');
-      if (i === 0) {
-        const axisY = make('th', 'axis axis-y');
-        axisY.rowSpan = n;
-        axisY.scope = 'rowgroup';
-        const label = make('span');
-        label.id = 'axisY';
-        axisY.append(label);
-        tr.append(axisY);
-      }
-      const th = make('th', 'row');
-      th.scope = 'row';
-      th.dataset.row = i;
-      th.textContent = token;
-      if (Array.from(token).length > 5) th.title = token;
-      rowHeads.push(th);
-      tr.append(th);
-      cells.push(tokens.map((_, j) => {
-        const td = make('td');
-        td.dataset.i = i;
-        td.dataset.j = j;
-        tr.append(td);
-        return td;
-      }));
-      tbody.append(tr);
-    });
-    table.append(caption, columns, thead, tbody);
-  }
-
-  // Cells scale down to fit the space; only below the smallest readable cell does the wrapper scroll.
-  function layoutMatrix() {
-    const scroll = $('matrixScroll');
-    const n = tokens.length;
-    matrixWidth = scroll.clientWidth;
-    if (!n || !matrixWidth) return;
-    const available = matrixWidth - 16;
-    const charWidth = 7;
-    const longest = Math.max(...tokens.map(t => Array.from(t).length));
-    const labelWidth = Math.round(Math.max(30, Math.min(available < 420 ? 58 : 104, Math.min(longest, 14) * charWidth + 12)));
-    const axisWidth = 18, gap = 2;
-    const cellSize = Math.max(MIN_CELL, Math.min(MAX_CELL, Math.floor((available - axisWidth - labelWidth - gap * (n + 3)) / n)));
-    const vertical = Math.min(longest, 8) * charWidth > cellSize - 4;
-    const table = $('matrix');
-    table.style.setProperty('--cell', `${cellSize}px`);
-    table.style.setProperty('--label-w', `${labelWidth}px`);
-    table.style.setProperty('--fs', `${Math.max(9.5, Math.min(12.5, cellSize * .24 + 2)).toFixed(1)}px`);
-    table.style.setProperty('--label-fs', cellSize < 32 ? '10.5px' : '11.5px');
-    table.style.setProperty('--head-h', `${Math.round(Math.min(longest, 12) * charWidth + 10)}px`);
-    table.style.width = `${axisWidth + labelWidth + n * cellSize + gap * (n + 3)}px`;
-    table.classList.toggle('vertical', vertical);
-    colHeads.forEach((th, j) => { th.firstChild.textContent = vertical ? clip(tokens[j], 12) : tokens[j]; });
-    $('axisX').textContent = n * cellSize < 96 ? 'To' : 'Attends to';
-    $('axisY').textContent = n * cellSize < 110 ? 'From' : 'Attends from';
-    // The scroll wrapper only needs to be reachable by keyboard when it actually scrolls.
-    if (scroll.scrollWidth > scroll.clientWidth + 1) {
-      scroll.tabIndex = 0;
-      scroll.setAttribute('role', 'region');
-      scroll.setAttribute('aria-label', 'Attention matrix, scrolls sideways');
-    } else {
-      scroll.removeAttribute('tabindex');
-      scroll.removeAttribute('role');
-      scroll.removeAttribute('aria-label');
-    }
-    const compact = cellSize < 32;
-    if (compact !== compactCells) { compactCells = compact; paintMatrix(); }
-  }
-
+  // The whole table: one row per word that looks, one column per word it looks at.
+  let grid = null;
   function paintMatrix() {
-    weightMax = d3.max(weights.flat()) || 1;
-    cells.forEach((row, i) => row.forEach((td, j) => {
-      const value = Math.round(weights[i][j] * 100);
-      tint(td, weights[i][j]);
-      td.textContent = compactCells ? value : `${value}%`;
-    }));
-    $('scaleMax').textContent = `${percent.format(weightMax)}${compactCells ? ' (cells in %)' : ''}`;
-  }
-
-  function cellTip(i, j) {
-    const rgb = SGLab.rampRGB(weights[i][j] / weightMax).join(',');
-    const from = SGLab.escapeHTML(clip(tokens[i], 24)), to = SGLab.escapeHTML(clip(tokens[j], 24));
-    return `<div class="tip-row"><i style="--c:rgb(${rgb})"></i><span>from <b>${from}</b> to <b>${to}</b>: <b>${percent1.format(weights[i][j])}</b></span></div>` +
-      `<div class="tip-muted">token ${i + 1} to token ${j + 1} · an even split would be ${percent1.format(1 / tokens.length)}</div>`;
-  }
-
-  /* ------------------------------------------------------ Readout and bars */
-  function renderStats() {
-    const n = tokens.length;
-    let self = 0, peak = -1, from = 0, to = 0;
-    weights.forEach((row, i) => {
-      self += row[i];
-      row.forEach((w, j) => { if (w > peak) { peak = w; from = i; to = j; } });
-    });
-    const small = (text, className) => { const el = make('small', className); el.textContent = text; return el; };
-    $('statTokens').replaceChildren(`${n} `, small(`of ${MAX_TOKENS}`));
-    $('statEven').textContent = percent1.format(1 / n);
-    $('statSelf').textContent = percent.format(self / n);
-    $('statPeak').replaceChildren(percent.format(peak), small(`${clip(tokens[from], 9)} → ${clip(tokens[to], 9)}`, 'below'));
-  }
-
-  function renderPredictions() {
-    const list = $('predictions');
-    const sorted = [...PREDICTIONS].sort((a, b) => b.prob - a.prob);
-    const top = sorted[0].prob;
-    list.textContent = '';
-    sorted.forEach((item, index) => {
-      const row = make('li');
-      row.dataset.index = index;
-      const label = make('span', 'bar-label');
-      label.textContent = item.word;
-      const track = make('span', 'bar-track');
-      const fill = make('span', 'bar-fill');
-      fill.style.setProperty('--w', `${(item.prob / top * 100).toFixed(2)}%`);
-      fill.style.animationDelay = `${index * 40}ms`;
-      track.append(fill);
-      const value = make('span', 'bar-value');
-      value.textContent = percent1.format(item.prob);
-      row.append(label, track, value);
-      list.append(row);
-    });
-    $('barsMax').textContent = percent1.format(top);
-    list.addEventListener('pointermove', event => {
-      const row = event.target.closest('li');
-      if (!row || event.pointerType === 'touch') { SGLab.tooltip.hide(); return; }
-      const item = sorted[Number(row.dataset.index)];
-      SGLab.tooltip.show(event.clientX, event.clientY, `<div class="tip-row"><i style="--c:${SGLab.color(0)}"></i><b>${percent1.format(item.prob)}</b>&nbsp;for “${SGLab.escapeHTML(item.word)}”</div><div class="tip-muted">Illustrative, fixed value</div>`);
-    });
-    list.addEventListener('pointerleave', () => SGLab.tooltip.hide());
-  }
-
-  /* ---------------------------------------------------------- Highlighting */
-  const activeToken = () => (cell ? cell.i : hover >= 0 ? hover : pinned);
-
-  function traceText(a) {
-    if (a < 0) return TRACE_IDLE;
-    const row = weights[a];
-    const order = row.map((_, j) => j).sort((x, y) => row[y] - row[x]);
-    const name = j => (j === a ? 'itself' : `${quoted(j, 14)} (${j + 1})`);
-    let text = `Token ${a + 1} ${quoted(a, 14)} attends most to ${name(order[0])} at ${percent.format(row[order[0]])}`;
-    if (order.length > 1) text += `, then ${name(order[1])} at ${percent.format(row[order[1]])}`;
-    return `${text}. The tints on the tokens repeat its matrix row.`;
-  }
-
-  // One place decides what is lit: the token chips, the token's lane and its matrix row always agree.
-  function applyActive() {
-    const a = activeToken();
-    chips.forEach((chip, j) => {
-      chip.classList.toggle('is-active', j === a);
-      chip.setAttribute('aria-pressed', String(j === pinned));
-      if (a >= 0) tint(chip, weights[a][j]);
-      else { chip.style.removeProperty('--tb'); chip.style.removeProperty('--tc'); }
-    });
-    const svg = $('sankey');
-    svg.classList.toggle('has-active', a >= 0);
-    svg.querySelectorAll('[data-token]').forEach(el => el.classList.toggle('is-on', Number(el.dataset.token) === a));
-    const column = cell ? cell.j : -1;
-    $('matrix').classList.toggle('has-focus', a >= 0);
-    cells.forEach((row, i) => row.forEach((td, j) => {
-      td.classList.toggle('is-on', i === a || j === column);
-      td.classList.toggle('is-cell', Boolean(cell) && i === cell.i && j === cell.j);
-    }));
-    rowHeads.forEach((th, i) => th.classList.toggle('is-on', i === a));
-    colHeads.forEach((th, j) => th.classList.toggle('is-on', j === column));
-    $('trace').textContent = traceText(a);
-  }
-
-  function setHover(index) { if (index !== hover || cell) { hover = index; cell = null; applyActive(); } }
-  function togglePin(index) { pinned = pinned === index ? -1 : index; applyActive(); }
-  function clearInspect() {
-    SGLab.tooltip.hide();
-    if (hover >= 0 || cell) { hover = -1; cell = null; applyActive(); }
-  }
-
-  /* ------------------------------------------------------------------- Run */
-  function visualize(origin) {
-    const all = tokenize($('textInput').value);
-    if (!all.length) {
-      const reason = $('textInput').value.trim() ? 'No tokens found in that text.' : 'The input is empty.';
-      setStatus('error', `${reason} Type a few words or pick an example, then press Visualize. The last result stays on screen.`);
-      return;
+    const ctx = view.ctx, { n } = R, top = headroom(), small = view.width < 560, plan = size => {
+      font(ctx, size); const longest = Math.max(...words.map(w => ctx.measureText(w).width)), upright = size < 11.5, side = Math.min(longest, small ? 64 : 110) + 10, most = small || upright ? 58 : 92, head = Math.min(longest, most) * (upright ? 1 : .72) + 12;
+      return { size, side, most, head, upright, cell: Math.min(46, (view.width - side - (small ? 34 : 120)) / n, (view.height - top - head - 24) / n) };
+    };
+    // Long sentences in a low window: smaller words, standing upright above their columns.
+    let { size, side, most, head, upright, cell } = plan(small ? 11.5 : 13); if (cell < 16) ({ size, side, most, head, upright, cell } = plan(clamp(cell, 9.5, 11)));
+    const x = (view.width - side - cell * n) / 2 + side - (small ? 8 : 0), y = top + head + Math.max(0, (view.height - top - head - 14 - cell * n) / 2); grid = { x, y, cell };
+    ctx.textBaseline = 'middle';
+    for (let i = 0; i < n; i++) {
+      const picked = i === state.at; ctx.fillStyle = picked ? SGLab.ink() : SGLab.muted(); font(ctx, size, picked ? 600 : 400); ctx.textAlign = 'right'; ctx.fillText(clip(ctx, words[i], side - 10), x - 9, y + (i + .5) * cell);
+      const col = i === seen(); ctx.save(); ctx.translate(x + (i + .5) * cell, y - 8); ctx.rotate(-Math.PI / (upright ? 2 : 4)); ctx.textAlign = 'left'; ctx.fillStyle = col ? SGLab.ink() : SGLab.muted(); font(ctx, size, col ? 600 : 400); ctx.fillText(clip(ctx, words[i], most), 0, 0); ctx.restore();
+      for (let j = 0; j < n; j++) {
+        const w = weightAt(i, j), px = x + j * cell, py = y + i * cell, g = cell > 24 ? 1.5 : 1; ctx.beginPath(); ctx.roundRect(px + g, py + g, cell - 2 * g, cell - 2 * g, Math.min(6, cell * .16)); 
+        if (blocked(i, j) && w < .004) { ctx.fillStyle = 'rgba(255,255,255,.018)'; ctx.fill(); ctx.beginPath(); ctx.arc(px + cell / 2, py + cell / 2, 1.2, 0, 7); ctx.fillStyle = SGLab.axis(); ctx.fill(); continue; }
+        ctx.fillStyle = tone(w); ctx.fill(); if (cell >= 27 && R.weight[i][j] >= .005) { font(ctx, Math.min(13, cell * .36), 500); ctx.textAlign = 'center'; ctx.fillStyle = onTone(w); ctx.fillText(String(Math.round(R.weight[i][j] * 100)), px + cell / 2, py + cell / 2 + .5); }
+      }
     }
-    tokens = all.slice(0, MAX_TOKENS);
-    weights = generateAttention(tokens, head);
-    pinned = -1; hover = -1; cell = null;
-    SGLab.tooltip.hide();
-    renderTokens();
-    renderSankey();
-    buildMatrix();
-    paintMatrix();
-    layoutMatrix();
-    renderStats();
-    applyActive();
-    const n = tokens.length;
-    if (all.length > MAX_TOKENS) setStatus('warn', `That text has ${all.length} tokens. The lab shows up to ${MAX_TOKENS}, so the last ${all.length - MAX_TOKENS} ${all.length - MAX_TOKENS === 1 ? 'was' : 'were'} left out.`);
-    else if (origin === 'load') setStatus('idle', `Example sentence loaded with ${plural(n, 'token')}. Hover or tap a token to trace it, or type your own text.`);
-    else setStatus('done', `${plural(n, 'token')} through the ${HEADS[head].name} head with freshly simulated weights. Hover or tap a token to trace it.`);
-    SGLab.resize();
+    ctx.strokeStyle = SGLab.ink(); ctx.lineWidth = 1.6; ctx.beginPath(); ctx.roundRect(x - 1, y + state.at * cell - 1, n * cell + 2, cell + 2, 7); ctx.stroke(); ctx.lineWidth = 2.4; ctx.beginPath(); ctx.roundRect(x + seen() * cell + 1, y + state.at * cell + 1, cell - 2, cell - 2, 5); ctx.stroke(); ctx.textBaseline = 'alphabetic';
   }
 
-  function renderHead() {
-    $('heads').querySelectorAll('button').forEach(button => button.setAttribute('aria-pressed', String(Number(button.dataset.head) === head)));
-    const title = make('strong');
-    title.textContent = `Head ${head + 1} · ${HEADS[head].name}.`;
-    $('headNote').replaceChildren(title, ` ${HEADS[head].text} Simulated with random noise, so it changes on every run.`);
+  // One word's calculation, from its query to its weights.
+  let table = null;
+  // Blue is above zero, red below. Numbers that the query doesn't ask about are dimmed.
+  function strip(ctx, list, x, y, c, h, max, asked = null) {
+    const top = asked ? Math.max(...asked.map(Math.abs), 1e-6) : 1, before = ctx.globalAlpha;
+    list.forEach((v, d) => { ctx.globalAlpha = before * (asked ? .2 + .8 * Math.sqrt(Math.abs(asked[d]) / top) : 1); ctx.fillStyle = SGLab.diverging(-v / max); ctx.fillRect(x + d * c + (d >= 16 ? c * .8 : 0) + (d >= 32 ? c * .8 : 0), y, Math.max(1, c - (c > 4 ? 1 : .4)), h); }); ctx.globalAlpha = before;
   }
-
-  function setHead(index) {
-    if (index === head || !HEADS[index]) return;
-    head = index;
-    weights = generateAttention(tokens, head);   // a new head means newly simulated weights
-    renderHead();
-    paintMatrix();
-    renderStats();
-    applyActive();
-    setStatus('done', `Head ${head + 1} (${HEADS[head].name}): weights simulated again for ${plural(tokens.length, 'token')}.`);
-  }
-
-  function toggleMatrix() {
-    const show = $('showMatrix').checked;
-    $('matrixPanel').hidden = !show;
-    $('vizGrid').classList.toggle('matrix-off', !show);
-    if (!show && cell) clearInspect();
-    setStatus('idle', show ? 'Attention matrix shown. Pick a head above it to compare patterns.' : 'Attention matrix hidden. Tokens still trace through the pipeline; turn the matrix back on to compare heads.');
-    SGLab.resize();
-  }
-
-  /* ---------------------------------------------------------------- Events */
-  $('visualize').addEventListener('click', () => visualize('user'));
-  $('textInput').addEventListener('keydown', event => {
-    if (event.key === 'Enter' && !event.isComposing) { event.preventDefault(); visualize('user'); }
-  });
-  $('examples').addEventListener('click', event => {
-    const button = event.target.closest('[data-example]');
-    if (!button) return;
-    $('textInput').value = button.dataset.example;
-    visualize('user');
-  });
-  $('heads').addEventListener('click', event => {
-    const button = event.target.closest('[data-head]');
-    if (button) setHead(Number(button.dataset.head));
-  });
-  $('showMatrix').addEventListener('change', toggleMatrix);
-
-  // Listeners are delegated to containers that live for the whole session, so re-running adds none.
-  addEventListener('pointerdown', event => {
-    touch = event.pointerType === 'touch';
-    if (touch && cell && !event.target.closest?.('#matrix td')) clearInspect();
-    else if (touch) SGLab.tooltip.hide();
-  }, true);
-  addEventListener('keydown', event => {
-    if (event.key !== 'Escape') return;
-    pinned = -1;
-    clearInspect();
-    applyActive();
-  });
-
-  const tokenRow = $('tokens');
-  const chipIndex = event => { const chip = event.target.closest?.('.token'); return chip ? Number(chip.dataset.token) : -1; };
-  tokenRow.addEventListener('pointerover', event => { if (event.pointerType !== 'touch' && chipIndex(event) >= 0) setHover(chipIndex(event)); });
-  tokenRow.addEventListener('pointerleave', () => { if (!tokenRow.contains(document.activeElement)) setHover(-1); else setHover(chipIndex({ target: document.activeElement })); });
-  tokenRow.addEventListener('focusin', event => setHover(chipIndex(event)));
-  tokenRow.addEventListener('focusout', () => setHover(-1));
-  tokenRow.addEventListener('click', event => { if (chipIndex(event) >= 0) togglePin(chipIndex(event)); });
-
-  const sankey = $('sankey');
-  sankey.addEventListener('pointermove', event => {
-    if (event.pointerType === 'touch') return;
-    const target = event.target.closest('[data-token]');
-    if (!target) { clearInspect(); return; }
-    setHover(Number(target.dataset.token));
-    SGLab.tooltip.show(event.clientX, event.clientY, sankeyTip(d3.select(target).datum()));
-  });
-  sankey.addEventListener('pointerleave', clearInspect);
-  sankey.addEventListener('click', event => {
-    const target = event.target.closest('[data-token]');
-    if (!target) return;
-    togglePin(Number(target.dataset.token));
-    if (touch) SGLab.tooltip.show(event.clientX, event.clientY, sankeyTip(d3.select(target).datum()));
-  });
-  function sankeyTip(d) {
-    const word = `token ${d.token + 1} “${SGLab.escapeHTML(clip(tokens[d.token], 24))}”`;
-    if (d.source) {
-      return `<div class="tip-row"><i style="--c:${SGLab.color(d.source.stage)}"></i><b>${STAGES[d.source.stage].name} → ${STAGES[d.target.stage].name}</b></div>` +
-        `<div>${word}</div><div class="tip-muted">Strength ${d.value}, a fixed illustrative value</div>`;
+  function paintSteps() {
+    const ctx = view.ctx, i = state.at, { n } = R, small = view.width < 620, W = Math.min(view.width - (small ? 24 : 48), 900), pad = (view.width - W) / 2, name = small ? 56 : 92, c = small ? 2.4 : clamp(W * .3 / 38, 4, 7.2), key = 37.6 * c, number = small ? 32 : 46;
+    const top = headroom() + 8, low = !small && (view.height - top - 88) / n < 16, sub = small || low ? 0 : 16, high = clamp((view.height - top - (low ? 58 : 72) - sub) / n, 10, 29);
+    const x1 = pad + name + 10, x2 = x1 + key + (small ? 10 : 28), wide = small ? 0 : W * .16, x3 = x2 + wide + number, x4 = x3 + (small ? 0 : 74) + (small ? 10 : 30), end = pad + W - (small ? 36 : 46);
+    const y0 = top + (low ? 50 : 60) + sub + Math.max(0, (view.height - top - 72 - sub - high * n) / 2.6), raw = R.raw[i], lowest = Math.min(0, ...raw), highest = Math.max(.1, ...raw), unit = wide / (highest - lowest), zero = x2 - lowest * unit;
+    table = { y: y0, high }; ctx.textBaseline = 'middle'; const cellHigh = Math.min(16, high - Math.min(5, high * .25)), thick = Math.min(9, high * .4), text = Math.min(small ? 11.5 : 13, high);
+    const line = (text, x, y, align = 'left', color = SGLab.muted(), size = small ? 11 : 12.5, weight = 400) => { font(ctx, size, weight); ctx.textAlign = align; ctx.fillStyle = color; ctx.fillText(text, x, y); };
+    const title = (text, under, x, align = 'left') => { line(text, x, y0 - 13 - sub, align, SGLab.ink(), small ? 11 : 12.5, 500); if (sub) line(under, x, y0 - 13, align, SGLab.muted(), 11.5); };
+    font(ctx, small ? 11.5 : 13, 600); const qy = y0 - (low ? 34 : 38) - sub - (sub ? 6 : 0); line(clip(ctx, words[i], name), pad + name, qy, 'right', SGLab.ink(), small ? 11.5 : 13, 600); strip(ctx, R.Q[i], x1, qy - 8, c, 16, Math.max(...R.Q[i].map(Math.abs), .1));
+    line('Its query', x2, qy - (sub ? 8 : 0), 'left', SGLab.ink(), small ? 11 : 12.5, 500); if (sub) line('What it asks for', x2, qy + 8, 'left', SGLab.muted(), 11.5);
+    title(small ? 'Keys' : 'The keys', 'What each word offers', x1); title(small ? 'Fit' : 'Query · key', 'How well they fit', small ? x3 : x2, small ? 'right' : 'left'); if (!small) title(state.scaled ? '÷ √36' : 'As it is', state.scaled ? 'Smaller' : 'Not divided', x3 + 74, 'right'); title('Softmax', 'Shares of 100%', x4);
+    ctx.strokeStyle = SGLab.axis(); ctx.lineWidth = 1; ctx.beginPath(); if (!small) { ctx.moveTo(zero + .5, y0); ctx.lineTo(zero + .5, y0 + n * high); } ctx.moveTo(x4 + .5, y0); ctx.lineTo(x4 + .5, y0 + n * high); ctx.stroke();
+    for (let j = 0; j < n; j++) {
+      const y = y0 + (j + .5) * high, w = weightAt(i, j), off = blocked(i, j), on = j === seen(), ink = on ? SGLab.ink() : SGLab.muted(); if (on) { ctx.fillStyle = 'rgba(255,255,255,.06)'; ctx.beginPath(); ctx.roundRect(pad - 8, y - high / 2, W + 16, high, 7); ctx.fill(); }
+      ctx.globalAlpha = off ? .4 : 1; font(ctx, text, on ? 600 : 400); line(clip(ctx, words[j], name), pad + name, y, 'right', ink, text, on ? 600 : 400); strip(ctx, R.K[j], x1, y - cellHigh / 2, c, cellHigh, 2.6, R.Q[i]);
+      if (!small && Math.abs(raw[j]) > .05) { const b = raw[j] * unit; ctx.fillStyle = b < 0 ? BELOW : ABOVE; ctx.beginPath(); ctx.roundRect(Math.min(zero, zero + b), y - thick / 2, Math.abs(b), thick, b < 0 ? [3, 0, 0, 3] : [0, 3, 3, 0]); ctx.fill(); }
+      const digits = Math.min(small ? 11 : 12.5, high); line(plain(small ? R.score[i][j] : raw[j]), x3, y, 'right', ink, digits); if (!small) line(plain(R.score[i][j]), x3 + 74, y, 'right', ink, digits); ctx.globalAlpha = 1;
+      ctx.fillStyle = tone(w); ctx.beginPath(); ctx.roundRect(x4 + 1, y - thick * .75, Math.max(1, (end - x4) * w), thick * 1.5, [0, 4, 4, 0]); ctx.fill(); line(off ? '0%' : pct(R.weight[i][j]).replace('under ', '<'), x4 + (end - x4) * w + 8, y, 'left', on || R.weight[i][j] >= .05 ? SGLab.ink() : SGLab.muted(), text, on ? 600 : 400);
     }
-    return `<div class="tip-row"><i style="--c:${SGLab.color(d.stage)}"></i><b>${STAGES[d.stage].name}</b></div>` +
-      `<div>${word}</div><div class="tip-muted">${STAGES[d.stage].tip}</div>`;
+    ctx.textBaseline = 'alphabetic';
   }
 
-  const matrix = $('matrix');
-  matrix.addEventListener('pointermove', event => {
-    if (event.pointerType === 'touch') return;
-    const td = event.target.closest('td[data-i]');
-    const th = td ? null : event.target.closest('th[data-row]');
-    if (td) {
-      const i = Number(td.dataset.i), j = Number(td.dataset.j);
-      if (!cell || cell.i !== i || cell.j !== j) { cell = { i, j }; hover = -1; applyActive(); }
-      SGLab.tooltip.show(event.clientX, event.clientY, cellTip(i, j));
-    } else if (th) {
-      SGLab.tooltip.hide();
-      setHover(Number(th.dataset.row));
-    } else {
-      clearInspect();
+  function drawStrips() {
+    if (!R) return; const ctx = strips.ctx, i = state.at, j = seen(), q = R.Q[i], k = R.K[j], product = q.map((v, d) => v * k[d]), left = 56, c = (strips.width - left) / 37.6; strips.begin(); ctx.textBaseline = 'middle';
+    [['Query', q], ['Key', k], ['Product', product]].forEach(([name, list], r) => { const y = r * 17; font(ctx, 12); ctx.textAlign = 'left'; ctx.fillStyle = SGLab.muted(); ctx.fillText(name, 0, y + 6.5); strip(ctx, list, left, y, c, 12, name === 'Key' ? 2.6 : Math.max(...list.map(Math.abs), .1), name === 'Key' ? q : null); });
+    // What each part of the numbers adds to the score.
+    font(ctx, 11.5); ctx.textAlign = 'left'; const sums = BLOCKS.map(([, a, b]) => product.slice(a, b).reduce((s, v) => s + v, 0)); [[`place ${plain(sums[0])}`, left, 'left'], [`word ${plain(sums[1])}`, left + 16.8 * c, 'left'], [`kind ${plain(sums[2])}`, strips.width, 'right']].forEach(([text, x, align]) => { ctx.textAlign = align; ctx.fillStyle = SGLab.muted(); ctx.fillText(text, x, 59); }); ctx.textBaseline = 'alphabetic';
+  }
+
+  function paint() { if (!R) return; view.begin(); $('stage').dataset.view = state.view; ({ arcs: paintArcs, matrix: paintMatrix, steps: paintSteps })[state.view](); }
+
+  /* -------------------------------------------------------------------- Shelf */
+  $('shelf').innerHTML = HEADS.map((h, i) => `<button type="button" data-key="${h.key}" aria-pressed="false" title="${h.name} (${i + 1})"><canvas aria-hidden="true"></canvas><span>${h.name}</span></button>`).join('');
+  const cards = HEADS.map(h => [h, SGLab.surface($('shelf').querySelector(`[data-key=${h.key}] canvas`), () => drawShelf())]);
+  function tiles(ctx, weight, x, y, size) { const n = weight.length, c = size / n; weight.forEach((row, i) => row.forEach((w, j) => { ctx.fillStyle = tone(w); ctx.fillRect(x + j * c, y + i * c, c - (c > 5 ? 1 : .5), c - (c > 5 ? 1 : .5)); })); }
+  function drawShelf() { if (!words.length) return; for (const [h, box] of cards) { box.resize(); box.begin(); const size = Math.min(box.width, box.height) - 12; tiles(box.ctx, attend(words, h.key === 'own' ? state.mix : h.job, state).weight, (box.width - size) / 2, (box.height - size) / 2, size); } }
+
+  /* ----------------------------------------------------------------- Playback */
+  let playing = false, wait = 0, last = 0, alive = 0, phase = 0; const redraw = SGLab.scheduler(tick), PACE = 1.7;
+  function tick(now) {
+    const dt = clamp((now - last) / 1000 || 0, 0, .05); last = now; if (blend < 1) blend = Math.min(1, blend + dt / .45); if (grow < 1) grow = Math.min(1, grow + dt / .6);
+    if (playing) { wait -= dt; if (wait <= 0) { if (state.at >= R.n - 1) setPlaying(false); else { wait = PACE; look(state.at + 1); } } }
+    const flowing = state.view === 'arcs' && now < alive && !SGLab.reducedMotion && !document.hidden; phase = flowing ? phase + dt : 0;
+    paint(); if (blend < 1 || grow < 1 || playing || flowing) redraw();
+  }
+  const wake = () => { alive = performance.now() + 15000; redraw(); };
+  function setPlaying(on) { playing = on; $('playIcon').setAttribute('href', on ? '#i-pause' : '#i-play'); $('play').setAttribute('aria-label', on ? 'Pause' : 'Go through the words'); if (on) { if (state.at >= R.n - 1) look(0); wait = PACE; last = performance.now(); redraw(); } else SGLab.touched(); }
+
+  /* ----------------------------------------------------------------- Controls */
+  const DIALS = ['near', 'before', 'same', 'refers'], SWITCHES = ['positions', 'scaled', 'mask'], LETTER = { positions: 'p', scaled: 'd', mask: 'm' };
+  function syncControls() {
+    const h = headOf(state.head), i = state.at, j = seen(); write($('headName'), h.name); write($('headText'), h.text); $('reset').hidden = h.key !== 'own' || DIALS.every(k => state.mix[k] === MIX[k]);
+    for (const id of DIALS) { $(id).value = state.job[id]; $(id).nextElementSibling.textContent = state.job[id] ? state.job[id].toFixed(1) : '0'; } for (const id of SWITCHES) $(id).checked = state[id];
+    for (const b of $('rail').children) b.setAttribute('aria-pressed', String(b.dataset.id === state.scene.id)); for (const b of $('shelf').children) b.setAttribute('aria-pressed', String(b.dataset.key === state.head)); for (const b of $('views').children) b.setAttribute('aria-pressed', String(b.dataset.value === state.view)); $('key').hidden = state.view !== 'matrix';
+    $('turn').max = R.n - 1; $('turn').value = i; $('turn').setAttribute('aria-valuetext', words[i]); write($('turnText'), `Word ${i + 1} of ${R.n}`); $('back').disabled = !i; $('next').disabled = i >= R.n - 1; if (document.activeElement !== $('text') && $('text').value !== state.text) $('text').value = state.text;
+    showPair(i, j); tell(); SGLab.syncRanges(); SGLab.touched();
+  }
+  function showPair(i, j) {
+    write($('pairName'), `From “${words[i]}” to ${i === j ? 'itself' : `“${words[j]}”`}`); write($('sumRaw'), plain(R.raw[i][j])); write($('sumScore'), blocked(i, j) ? '−∞, blocked' : state.scaled ? plain(R.score[i][j]) : 'skipped'); write($('sumWeight'), pct(R.weight[i][j])); drawStrips();
+  }
+  function hover(j) { if (j === hovered) return; hovered = j; showPair(state.at, seen()); redraw(); }
+  function pick(key) { const h = headOf(key); state.head = h.key; state.job = { ...(h.job || state.mix) }; note = null; wake(); solve(); }
+  function show(name) { if (!['arcs', 'matrix', 'steps'].includes(name) || name === state.view) return; state.view = name; $('stage').dataset.view = name; hovered = -1; SGLab.tooltip.hide(); layWords(); wake(); syncControls(); }
+  function openScene(scene, { quiet = false } = {}) {
+    setPlaying(false); Object.assign(state, { scene, ...prepared(scene), view: scene.view || 'arcs', mix: { ...MIX } }); state.job = { ...headOf(scene.head).job }; note = null; words = []; R = null;
+    $('stage').dataset.view = state.view; $('tries').innerHTML = scene.tries.map(([label], i) => `<button class="try" type="button" data-try="${i}">${label}</button>`).join(''); if (!quiet) { last = performance.now(); wake(); } solve();
+  }
+  $('tries').addEventListener('click', event => {
+    const b = event.target.closest('[data-try]'); if (!b) return; const [, apply, text] = state.scene.tries[b.dataset.try], { head, at, text: sentence } = state; setPlaying(false); Object.assign(state, prepared(state.scene)); state.job = null; apply(state);
+    if (state.head === 'own' && state.job) state.mix = { ...state.job }; state.job = { ...(headOf(state.head).job || state.mix) }; if (state.at !== at && state.head === head && state.text === sentence) grow = SGLab.reducedMotion ? 1 : 0; wake(); note = text; solve();
+  });
+  $('rail').innerHTML = SCENES.map(s => `<button class="scene" type="button" data-id="${s.id}" aria-pressed="false"><canvas width="100" height="76" aria-hidden="true"></canvas><span>${s.name}</span></button>`).join('');
+  $('rail').addEventListener('click', event => { const b = event.target.closest('.scene'); if (!b) return; openScene(sceneOf(b.dataset.id)); if (b.dataset.id === 'own' && matchMedia('(pointer:fine)').matches) { $('text').focus({ preventScroll: true }); $('text').select(); } });
+  // Every picture is the scene's own result.
+  function drawPictures() {
+    for (const s of SCENES) {
+      const list = wordsOf(s.text), r = attend(list, headOf(s.head).job, s), out = $('rail').querySelector(`[data-id=${s.id}] canvas`).getContext('2d'); out.clearRect(0, 0, 100, 76); if (s.view === 'matrix') { tiles(out, r.weight, 19, 7, 62); continue; }
+      const total = list.reduce((t, w) => t + w.length + 1, -1), at = []; let x = 9; list.forEach((w, i) => { const wide = 82 * w.length / total; at.push(x + wide / 2); out.fillStyle = i === s.at ? '#f4f3ef' : '#3a3f58'; out.beginPath(); out.roundRect(x, 57, wide, 7, 2); out.fill(); x += 82 * (w.length + 1) / total; });
+      list.forEach((_, j) => { const w = r.weight[s.at][j]; if (w < .06 || j === s.at) return; const a = at[s.at], b = at[j], h = Math.min(56, 14 + Math.abs(a - b) * .75); out.beginPath(); out.moveTo(a, 53); out.bezierCurveTo(a, 53 - h, b, 53 - h, b, 53); out.strokeStyle = tone(w); out.lineWidth = 1.5 + 4 * w; out.lineCap = 'round'; out.stroke(); });
     }
-  });
-  matrix.addEventListener('pointerleave', () => { if (!touch) clearInspect(); });
-  matrix.addEventListener('click', event => {
-    const td = event.target.closest('td[data-i]');
-    if (!td) return;
-    const i = Number(td.dataset.i), j = Number(td.dataset.j);
-    if (!touch) { togglePin(i); return; }
-    // A finger cannot hover, so a tap inspects the cell until the next tap elsewhere.
-    cell = { i, j };
-    hover = -1;
-    applyActive();
-    const box = td.getBoundingClientRect();
-    SGLab.tooltip.show(box.left + box.width / 2, box.top + box.height / 2, cellTip(i, j));
-  });
+  }
+  $('words').addEventListener('click', event => { const b = event.target.closest('.word'); if (!b) return; setPlaying(false); wake(); look(Number(b.dataset.i)); });
+  $('words').addEventListener('pointerover', event => { const b = event.target.closest('.word'); if (event.pointerType !== 'touch') hover(b ? Number(b.dataset.i) : -1); }); $('words').addEventListener('pointerleave', () => hover(-1));
+  $('shelf').addEventListener('click', event => { const b = event.target.closest('button'); if (b) pick(b.dataset.key); }); $('views').addEventListener('click', event => { const b = event.target.closest('button'); if (b) show(b.dataset.value); });
+  for (const id of DIALS) $(id).addEventListener('input', event => { state.mix = { ...state.job, [id]: Number(event.target.value) }; state.head = 'own'; state.job = { ...state.mix }; note = null; solve(); });
+  $('reset').addEventListener('click', () => { state.mix = { ...MIX }; pick('own'); $('near').focus({ preventScroll: true }); });
+  for (const id of SWITCHES) $(id).addEventListener('change', event => { const was = R; state[id] = event.target.checked; note = null; R = attend(words, state.job, state); note = asPrepared() ? null : (text => () => text)(effect(id, was)); R = was; solve(); });
+  // While someone types, the word with the clearest answer does the looking.
+  function mostTelling(list) { const { weight, Q } = attend(list, state.job, state); let best = 0, clear = -1; weight.forEach((row, i) => { const top = Math.max(0, ...row.filter((_, j) => j !== i)) + (Q[i].some(v => Math.abs(v) > .01) ? .01 : 0); if (top >= clear - 1e-6) { clear = top; best = i; } }); return best; }
+  $('text').addEventListener('input', event => { const text = event.target.value; setPlaying(false); state.scene = sceneOf('own'); $('tries').innerHTML = ''; state.text = text; note = null; if (!wordsOf(text).length) return; state.at = mostTelling(wordsOf(text).slice(0, MAX)); solve(); });
+  $('text').addEventListener('keydown', event => { if (event.key === 'Enter') { event.target.blur(); event.preventDefault(); } }); $('text').addEventListener('blur', () => { if (!wordsOf(state.text).length) { state.text = words.join(' '); syncControls(); } });
+  $('play').addEventListener('click', () => { wake(); setPlaying(!playing); }); $('back').addEventListener('click', () => { setPlaying(false); wake(); look(state.at - 1); }); $('next').addEventListener('click', () => { setPlaying(false); wake(); look(state.at + 1); });
+  $('turn').addEventListener('input', event => { setPlaying(false); wake(); look(Number(event.target.value)); });
 
-  /* ------------------------------------------------------------------ Init */
-  if (SGLab.reducedMotion) document.documentElement.classList.add('no-motion');
-  $('scaleBar').style.background = SGLab.rampCSS;
-  renderLegend();
-  renderPredictions();
-  renderHead();
-  visualize('load');
+  // Pointing at the table or at a row of the calculation.
+  function under(event) {
+    const { x, y } = view.at(event); if (state.view === 'matrix' && grid) { const j = Math.floor((x - grid.x) / grid.cell), i = Math.floor((y - grid.y) / grid.cell); return i >= 0 && i < R.n && j >= 0 && j < R.n ? { i, j } : i >= 0 && i < R.n && x < grid.x ? { i, j: -1 } : null; }
+    if (state.view === 'steps' && table) { const j = Math.floor((y - table.y) / table.high); return j >= 0 && j < R.n ? { i: state.at, j } : null; } return null;
+  }
+  $('view').addEventListener('pointermove', event => {
+    const at = under(event); $('view').style.cursor = at ? 'pointer' : ''; if (state.view !== 'matrix' || !at || at.j < 0) { SGLab.tooltip.hide(); hover(state.view === 'steps' && at ? at.j : -1); return; }
+    SGLab.tooltip.show(event.clientX, event.clientY, blocked(at.i, at.j) ? `${quote(at.j)} comes after ${quote(at.i)}, so it is <b>blocked</b>` : `${quote(at.i)} gives ${quote(at.j)} <b>${of(at.i, at.j)}</b>`); hover(at.i === state.at ? at.j : -1);
+  });
+  $('view').addEventListener('pointerleave', () => { SGLab.tooltip.hide(); hover(-1); });
+  $('view').addEventListener('click', event => { const at = under(event); if (!at) return; setPlaying(false); if (at.i !== state.at) look(at.i); if (at.j >= 0) { pair = at.j; hovered = -1; showPair(state.at, pair); redraw(); } });
+  document.addEventListener('keydown', event => {
+    if (event.target.matches('input:not([type=range]):not([type=checkbox])') || event.ctrlKey || event.metaKey || event.altKey) return; const key = event.key, onStage = event.target === $('view') || event.target.closest?.('.words');
+    if (key === ' ' && !event.target.matches('button,input')) { event.preventDefault(); wake(); setPlaying(!playing); }
+    else if (onStage && (key === 'ArrowLeft' || key === 'ArrowRight')) { event.preventDefault(); setPlaying(false); wake(); look(state.at + (key === 'ArrowRight' ? 1 : -1)); if (event.target.closest('.words')) $('words').children[state.at].focus({ preventScroll: true }); }
+    else if (event.target === $('view') && (key === 'ArrowUp' || key === 'ArrowDown')) { event.preventDefault(); hovered = -1; pair = clamp(pair + (key === 'ArrowDown' ? 1 : -1), 0, R.n - 1); showPair(state.at, pair); announce(); redraw(); }
+    else if (key >= '1' && key <= String(HEADS.length)) pick(HEADS[key - 1].key); else if (key.toLowerCase() === 'v') show({ arcs: 'matrix', matrix: 'steps', steps: 'arcs' }[state.view]);
+  });
+  const announce = () => write($('live'), `${words[state.at]} gives ${words[seen()]} ${of(state.at, seen())}`);
 
-  // Both plots are laid out in real pixels, so they are laid out again whenever their width changes.
-  let frame = 0;
-  new ResizeObserver(() => {
-    cancelAnimationFrame(frame);
-    frame = requestAnimationFrame(() => {
-      if (Math.abs($('sankeyPlot').clientWidth - sankeyWidth) >= 1) { renderSankey(); applyActive(); }
-      if (Math.abs($('matrixScroll').clientWidth - matrixWidth) >= 1) layoutMatrix();
-      SGLab.resize();
-    });
-  }).observe($('vizGrid'));
-  document.fonts?.ready.then(() => { renderSankey(); layoutMatrix(); applyActive(); });
-  SGLab.onTheme(() => { renderSankey(); paintMatrix(); applyActive(); });
+  /* -------------------------------------------------------------------- Start */
+  SGLab.share(() => {
+    const s = state.scene, q = new URLSearchParams({ s: s.id }), usual = prepared(s); if (state.text !== s.text) q.set('t', state.text); q.set('h', state.head); if (state.head === 'own') q.set('j', DIALS.map(k => state.mix[k]).join(' ')); q.set('a', state.at); q.set('v', state.view);
+    for (const id of SWITCHES) if (state[id] !== usual[id]) q.set(LETTER[id], state[id] ? 1 : 0); return q.toString();
+  });
+  function restore(q) {
+    const scene = SCENES.find(s => s.id === q.get('s')); if (!scene) return false; openScene(scene, { quiet: true }); const text = (q.get('t') || '').slice(0, 140); if (wordsOf(text).length) state.text = text;
+    const mix = (q.get('j') || '').split(' ').map(Number); if (mix.length === 4 && mix.every(Number.isFinite)) state.mix = Object.fromEntries(DIALS.map((k, i) => [k, clamp(Math.round(mix[i] * 2) / 2, 0, 8)])); if (HEADS.some(h => h.key === q.get('h'))) state.head = q.get('h'); state.job = { ...(headOf(state.head).job || state.mix) };
+    for (const id of SWITCHES) if (['0', '1'].includes(q.get(LETTER[id]))) state[id] = q.get(LETTER[id]) === '1'; const at = Number.parseInt(q.get('a'), 10); if (Number.isFinite(at)) state.at = clamp(at, 0, MAX); if (['arcs', 'matrix', 'steps'].includes(q.get('v'))) state.view = q.get('v'); $('stage').dataset.view = state.view; solve(); layWords(); return true;
+  }
+  $('key').querySelector('.scale-bar').style.background = `linear-gradient(90deg,${Array.from({ length: 11 }, (_, i) => tone(i / 10)).join(',')})`;
+  drawPictures(); if (!restore(SGLab.saved)) openScene(SCENES[0], { quiet: true }); last = performance.now(); wake(); document.fonts?.ready.then(() => { layWords(); redraw(); });
+  SGLab.onTheme(redraw); addEventListener('visibilitychange', wake);
+  // For the picture script, and for the checks described in docs/verification.md.
+  window.lab = { state, SCENES, HEADS, get words() { return words; }, get result() { return R; }, attend, wordsOf, kindOf, openScene, sceneOf, look, pick, show, still() { alive = 0; blend = grow = 1; setPlaying(false); redraw(); } };
 })();
 </script>
 </body>

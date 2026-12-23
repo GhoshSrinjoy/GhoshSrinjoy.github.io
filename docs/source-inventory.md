@@ -76,7 +76,7 @@ The original site mixes light page backgrounds with independently styled iframe 
 
 - The contact-page bio is the source for the five-plus years of experience, Nuremberg location, RICHES, and current blackbox testing work. No employers, degrees, dates, performance benchmarks, or availability claims were invented.
 - The manifold embed’s `applyManifoldLearning` function uses geometric heuristics. The first version of the new page said so. Since 23 December 2026 the playground uses real implementations instead (`docs/verification.md`).
-- The attention embed’s generated patterns and next-token probabilities are simulated. Both entry points label them as illustrative.
+- The attention embed’s generated patterns and next-token probabilities are simulated. The first version of the new page said so. Since 23 December 2026 the playground works out real attention from weights set by hand, and its page says that they weren’t learned (`docs/verification.md`).
 - The technical guides were condensed into practical controls and key concepts. Unverified production comparisons in the old explanatory copy were omitted.
 - The external object-detection app and both article destinations remain external. The seven internal labs are hosted with the new portfolio.
 - No contact form backend, analytics, cookies, or authentication was added. The only local storage is the animation preference.

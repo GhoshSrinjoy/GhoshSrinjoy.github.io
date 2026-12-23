@@ -95,3 +95,14 @@ Defects fixed, by lab:
 - Checked in Chrome inside its page at 1024x700, 1366x650, 1440x790 and 1920x960 and at 820x1100, in phone emulation at 390x844, in all three themes and with reduced motion. No sideways scrolling and no script errors. All six methods together take about 1.6 seconds for 700 points and 3.5 for 1,000, spread over many frames; playback stayed at the display's 145 frames per second.
 - New for all playgrounds: when a file doesn't arrive, the visitor gets a message and a way to try again. Tested with a server that drops chosen files on purpose.
 - Not tested: Safari, Firefox and real phones.
+
+## Attention playground, second generation
+
+23 December 2026
+
+- The random patterns, the fixed ribbons and the fixed list of next words are gone. The playground now works out scaled dot-product attention from queries and keys. Their weights are set by hand so that each head has one job (pronouns, the word before, the same word, nearby words, or a mix); the page and the playground say so.
+- Every weight was calculated again in Python with numpy, from the word vectors and two fixed tables per head: 9 sentences, 7 heads and 5 combinations of the switches, 315 cases. The largest difference is 3.6e-15. Each row adds up to 1, and later words get exactly 0 when the mask is on.
+- Captions take their numbers from the calculation. All 17 scenes and one-click changes were pressed and read next to the weights; after any other change the caption is worked out from the result.
+- Checked by driving real pointer and key events: words, matrix cells, rows of the calculation, playback, all sliders and switches, the keyboard, typing (empty field, markup, a 45-letter word, Japanese, emoji), copied links and links with nonsense values. Typed text is always shown as text.
+- Checked in Chrome inside its page at 1024x700, 1366x650, 1440x790 and 1920x960 and at 820x1100, in phone emulation at 390x844, in all three themes, with reduced motion, and with 16 long words. No sideways scrolling and no script errors.
+- Not tested: Safari, Firefox and real phones.
