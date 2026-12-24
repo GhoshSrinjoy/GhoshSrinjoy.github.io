@@ -1,5 +1,5 @@
 #: The walk from the README of github.com/GhoshSrinjoy/Sat-Seg (8137a46), "I am walking from Alexanderplatz to Brandenburg Gate",
-#: planned with the project's own code (routing.route_endpoints and route_classification.plan_route) on December 24, 2026. No model ran.
+#: planned with the project's own code (routing.route_endpoints and route_classification.plan_route) on December 24, 2026. result.json has what the model found.
 #: Places: Photon. Route: OSRM. Both (c) OpenStreetMap contributors. Imagery: Geoportal Berlin, orthophotos of spring 2025, DL-DE-Zero 2.0.
 distance: 2770.7 m on foot
 resolution: 0.6 m per pixel, windows of 1008 pixels

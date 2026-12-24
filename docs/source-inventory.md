@@ -90,7 +90,7 @@ Everything in the steps is real. Outputs, code, and files are in `research/proje
 | Tadpole | Three of the project's test pictures. The answers and boxes come from a run of the published model. |
 | Universal Report Generator | Two reports that the project's own examples wrote. |
 | News Bot, SummarizeFlow | Screenshots of the window, taken for this site before anything was typed in. |
-| Sat-Seg | Aerial photos of spring 2025 from Geoportal Berlin (Datenlizenz Deutschland Zero 2.0). Route and squares were planned with the project's code, without running the model. Route: © OpenStreetMap contributors. |
+| Sat-Seg | Aerial photos of spring 2025 from Geoportal Berlin (Datenlizenz Deutschland Zero 2.0). The route, the squares, and the colored outlines come from the project's own code and SAM 3, run once for this page (`research/projects/sat-seg/`). Only the names in the outlines were added by hand. Route: © OpenStreetMap contributors. |
 
 Not started for this site: SENSATION (it uses the camera and can shut the computer down), DeepSeek OCR Docker, Web Search MCP, and the containers of Dev on Demand. Their pages show code, files, and commands from the repositories. For SENSATION, only its speech model was tested, with sound files from the voices of Windows; `research/projects/sensation/heard.txt` says how.
 

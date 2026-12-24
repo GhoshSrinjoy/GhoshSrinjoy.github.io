@@ -44,7 +44,7 @@ const PREVIEWS = {
   'projects/sensation': { title: 'left', heading: 76, step: 1 },
   'projects/deepseek-ocr-docker': { title: 'left', heading: 76, step: 1 },
   // credit: whose map or picture it is, if that has to be said.
-  'projects/sat-seg': { title: 'left', html: '<img class="window" src="/assets/projects/sat-seg-walk.webp">', credit: 'Route © OpenStreetMap contributors' },
+  'projects/sat-seg': { title: 'left', html: '<img class="window" style="top:0;left:420px;width:780px;border:0;border-radius:0;margin-top:-120px" src="/assets/projects/sat-seg-found.webp">', credit: 'Photo: Geoportal Berlin' },
   // An article shows its first chart. rows is how many bars of a long one there is room for.
   'articles/gguf-quantization-levels': { title: 'left', chart: true },
   'articles/why-llms-always-pick-7': { title: 'left', chart: true },

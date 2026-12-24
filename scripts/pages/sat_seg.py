@@ -1,9 +1,12 @@
 from charts import bars
+from walk import ROOT
+import json
 
 REPO = 'https://github.com/GhoshSrinjoy/Sat-Seg'
 SAM3 = 'https://huggingface.co/facebook/sam3'
 PHOTO = 'Photo: Geoportal Berlin, spring 2025.'
 OSM = '<a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">© OpenStreetMap contributors</a>'
+FOUND = json.loads((ROOT / 'research/projects/sat-seg/result.json').read_text(encoding='utf-8'))
 WALK = dict(show='picture', file='sat-seg-walk.webp', width=1600, height=930, zoom=2.6)
 
 # The parts of the app, as a grid of three columns and two rows. Every kind of question takes its own way through them.
@@ -17,6 +20,11 @@ PARTS = [
 ]
 
 
+def share(name):
+    """How much of the 30 meters around the walk a class covers."""
+    return f'{100 * FOUND["summary"]["surroundings"][name]:.0f}%'
+
+
 def question(name, about, links, note):
     return dict(name=name, about=about, screen=dict(show='flow', nodes=PARTS, links=links, used={p for link in links for p in link}, note=note))
 
@@ -27,7 +35,7 @@ PAGE = dict(
     intro='Sat-Seg finds buildings, trees, roads, and water in pictures taken from above. Choose a place on a map or describe a walk. The model SAM 3 draws the outlines on your own computer, map data adds names and addresses, and you check everything before you export it.',
     description='Finds buildings, trees, roads, and water in aerial and satellite images with SAM 3 on your computer, and adds names and addresses from OpenStreetMap.',
     links=[('View on GitHub', REPO)],
-    preview='Central Berlin from above, with the route of a walk from Alexanderplatz to the Brandenburg Gate.',
+    preview='Central Berlin from above, with colored outlines around buildings, lawns, roads, and the river.',
     walk=dict(steps=[
         dict(WALK, name='Describe a walk', focus=(100, 25), time=13, note=f'Planned with the project’s code. {PHOTO} Route: {OSM}.',
              alt='Central Berlin from above. A white line leads from Alexanderplatz at the right to the Brandenburg Gate at the left.',
@@ -39,18 +47,22 @@ PAGE = dict(
              alt='The same picture. Five squares cover the way from the start to the destination.',
              text='SAM 3 works with square pictures of 1,008 pixels. For this walk, five of them are enough. They overlap, so that nothing gets lost at an edge.',
              spots=[(75.8, 13.7, 96.7, 49.8, 'First square', 'The first 690 meters, past the TV tower.'),
-                    (57, 31.1, 78, 67.3, 'Second square', 'Up to meter 1,315, with the cathedral and the river. The next step shows it up close.'),
+                    (57, 31.1, 78, 67.3, 'Second square', 'Up to meter 1,315, past the cathedral and across the river. The next step shows it up close.'),
                     (38.3, 43.6, 59.3, 79.7, 'Third square', 'Up to meter 1,840.'),
                     (19.7, 47.4, 40.7, 83.5, 'Fourth square', 'Up to meter 2,355.'),
                     (3.3, 50.2, 24.2, 86.3, 'Fifth square', 'The last 416 meters.')]),
-        dict(name='The model looks for five things', show='picture', file='sat-seg-window.webp', width=956, height=959, focus=(30, 60), zoom=1.7, time=15, note=f'The second square, as the model gets it. {PHOTO}',
-             alt='Berlin Cathedral, the Humboldt Forum, a park, and two arms of the river Spree from above.',
-             text='It searches each square for one word at a time: road, building, tree, water, and grass. Then the app works out what lies under your feet and what lies next to the way.',
-             spots=[(41.8, 60, 'Road', 'The way follows it across the island.'),
-                    (41.3, 83.4, 'Building', 'The Humboldt Forum.'),
-                    (38.2, 30.2, 'Water', 'The river Spree.'),
-                    (20.9, 52.7, 'Grass', 'The lawns in front of the cathedral.'),
-                    (7.8, 60.5, 'Tree', 'Hard to find here: in spring, the trees have no leaves yet.')]),
+        dict(name='SAM 3 draws the outlines', show='compare', before='sat-seg-window.webp', after='sat-seg-found.webp', width=956, height=959, names=('Photo', 'Found'), time=14, note=f'The real result for the second square. {PHOTO}',
+             alt=('Berlin Cathedral, the Humboldt Forum, a park, and two arms of the river Spree from above.', 'The same photo with colored outlines around buildings, lawns, water, and roads. Only a few trees are outlined.'),
+             text='The model gets one word at a time: road, building, tree, water, and grass. Move the line to see what it found. Most trees are missing, because they have no leaves yet in this photo.'),
+        dict(name='What lies around you', show='picture', file='sat-seg-around.webp', width=1600, height=930, focus=(60, 57), zoom=2.6, time=16,
+             note=f'The real result for this walk: {FOUND["outlines_on_the_walk"]} outlines in {FOUND["seconds_for_the_walk"]:.0f} seconds on an RTX 3090. {PHOTO} Route: {OSM}.',
+             alt='Central Berlin from above, darkened except for a strip along the walk. In the strip, roads, buildings, lawns, trees, and water are colored.',
+             text=f'For a walk, the app keeps what lies within 30 meters of the way. Here, {share("road")} is road, {share("building")} buildings, {share("grass")} grass, and {share("tree")} each trees and water. The other {share("unclassified")} have no label, mostly sidewalks and squares.',
+             spots=[(68.1, 52.2, 'Water', 'The river Spree, in blue.'),
+                    (55, 59.7, 'Road', 'Unter den Linden, in yellow.'),
+                    (46.6, 63.4, 'No label', 'Bebelplatz. A square is none of the five things.'),
+                    (31.5, 66.8, 'Buildings', 'The houses along the street, in pink.'),
+                    (9.6, 69.9, 'Grass', 'A lawn on Pariser Platz, in light green.')]),
         dict(name='Ask in another way', show='pick', ask='Choose a question', time=16,
              text='Not every question needs the model. The app decides which parts it uses.',
              items=[question('Find hospitals in this area', 'Only the map knows', [('ask', 'records'), ('records', 'map')], 'A roof doesn’t show that a building is a hospital, so the app looks in the map data.'),
@@ -73,6 +85,8 @@ PAGE = dict(
         dict(kind='questions', heading='Questions about satellite image segmentation', items=[
             ('What is SAM 3?', 'A model by Meta that takes a picture and a short text such as “tree” and outlines everything that fits. It runs on your own graphics card.'),
             ('Are these satellite pictures?', 'The built-in ones are taken from planes, which shows more detail: Berlin in spring 2025, and the United States without Alaska and Hawaii. You can load your own satellite pictures.'),
+            ('How much graphics memory does SAM 3 need?', f'In this project, {FOUND["most_graphics_memory_gb"]} GB with one square at a time and the full 32-bit numbers. Windows and other programs need some of the card as well.'),
+            ('How long does it take?', f'The walk above took {FOUND["seconds_for_the_walk"]:.0f} seconds on an RTX 3090, plus about half a minute to load the model.'),
             ('For which places does it work?', 'Places and addresses can be found worldwide, as far as OpenStreetMap has them. Photos are built in for Berlin and the contiguous United States. For other regions, load a picture or add a WMS service in the settings.'),
             ('How large can an area be?', 'Up to 25 square kilometers, 4 million pixels, or 25 squares, whichever comes first. A route can have 15 kilometers.'),
             ('How accurate is it?', 'That hasn’t been measured yet. Trees without leaves are often missed, and sidewalks and squares usually stay unlabeled. Check the outlines before you rely on them.'),

@@ -1,0 +1,59 @@
+{
+ "about": [
+  "The walk of walk.txt, classified with the project’s own code (route_classification.classify_route) from github.com/GhoshSrinjoy/Sat-Seg at 8137a46 on December 24, 2026.",
+  "SAM 3 (facebook/sam3 at 3c879f3) in float32, torch 2.14.0+cu130, transformers 5.16.1, NVIDIA RTX 3090, Windows 11.",
+  "square_2 is the second window as a whole (tiled.infer_instances with the threshold of routes). The walk itself keeps only what is within 30 m of the route.",
+  "Photos: Geoportal Berlin, orthophotos of spring 2025, DL-DE-Zero 2.0. Route: (c) OpenStreetMap contributors."
+ ],
+ "threshold": 0.4,
+ "seconds_for_the_walk": 22.8,
+ "seconds_for_the_first_square_with_loading": 37.2,
+ "most_graphics_memory_gb": 3.9,
+ "square_2": {
+  "grass": 41,
+  "building": 16,
+  "tree": 7,
+  "water": 2,
+  "road": 2
+ },
+ "outlines_on_the_walk": 62,
+ "summary": {
+  "on_route": {
+   "road": 0.19,
+   "building": 0.1254,
+   "tree": 0.0215,
+   "unclassified": 0.6631
+  },
+  "surroundings": {
+   "road": 0.2843,
+   "building": 0.2032,
+   "tree": 0.0147,
+   "water": 0.0117,
+   "grass": 0.03,
+   "unclassified": 0.4562
+  },
+  "imagery_coverage": 1.0,
+  "objects": {
+   "building": {
+    "count": 23,
+    "area_m2": 36045.1
+   },
+   "grass": {
+    "count": 18,
+    "area_m2": 6059.9
+   },
+   "road": {
+    "count": 4,
+    "area_m2": 47961.5
+   },
+   "tree": {
+    "count": 16,
+    "area_m2": 3121.5
+   },
+   "water": {
+    "count": 1,
+    "area_m2": 2115.9
+   }
+  }
+ }
+}
