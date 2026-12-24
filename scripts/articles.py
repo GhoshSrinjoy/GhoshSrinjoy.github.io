@@ -5,9 +5,11 @@ file changes, read the text around the numbers again: it says which model is ahe
 `published` and `updated` are set by hand, like the dates in content.py.
 """
 import json
+from math import comb
 from pathlib import Path
+from statistics import median
 
-from charts import bars, heat, pairs, percent
+from charts import bars, heat, meters, pairs, percent
 
 RESEARCH = Path(__file__).resolve().parents[1] / 'research'
 ON_GITHUB = 'https://github.com/GhoshSrinjoy/ghoshsrinjoy.github.io/tree/main/research/'
@@ -19,6 +21,10 @@ def load(file):
 
 def link(url, text):
     return f'<a href="{url}" target="_blank" rel="noopener noreferrer">{text}</a>'
+
+
+def number_word(n):
+    return 'zero one two three four five six seven eight nine ten eleven twelve'.split()[n]
 
 
 # Why do LLMs always pick 7? --------------------------------------------------
@@ -90,11 +96,11 @@ def picks_seven():
         description='Ask an AI for a random number from 1 to 10 and it says 7. How sure seven open models are, measured exactly, and where the habit comes from.',
         card='Ask an AI for a random number from 1 to 10, and it says 7. This is how sure seven open models are of it, and where the habit comes from.',
         picture='A table of seven language models and the numbers 1 to 10. The column of the 7 is bright in every row.',
-        art=seven_heat(True),
+        art=('How often each number is picked, in percent', seven_heat(True)),
         short=[
             f'Asked for a random number from 1 to 10, Gemma 4 and Qwen3 say 7 more than 99% of the time. It is the favorite of all {len(CHAT)} open models measured here.',
             'They don’t draw a number. A language model works out which answer is most likely to come next, and 7 is what people like to say, too.',
-            f'The habit comes with chat training. Without it, four of these models give a 7 only {percent(before[0])} to {percent(before[-1])} of the time, about as often as a fair draw would. With it, they do so {percent(after[0])} to {percent(after[-1]).replace(">", "more than ")} of the time.',
+            f'The habit comes with chat training. Without it, only {percent(before[0])} to {percent(before[-1])} of the numbers that four of these models give are a 7, about as many as in a fair draw. With it, {percent(after[0])} to {percent(after[-1]).replace(">", "more than ")} are.',
             'If you need real chance, let the AI run code that draws the number.',
         ],
         body=[
@@ -140,6 +146,209 @@ def picks_seven():
     )
 
 
+# What does each GGUF level cost? ---------------------------------------------
+GGUF = load('gguf-levels/results.json')
+BIG, SMALL, MIDDLE = GGUF['Qwen3 4B Instruct (2507)'], GGUF['Qwen3 0.6B'], GGUF['Qwen3 1.7B']
+STEPS = ['Q8_0', 'Q6_K', 'Q5_K_M', 'Q4_K_M', 'Q3_K_M', 'Q2_K']
+PROBLEMS = 1319
+
+
+def changed(level, model=BIG):
+    """How often the most likely next word isn't the one the original would pick."""
+    return 1 - model['levels'][level]['same_top'] / 100
+
+
+def gigabytes(level, model=BIG):
+    return model['levels'][level]['bytes'] / 1e9
+
+
+def smaller(level, than='Q8_0'):
+    return percent(1 - gigabytes(level) / gigabytes(than))
+
+
+def solved(level, model=BIG):
+    return model['levels'][level]['solved']
+
+
+def missed(level, model=BIG):
+    return 1 - solved(level, model) / PROBLEMS
+
+
+def bits(level):
+    return BIG['levels'][level]['bytes'] * 8 / BIG['weights']
+
+
+def swaps(first, second):
+    """Problems only the first level solved, problems only the second solved, and how often luck alone gives such a gap."""
+    a, b = (BIG['levels'][level]['solved_which'] for level in (first, second))
+    lost, won = sum(x > y for x, y in zip(a, b)), sum(x < y for x, y in zip(a, b))
+    n = lost + won
+    return lost, won, min(1, 2 * sum(comb(n, k) for k in range(max(lost, won), n + 1)) / 2 ** n)
+
+
+def level_meters():
+    whole, most = gigabytes('BF16'), max(changed('Q2_K'), missed('Q2_K'))
+    rows = [('Original', f'{bits("BF16"):.1f} bits per weight', [(f'{whole:.2f} GB', 1), '0%', (percent(missed('BF16'), 1), missed('BF16') / most)], False)]
+    for level in STEPS:
+        rows.append((level, f'{bits(level):.1f} bits per weight', [(f'{gigabytes(level):.2f} GB', gigabytes(level) / whole), (percent(changed(level), 1), changed(level) / most),
+                                                                   (percent(missed(level), 1), missed(level) / most)], level == 'Q4_K_M'))
+    return meters(['Level', 'Size', 'Next word changed', 'Math mistakes'], rows, 'Size, changed next words, and math mistakes for each level')
+
+
+def word_bars():
+    return bars([(level, '', changed(level), percent(changed(level))) for level in STEPS], changed('Q2_K'), strong=('Q4_K_M',))
+
+
+def with_matrix():
+    return pairs([(level, '', changed(level), changed(level + '+imatrix')) for level in ('Q5_K_M', 'Q4_K_M', 'Q4_K_S', 'Q3_K_M', 'Q2_K')], 'Without', 'With an importance matrix', 1, changed('Q2_K'))
+
+
+def small_and_large():
+    return pairs([(level, '', changed(level, SMALL), changed(level)) for level in STEPS], 'Qwen3 0.6B', 'Qwen3 4B', 1, changed('Q2_K', SMALL))
+
+
+def per_second(level, device):
+    """Tokens written per second, on the graphics card ('gpu') or the processor ('cpu'): the middle one of the rounds."""
+    return median(BIG['levels'][level]['speed'][device])
+
+
+def speed_meters():
+    levels = ['BF16', *STEPS[:4], 'IQ4_XS+imatrix', *STEPS[4:]]
+    most = {device: max(per_second(level, device) for level in levels) for device in ('gpu', 'cpu')}
+    rows = [({'BF16': 'Original', 'IQ4_XS+imatrix': 'IQ4_XS'}.get(level, level), f'{gigabytes(level):.2f} GB', [(f'{per_second(level, device):.0f}', per_second(level, device) / most[device]) for device in ('gpu', 'cpu')], level == 'Q4_K_M') for level in levels]
+    return meters(['Level', 'On the graphics card', 'On the processor'], rows, 'Tokens written per second for each level')
+
+
+def same_size():
+    """Files of about the same size: a larger model with few bits against a smaller one with many."""
+    files = [(BIG, 'Qwen3 4B', 'Q3_K_M'), (MIDDLE, 'Qwen3 1.7B', 'Q8_0'), (BIG, 'Qwen3 4B', 'Q2_K+imatrix'), (BIG, 'Qwen3 4B', 'Q2_K')]
+    most = max(gigabytes(level, model) for model, _, level in files)
+    rows = [(f"{name} at {level.split('+')[0]}", 'with an importance matrix' if '+' in level else '', [(f'{gigabytes(level, model):.2f} GB', gigabytes(level, model) / most), (f'{solved(level, model):,}', solved(level, model) / PROBLEMS)], model is MIDDLE) for model, name, level in files]
+    return meters(['File', 'Size', 'Math problems solved'], rows, 'Size and solved math problems for four files')
+
+
+def four_bit_levels():
+    """The levels people compare with Q4_K_M. The published UD file only comes with an importance matrix."""
+    rows = []
+    for level in ('UD-Q4_K_XL', 'Q4_K_M', 'Q4_K_S', 'Q4_0', 'IQ4_XS'):
+        plain, weighted = (None, level) if level.startswith('UD-') else (level, level + '+imatrix')
+        shown = [percent(changed(name), 1) if name in BIG['levels'] else '–' for name in (plain, weighted)]
+        rows.append([level, f"{gigabytes(plain if plain in BIG['levels'] else weighted):.2f} GB", *shown])
+    return rows
+
+
+def costs_quantization():
+    lost, won, luck = swaps('Q8_0', 'Q4_K_M')
+    best = [solved(level) for level in STEPS[:3]]
+    drop = lambda level: solved('Q8_0') - solved(level)
+    share = lambda level, kind: percent(BIG['levels'][level]['formats'][kind])
+    one_in = lambda level, model=BIG: number_word(round(1 / changed(level, model)))
+    faster = lambda device: percent(per_second('Q4_K_M', device) / per_second('Q8_0', device) - 1)
+    on_card = lambda context: f'{BIG["levels"]["Q4_K_M"]["memory"][str(context)] * 2**20 / 1e9:.1f} GB'
+    cut = {level: BIG['levels'][level]['cut_off'] for level in STEPS}
+    # What the text says about the numbers, so that it can't go stale unnoticed.
+    assert max(best) - min(best) <= 3 and all(swaps('BF16', level)[2] > .1 for level in STEPS[:3]), 'Q8_0, Q6_K and Q5_K_M are no longer equal to the original'
+    assert 0 < drop('Q4_K_M') < drop('Q3_K_M') < drop('Q2_K') and luck < .05 and swaps('BF16', 'Q4_K_M')[2] < .01, 'the order of the levels has changed'
+    assert all(swaps(level, level + '+imatrix')[2] < .01 and solved(level) < solved(level + '+imatrix') for level in ('Q3_K_M', 'Q2_K')), 'what the importance matrix does for the small levels'
+    assert all(swaps('Q4_K_M+imatrix', level)[2] > .1 for level in ('IQ4_XS+imatrix', 'UD-Q4_K_XL')) and abs(changed('UD-Q4_K_XL') - changed('Q4_K_M+imatrix')) < .005, 'the 4-bit levels with an importance matrix are no longer about equal'
+    assert changed('Q4_K_M') < changed('Q4_K_S') < changed('Q4_0') and smaller('Q4_K_S', 'Q4_K_M') == smaller('Q4_0', 'Q4_K_M'), 'the 4-bit levels without a matrix'
+    assert all(per_second('Q8_0', device) < per_second('Q4_K_M', device) < per_second('IQ4_XS+imatrix', device) for device in ('gpu', 'cpu')) and per_second('Q3_K_M', 'gpu') < per_second('Q4_K_M', 'gpu'), 'the order of the speeds'
+    assert solved('Q2_K') < solved('Q8_0', MIDDLE) < solved('Q2_K+imatrix') and solved('Q8_0', MIDDLE) < solved('Q3_K_M'), 'which of the files of the same size wins'
+    assert cut['Q8_0'] < cut['Q3_K_M'] < cut['Q2_K'], 'the weaker files no longer run on for longer'
+    assert all(1.6 < changed(level, SMALL) / changed(level) < 2.2 for level in STEPS), 'the small model no longer changes about twice as many words'
+    llama = 'https://github.com/ggml-org/llama.cpp'
+    k_levels, matrix = llama + '/pull/1684', llama + '/pull/4861'
+    speeds = llama + '/blob/master/tools/quantize/README.md#quantization'
+    study = 'https://arxiv.org/abs/2601.14277'
+    unsloth = 'https://unsloth.ai/docs/basics/unsloth-dynamic-2.0-ggufs'
+    tadpole = 'https://github.com/GhoshSrinjoy/Diagram-OCR'
+    return dict(
+        slug='gguf-quantization-levels', title='Q4_K_M vs. Q8_0: What GGUF Quantization Costs', heading='Q4_K_M vs. Q8_0: what GGUF quantization <em>costs</em>', category='Language models',
+        published='2026-12-24', updated='2026-12-24',
+        description=f'Q4_K_M makes an AI model’s file {smaller("Q4_K_M")} smaller than Q8_0. What each GGUF level costs in accuracy, what the names mean, and which file to download.',
+        card='The same AI model comes as Q8_0, Q6_K, Q4_K_M, and more. This is what each step down costs, what the names mean, and which file to download.',
+        picture=f'A bar chart of how often each quantization level changes the next word of a language model. The bars grow from {percent(changed("Q8_0"))} for Q8_0 to {percent(changed("Q2_K"))} for Q2_K.',
+        art=('How often each level changes the next word', word_bars()),
+        short=[
+            f'Q4_K_M is a good default. Its file is {smaller("Q4_K_M")} smaller than Q8_0, and Qwen3 4B still solved {solved("Q4_K_M"):,} of {PROBLEMS:,} math problems with it. With Q8_0, it solved {solved("Q8_0"):,}.',
+            f'Q5_K_M and Q6_K did as well as Q8_0 and are {smaller("Q5_K_M")} and {smaller("Q6_K")} smaller. If one of them fits into your memory, take it.',
+            f'If Q4_K_M just doesn’t fit, look for IQ4_XS made with an importance matrix. It is {smaller("IQ4_XS+imatrix", "Q4_K_M")} smaller and did as well in the math test.',
+            f'Below 4 bits, it goes downhill fast. Q3_K_M solved {drop("Q3_K_M")} problems fewer than Q8_0, and Q2_K {drop("Q2_K")} fewer.',
+            f'Small models lose more. At 0.6 billion weights, Q4_K_M changes one next word in {one_in("Q4_K_M", SMALL)}, so take Q8_0 for models of that size.',
+        ],
+        body=[
+            ('heading', 'How much worse is Q4_K_M than Q8_0?'),
+            ('text', 'GGUF is the file format that llama.cpp, Ollama, and LM Studio use for language models. Such a model consists of billions of numbers, its weights, and quantization stores them with fewer bits. The file gets smaller, but every weight is a little off. To see what that costs, one model was converted to six levels here, and each was compared with the original in two ways:'),
+            ('list', [
+                f'<strong>Next word changed:</strong> at {BIG["positions"]:,} places in Wikipedia articles, how often does the model now prefer another next word than the original?',
+                f'<strong>Math mistakes:</strong> how many of {PROBLEMS:,} grade-school word problems does it get wrong, with one try each?',
+            ]),
+            ('chart', 'What each level costs', level_meters(), 'Qwen3 4B Instruct, version 2507. These files were made without an importance matrix. More about that below.'),
+            ('text', f'In the math test, Q8_0, Q6_K, and Q5_K_M solved {min(best):,} to {max(best):,} problems, and the original {solved("BF16"):,}. Differences that small can be luck. Q4_K_M is another matter: it lost {lost} problems that Q8_0 had solved and won {won} others. If both files were equally good, a gap like that would show up in only {percent(luck)} of tests. So the loss is probably real, but at {percent((lost - won) / PROBLEMS, 1).rstrip("%")} percentage points, it is small.'),
+            ('text', f'Weak files don’t only make more mistakes. They also get stuck. At Q8_0, {cut["Q8_0"]} answers were still going when they reached the limit of 1,400 tokens, which are words or pieces of words. At Q3_K_M, it was {cut["Q3_K_M"]}, and at Q2_K, {cut["Q2_K"]}.'),
+            ('text', f'{link(study, "A study from January 2026")} found the same pattern in another model, Llama 3.1 8B. It solved 77.5% of these problems as Q8_0, 77.4% as Q4_K_M, and 73.2% as Q3_K_M.'),
+            ('heading', 'Which GGUF file should you download?'),
+            ('list', [
+                '<strong>Start with Q4_K_M,</strong> if possible one made with an importance matrix. Ollama downloads Q4_K_M for most models, too, unless you ask for another level.',
+                '<strong>Take Q5_K_M or Q6_K if there is room.</strong> In the math test, they did as well as Q8_0.',
+                '<strong>Take Q8_0 for small models</strong> with up to about a billion weights. They lose the most, and their files are small anyway. In Ollama, the level goes after the name: <code>ollama run qwen3:0.6b-q8_0</code>.',
+                f'<strong>Take IQ4_XS if Q4_K_M just doesn’t fit.</strong> It is {smaller("IQ4_XS+imatrix", "Q4_K_M")} smaller and also faster. With an importance matrix, it solved {solved("IQ4_XS+imatrix"):,} problems here, and Q4_K_M {solved("Q4_K_M+imatrix"):,}.',
+                f'<strong>Leave Q3 and Q2 for emergencies.</strong> Q3_K_M is {smaller("Q3_K_M", "Q4_K_M")} smaller than Q4_K_M but solved {solved("Q4_K_M") - solved("Q3_K_M")} fewer problems. If you need one, take a file with an importance matrix.',
+            ]),
+            ('text', f'The file isn’t all that has to fit into memory. The conversation needs room, too. At Q4_K_M, Qwen3 4B took up {on_card(4096)} of the graphics card with room for 4,096 tokens, almost 3,000 words. With room for 32,768 tokens, it was {on_card(32768)}.'),
+            ('heading', 'What does Q4_K_M mean?'),
+            ('list', [
+                '<strong>Q4:</strong> most weights have 4 bits. In the original, they have 16.',
+                '<strong>K:</strong> the method, from 2023. Every block of 32 weights gets a scale and an offset of its own, so that the 16 values that 4 bits allow cover just the range of that block.',
+                f'<strong>M:</strong> medium. Part of the model keeps more bits: in this Q4_K_M file, {share("Q4_K_M", "Q6_K")} of the weights have 6. In Q4_K_S, S for small, it is {share("Q4_K_S", "Q6_K")}. L stands for large.',
+                f'<strong>XL,</strong> as in UD-Q4_K_XL: a mix by the publisher {link(unsloth, "Unsloth")}, who picks the bits layer by layer. In this file, {share("UD-Q4_K_XL", "Q6_K")} of the weights have 6 and {share("UD-Q4_K_XL", "Q5_K")} have 5.',
+                '<strong>_0,</strong> as in Q8_0 and Q4_0: the older, simpler method. Each block has a scale but no offset.',
+                '<strong>IQ,</strong> as in IQ4_XS: a newer family for small files. Here the 16 values lie closer together near zero, where most weights are.',
+            ]),
+            ('text', f'The scales and offsets take some space. So the real number of bits per weight is higher than the name says: {bits("Q8_0"):.1f} for Q8_0 and {bits("Q4_K_M"):.1f} for Q4_K_M.'),
+            ('heading', 'What does an importance matrix do?'),
+            ('text', f'Some weights matter more than others. An importance matrix, or imatrix, records which ones: the original model reads sample texts, and {link(matrix, "the tool notes")} how strongly each part of the weights is used. When they are rounded, the busiest ones get priority. The file doesn’t grow.'),
+            ('chart', 'How often the next word changes', with_matrix(), 'Qwen3 4B Instruct. Q8_0 isn’t shown because it ignores the matrix.'),
+            ('text', f'The fewer bits there are, the more it helps. In the math test, Q3_K_M went from {solved("Q3_K_M"):,} solved problems to {solved("Q3_K_M+imatrix"):,}, and Q2_K from {solved("Q2_K"):,} to {solved("Q2_K+imatrix"):,}.'),
+            ('text', f'So if two files have the same level, take the one with an importance matrix. Many publishers on Hugging Face use one and say so in the description. In the names of the files by mradermacher, {link("https://huggingface.co/mradermacher/model_requests", "“i1” stands for it")}. Some also list the matrix itself, for example as <code>imatrix_unsloth.gguf_file</code>. You only need that file to make new levels, not to run the model.'),
+            ('heading', 'Q4_K_M, Q4_K_S, or Q4_K_XL?'),
+            ('text', 'They all store most weights with 4 bits. What they do with the rest makes the difference:'),
+            ('table', 'The 4-bit levels compared', ['Level', 'Size', 'Next word changed', 'With an importance matrix'], four_bit_levels(), 'Qwen3 4B Instruct. A dash means that this combination wasn’t measured.'),
+            ('text', f'With an importance matrix, the choice between them hardly matters. UD-Q4_K_XL is {percent(gigabytes("UD-Q4_K_XL") / gigabytes("Q4_K_M") - 1)} larger than Q4_K_M and changes about as many words. In the math test, it solved {solved("UD-Q4_K_XL"):,} problems, IQ4_XS {solved("IQ4_XS+imatrix"):,}, and Q4_K_M {solved("Q4_K_M+imatrix"):,}. Differences that small can be luck.'),
+            ('text', f'Without a matrix, Q4_K_M is the best of them. Q4_K_S and Q4_0 save only {smaller("Q4_K_S", "Q4_K_M")} of the space and change more words.'),
+            ('heading', 'Do small models lose more?'),
+            ('text', f'Yes. At every level, Qwen3 0.6B changes about twice as many next words as Qwen3 4B. At Q4_K_M, it is one in {one_in("Q4_K_M", SMALL)}, compared with one in {one_in("Q4_K_M")}.'),
+            ('chart', 'How often the next word changes, by model size', small_and_large(), 'Without an importance matrix. The 4B model is a newer version, which may play a part.'),
+            ('text', f'It also depends on the task. My own model {link(tadpole, "Tadpole")}, which reads diagrams and has 0.8 billion weights, scores the same at Q4_K_M as it does uncompressed. A smaller version with 258 million weights fell from 0.43 to 0.27, so {link(tadpole + "/blob/main/TRAINING.md", "I didn’t publish that file")}.'),
+            ('text', f'Among larger models, the size hardly matters. When the K levels came out in 2023, {link(k_levels, "their developer tested models")} with 7 to 65 billion weights. In relation to the original, the largest lost about as much as the smallest.'),
+            ('heading', 'Is a big model at Q2 better than a small one at Q8?'),
+            ('text', 'It depends on how the file was made. These four are of about the same size:'),
+            ('chart', 'Few bits or a small model', same_size(), f'Out of {PROBLEMS:,} problems. The 4B model is also the newer version, so not all of its lead comes from its size.'),
+            ('text', f'Without an importance matrix, Q2_K ruined the big model so much that the small one won. With a matrix, the big one won, although its file is {percent(1 - gigabytes("Q2_K+imatrix") / gigabytes("Q8_0", MIDDLE))} smaller. At Q3_K_M, it won even without one.'),
+            ('text', f'Q2 remains a gamble, though. Even with a matrix, {BIG["levels"]["Q2_K+imatrix"]["cut_off"]} answers of the big model were still going at the limit. With the small model, it was {MIDDLE["levels"]["Q8_0"]["cut_off"]}. So take the larger model if you can run it at Q3 or higher.'),
+            ('heading', 'Does a smaller file run faster?'),
+            ('text', 'Mostly. To write a word, the computer has to fetch every weight from memory, so a smaller file means less to fetch. But the weights also have to be unpacked, and that takes longer in some formats than in others.'),
+            ('chart', 'Tokens written per second', speed_meters(), 'Qwen3 4B Instruct, one answer at a time, on an Nvidia RTX 3090 and an Intel Core i7-13700K. Each column has its own scale.'),
+            ('text', f'Q4_K_M was {faster("gpu")} faster than Q8_0 on the graphics card and {faster("cpu")} faster on the processor. Q3_K_M shows the limits: on the graphics card, it was slower than Q4_K_M, although its file is smaller. {link(speeds, "The table in llama.cpp’s documentation")} shows no gain either. For Llama 3.1 8B, it lists 72 tokens per second for both.'),
+            ('text', f'Where the model runs matters more than the level, though. With Q4_K_M, the graphics card wrote {per_second("Q4_K_M", "gpu") / per_second("Q4_K_M", "cpu"):.0f} times as many tokens per second as the processor. So a smaller file helps most when it lets the whole model fit onto the card.'),
+            ('heading', 'How this was measured'),
+            ('text', f'Everything ran on one PC with an Nvidia RTX 3090 and {link(llama, "llama.cpp")} from October 2026. All files were made from the same original with 16 bits per weight, except UD-Q4_K_XL, which was downloaded. The {BIG["positions"]:,} places come from the test part of WikiText-2, a collection of Wikipedia articles. “Word” is a simplification there: the model predicts tokens.'),
+            ('text', f'The math problems are the test part of GSM8K. The model was told to think step by step, and it always wrote its most likely word instead of drawing one at random. The last number in each answer counts. Each speed is the middle value of three rounds. The importance matrix was made from {link("https://gist.github.com/bartowski1182/82ae9b520227f57d79ba04add13d0d0d", "a public collection of sample texts")}.'),
+            ('text', f'The {link(ON_GITHUB + "gguf-levels", "script and every number")} are on GitHub. You can run it on other models.'),
+            ('heading', 'Sources'),
+            ('list', [
+                f'llama.cpp, {link(k_levels, "k-quants")}, 2023, for the K levels',
+                f'llama.cpp, {link(matrix, "Importance Matrix calculation")}, 2024',
+                f'llama.cpp, {link(llama + "/pull/5747", "IQ4_XS: a 4.25 bpw quantization")}, 2024',
+                f'U. Kurt, {link(study, "Which Quantization Should I Use? A Unified Evaluation of llama.cpp Quantization on Llama-3.1-8B-Instruct")}, 2026',
+                f'K. Cobbe and others, {link("https://arxiv.org/abs/2110.14168", "Training Verifiers to Solve Math Word Problems")}, 2021, for the math problems',
+                f'S. Merity and others, {link("https://arxiv.org/abs/1609.07843", "Pointer Sentinel Mixture Models")}, 2016, for the Wikipedia texts',
+                f'{link("https://ollama.com/library/qwen3/tags", "Ollama’s model library")}, for the levels it downloads, checked on December 24, 2026',
+            ]),
+        ],
+        related=[('https://ghoshsrinjoy.github.io/Quantization-with-Playgrounds/', 'Quantize a few numbers yourself')],
+    )
+
 
 # How to spot a ghost job before you apply ------------------------------------
 VACANCIES = load('ghost-jobs/vacancy-times.json')
@@ -167,7 +376,7 @@ def spots_ghost_jobs():
         description='A ghost job is an ad that nobody plans to fill soon. How many there are, how long real postings stay up in 15 occupations, and six checks before you apply.',
         card='Some job ads have no job behind them. This is what the numbers in the news really count, how long real postings stay up, and six checks before you apply.',
         picture='A bar chart of how many days positions stay open in Germany, from hairdressers with the longest time to office staff with the shortest.',
-        art=vacancy_bars(['Hairdressers', 'Physiotherapists', 'Dentists', 'Truck drivers', 'Software developers', 'Marketing', 'Office staff']),
+        art=('From the planned start until the ad comes down', vacancy_bars(['Hairdressers', 'Physiotherapists', 'Dentists', 'Truck drivers', 'Software developers', 'Marketing', 'Office staff'])),
         short=[
             'A ghost job is an ad for a position that doesn’t exist or that nobody plans to fill soon. A hiring platform and a study of interview reviews both put the share at about one in five.',
             f'An old ad is no proof. In a typical occupation in Germany, ads come down {typical} days after the planned start. For hairdressers, it takes {days["Hairdressers"]} days.',
@@ -223,4 +432,4 @@ def spots_ghost_jobs():
     )
 
 
-WRITTEN = [picks_seven(), spots_ghost_jobs()]
+WRITTEN = [costs_quantization(), picks_seven(), spots_ghost_jobs()]

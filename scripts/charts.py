@@ -20,8 +20,8 @@ def heat(corner, columns, rows, note=''):
         cells = ''
         for column, share in zip(columns, shares):
             text = percent(share).rstrip('%') if share >= .005 else ''
-            dark = ' class="is-bright"' if share > .42 else ''
-            cells += f'<td{dark} style="--v:{share * 100:.1f}%" data-tip="{E(f"{name}: {column} gets {percent(share, 1)}")}">{E(text) or "<span>0</span>"}</td>'
+            kind = ' '.join(name for name, yes in (('is-bright', share > .42), ('is-long', len(text) > 2)) if yes)
+            cells += f'<td{f" class={kind!r}" if kind else ""} style="--v:{share * 100:.1f}%" data-tip="{E(f"{name}: {column} gets {percent(share, 1)}")}">{E(text) or "<span>0</span>"}</td>'
         body += f'<tr{" class=is-apart" if strong else ""}><th scope="row">{E(name)}<small>{E(about)}</small></th>{cells}</tr>'
     after = f'<p class="chart-note">{note}</p>' if note else ''
     return f'<div class="table-scroll"><table class="heat"><thead><tr><th scope="col">{E(corner)}</th>{head}</tr></thead><tbody>{body}</tbody></table></div>{after}'
@@ -36,13 +36,14 @@ def bars(rows, most, unit='', strong=()):
     return f'<ol class="bars">{out}</ol>'
 
 
-def pairs(rows, before, after):
-    """Two bars per row, for a share before and after something. rows: (name, small print, share before, share after)."""
+def pairs(rows, before, after, digits=0, most=1):
+    """Two bars per row, for a share before and after something. rows: (name, small print, share before, share after).
+    `most` is the share that fills the whole width."""
     out = ''
     for name, about, first, second in rows:
         out += (f'<li><span class="bar-name">{E(name)}<small>{E(about)}</small></span><span class="bar-pair">'
-                f'<span class="bar-track is-quiet"><i style="--v:{first * 100:.2f}%"></i><b>{E(percent(first))}</b></span>'
-                f'<span class="bar-track"><i style="--v:{second * 100:.2f}%"></i><b>{E(percent(second))}</b></span></span></li>')
+                f'<span class="bar-track is-quiet"><i style="--v:{first / most * 100:.2f}%"></i><b>{E(percent(first, digits))}</b></span>'
+                f'<span class="bar-track"><i style="--v:{second / most * 100:.2f}%"></i><b>{E(percent(second, digits))}</b></span></span></li>')
     return f'<p class="chart-key"><span class="is-quiet">{E(before)}</span><span>{E(after)}</span></p><ol class="bars is-paired">{out}</ol>'
 
 

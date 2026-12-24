@@ -31,7 +31,7 @@ FEATURED = ['Pdf_chat', 'Overleaf-mcp', 'linkedin-job-mcp']
 INTRO_TEXT = {
     'Projects': 'AI projects with public code: chat with PDFs offline, connect AI to Overleaf and LinkedIn, turn diagrams into JSON, edit images in the browser, and more.',
     'Spaces': 'Machine learning you can play with, in your browser: gradient descent, neural networks, K-Means, PCA, decision trees, t-SNE and UMAP, and attention.',
-    'Articles': 'Why chatbots always pick 7, how to spot a ghost job, what quantization does to a model, and how clustering works. Answers with real measurements behind them.',
+    'Articles': 'Which GGUF file to download, why chatbots always pick 7, how to spot a ghost job, and how clustering works. Answers with real measurements behind them.',
     'Contact': 'Reach Srinjoy Ghosh, AI/ML engineer and researcher in Nuremberg, Germany, by email, phone, LinkedIn, or GitHub.',
 }
 # What search results and browser tabs show for the section pages. It names the topic; the headings can be looser.
@@ -163,7 +163,7 @@ def lab_card(lab, prefix, sizes, large=False, heading='h2'):
     slug=lab.get('slug') or slugify(lab['short'])
     if 'url' in lab:
         link,ico,verb=f'href="{E(lab["url"])}" target="_blank" rel="noopener noreferrer"','arrow','Open'
-        photo=f'<img src="{prefix}assets/labs/{lab["image"]}" width="960" height="600" alt="{E(lab["picture"])}" loading="lazy" decoding="async">'
+        photo=f'<img src="{prefix}assets/labs/{lab["image"]}-small.webp" srcset="{prefix}assets/labs/{lab["image"]}-small.webp 800w, {prefix}assets/labs/{lab["image"]}.webp 1600w" sizes="{sizes}" width="1600" height="1000" alt="{E(lab["picture"])}" loading="lazy" decoding="async">'
     else:
         link,ico,verb=f'href="{prefix}spaces/{slug}/"','arrow-right','Play'
         photo=lab_picture(slug,prefix,lab['picture'],sizes,True)
@@ -318,7 +318,7 @@ def spaces():
 def article_card(article):
     """What the article is about, as a picture: a chart from the article itself, or a photo of the thing."""
     if 'slug' in article:
-        art=article['art'];action=button('Read the article',f'{article["slug"]}/','secondary','arrow-right')
+        caption,chart=article['art'];art=f'<div class="art-chart"><p>{E(caption)}</p>{chart}</div>';action=button('Read the article',f'{article["slug"]}/','secondary','arrow-right')
         title=f'<a href="{article["slug"]}/">{unbroken(article["title"])}</a>'
         when=f'<span class="mono article-date"><time datetime="{article["updated"]}">{long_date(article["updated"])}</time></span>'
     else:
@@ -350,7 +350,7 @@ def article_page(article, i):
     short=''.join(f'<li>{point}</li>' for point in article['short'])
     body=''.join(article_block(block) for block in article['body'])
     contents=''.join(f'<li><a href="#{slugify(block[1])}">{unbroken(block[1])}</a></li>' for block in article['body'] if block[0]=='heading')
-    related=''.join(f'<a class="text-link" href="../../{path}">{E(label)}{icon("arrow-right",18)}</a>' for path,label in article['related'])
+    related=''.join(f'<a class="text-link" href="{path if path.startswith("https:") else "../../"+path}">{E(label)}{icon("arrow-right",18)}</a>' for path,label in article['related'])
     more=''.join(f'<a class="text-link" href="../{a["slug"]}/">{unbroken(a["title"])}{icon("arrow-right",18)}</a>' for a in others)
     return f'''<article class="article container"><header class="article-head"><div class="lab-trail"><a class="back-link mono" href="../">{icon('arrow-left',15)}All articles</a><span class="category-label">{E(article['category'])}</span></div><h1 data-split>{split_words(article['heading'])}</h1>{byline(article)}</header><div class="article-grid"><div class="article-main"><section class="article-short surface" aria-label="The short answer"><span class="category-label">The short answer</span><ul>{short}</ul></section><div class="article-body">{body}</div></div><nav class="article-contents" aria-label="On this page"><span class="category-label">On this page</span><ol>{contents}</ol></nav></div><footer class="article-foot"><div><h2>Try it yourself</h2>{related}</div><div><h2>Read next</h2>{more}</div></footer></article>'''
 

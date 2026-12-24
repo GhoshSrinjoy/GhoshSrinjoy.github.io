@@ -5,9 +5,9 @@ A portfolio for Srinjoy Ghosh, AI/ML engineer and researcher. A living aurora ba
 ## Included
 
 - Home and engineering profile, with selected work and writing.
-- The full project archive, with category filters, text search, technology tags, and repository links, plus a page of its own for Overleaf MCP and Ghost Job Radar.
-- Both original articles and their reading destinations.
-- Seven locally hosted interactive ML labs, each with a short explanation of the idea behind it, plus the original external object-detection demo.
+- The full project archive, with category filters, text search, technology tags, and repository links, plus pages of their own for PDF Chat, Overleaf MCP, and Ghost Job Radar.
+- Three articles built on measurements in `research/`, plus links to an interactive guide on quantization and an article on clustering.
+- Seven locally hosted interactive ML labs, each with a short explanation of the idea behind it, plus a card for the object detection demo in its own repository.
 - Contact page with email, phone, LinkedIn, and the author's GitHub profile.
 - Keyboard navigation, visible focus styles, a mobile menu, reduced-motion support, and a motion toggle.
 - Three accent themes (Aurora, Ember, Acid), switchable from the header or footer and remembered between visits.

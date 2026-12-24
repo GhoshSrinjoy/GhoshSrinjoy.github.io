@@ -319,7 +319,8 @@ h1 em .w,h2 em .w{background:var(--grad);-webkit-background-clip:text;background
 .article-art img{display:block;width:100%;height:100%;object-fit:cover;transition:scale .9s var(--ease)}
 .article-art picture{height:100%}
 .article-feature:hover .article-art img{scale:1.03}
-.article-art>:is(.table-scroll,.bars,.chart-pick){width:100%}
+.art-chart{width:100%}
+.art-chart>p{margin:0 0 20px;font-size:14.5px;color:var(--muted)}
 .article-date{margin-top:18px;font-size:13px;color:var(--faint)}
 .article-feature h2 a{background:linear-gradient(var(--ink),var(--ink)) 0 100%/0 1px no-repeat;transition:background-size .5s var(--ease)}
 .article-feature h2 a:hover{background-size:100% 1px}
@@ -514,7 +515,7 @@ html[data-theme=ember] .for-ember,html[data-theme=acid] .for-acid{display:block!
 .article-body>ul li::marker{color:var(--a3)}
 .article-body>.code-block{margin-top:20px}
 .article-body>.steps{margin-top:28px;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr))}
-.article-body code:not(.code-block code){padding:3px 7px;border-radius:7px;font:.88em var(--mono);color:var(--ink);background:rgba(255,255,255,.07)}
+.article-body code:not(.code-block code){white-space:nowrap;padding:3px 7px;border-radius:7px;font:.88em var(--mono);color:var(--ink);background:rgba(255,255,255,.07)}
 .article-foot{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));gap:32px 48px;margin-top:clamp(56px,6vw,90px);padding-top:32px;border-top:1px solid var(--line)}
 .article-foot h2{margin-bottom:18px;font:500 13px/1.4 var(--mono);letter-spacing:.1em;text-transform:uppercase;color:var(--muted)}
 .article-foot>div{display:flex;flex-direction:column;align-items:flex-start;gap:14px}
@@ -533,6 +534,7 @@ html[data-theme=ember] .for-ember,html[data-theme=acid] .for-acid{display:block!
 .heat small,.bar-name small,.meters small{display:block;font-size:13px;font-weight:400;color:var(--faint)}
 .heat td{position:relative;height:46px;padding:0;border-radius:6px;text-align:center;font:500 14px/1 var(--mono);color:var(--ink);background:color-mix(in srgb,var(--a3) var(--v),rgba(255,255,255,.045))}
 .heat td.is-bright{color:#05060b;font-weight:600}
+.heat td.is-long{font-size:.82em;letter-spacing:-.05em}
 .heat td span{opacity:.32}
 .heat td::after{content:attr(data-tip);position:absolute;z-index:3;bottom:calc(100% + 6px);left:50%;padding:7px 11px;border-radius:9px;font:500 13px/1.3 var(--sans);white-space:nowrap;color:var(--ink);background:#1a1c2b;box-shadow:inset 0 0 0 1px var(--line-strong),0 10px 30px -10px #000;opacity:0;translate:-50% 4px;pointer-events:none;transition:opacity .15s,translate .15s}
 .heat td:nth-last-child(-n+3)::after{left:auto;right:0;translate:0 4px}
@@ -541,6 +543,7 @@ html[data-theme=ember] .for-ember,html[data-theme=acid] .for-acid{display:block!
 .chart .table-scroll:has(.heat){overflow:visible}
 .article-art .heat{border-spacing:2px}
 .article-art .heat td{height:clamp(24px,2.3vw,34px);font-size:12px;border-radius:4px}
+.article-art .heat td.is-long{font-size:clamp(8.6px,.8vw,11px)}
 .article-art .heat td span,.article-art .heat td::after{display:none}
 .article-art .heat tbody th{font-size:13px;white-space:nowrap}
 .article-art .heat th:first-child{width:104px}
@@ -554,8 +557,9 @@ html[data-theme=ember] .for-ember,html[data-theme=acid] .for-acid{display:block!
 .bars.is-paired{gap:20px}
 .bars.is-paired li{grid-template-columns:clamp(110px,24%,250px) 1fr}
 .bar-pair{display:grid;gap:5px}
-.bar-pair .bar-track{display:flex;align-items:center;gap:10px}
-.bar-pair .bar-track i{flex:none;max-width:calc(100% - 4.2em)}
+/* 100% ends where the longest bar's label begins, so the lengths stay true. */
+.bar-pair .bar-track{display:flex;align-items:center;gap:10px;padding-right:4.2em}
+.bar-pair .bar-track>*{flex:none}
 .chart-key{display:flex;flex-wrap:wrap;gap:8px 24px;margin:0 0 20px;font-size:14px}
 .chart-key span{display:flex;align-items:center;gap:9px}
 .chart-key span::before{content:'';width:12px;height:12px;border-radius:3px;background:var(--a3)}
@@ -567,8 +571,9 @@ html[data-theme=ember] .for-ember,html[data-theme=acid] .for-acid{display:block!
 .meters thead th{vertical-align:bottom;font:500 12.5px/1.4 var(--mono);color:var(--muted)}
 .meters tbody th{font-weight:550;white-space:nowrap;color:var(--ink)}
 .meters td{min-width:104px;color:var(--ink)}
-.meters td b{font:500 14px/1.2 var(--mono)}
-.meters td i{display:block;width:max(2px,var(--v));height:5px;margin-top:7px;border-radius:0 3px 3px 0;background:rgba(255,255,255,.3)}
+.meters tbody :is(th,td){vertical-align:top}
+.meters td b{font:500 14px/1.5 var(--mono);white-space:nowrap}
+.meters td i{display:block;width:max(2px,var(--v));height:5px;margin-top:5px;border-radius:0 3px 3px 0;background:rgba(255,255,255,.3)}
 .meters .is-strong td i{background:var(--a3)}
 .meters .is-strong th{color:var(--a3)}
 
@@ -713,6 +718,9 @@ html[data-vt=theme] *,html[data-vt=theme] *::before{view-transition-name:none!im
   .heat th:first-child{width:84px;padding-right:6px}
   .heat small{font-size:11.5px}
   .chart-frame{margin-inline:-6px;padding:18px 14px}
+  .meters td{min-width:0;padding-right:10px}
+  .meters tbody th{white-space:normal}
+  .meters thead th{font-size:11.5px;overflow-wrap:break-word;hyphens:manual}
   .bars li{grid-template-columns:1fr 4.6em;gap:5px 10px}
   .bars .bar-name{grid-column:1/-1}
   .bars.is-paired li{grid-template-columns:1fr}

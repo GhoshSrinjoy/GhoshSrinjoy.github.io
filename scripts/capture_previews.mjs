@@ -28,6 +28,7 @@ const PREVIEWS = {
   'projects/overleaf-mcp': { title: 'left', html: '<img class="window" src="/assets/projects/overleaf-mcp.webp">' },
   'projects/ghost-job-radar': { title: 'left', html: '<div class="radar"><img src="/assets/projects/ghost-job-radar.webp"></div>' },
   // An article shows its first chart. rows is how many bars of a long one there is room for.
+  'articles/gguf-quantization-levels': { title: 'left', chart: true },
   'articles/why-llms-always-pick-7': { title: 'left', chart: true },
   'articles/how-to-spot-a-ghost-job': { title: 'left', chart: true, rows: 9 },
 };

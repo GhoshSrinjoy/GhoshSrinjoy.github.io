@@ -142,7 +142,7 @@ The version before learned from synthetic digits and read 24 to 34% of real ones
 - Checked in Chrome at 2039x1343, 1440x860, 1366x650 and 900x1180 and in phone emulation at 390x844: two large pictures in the first screen of `spaces/`, no gap in the last row, no sideways scrolling.
 - Scrolled to the end, `spaces/` loads 8 photos, the home page 5, and the home page on a phone 3, all of the current theme only. No photo is stretched.
 - Cards work with mouse and keyboard and without scripts. Read aloud, a card's link is the name of the playground, followed by its description.
-- The card of the object detection demo is a photo of the published demo. Taking it revealed that the demo never drew the names of the objects it found; that is fixed in its own repository. Two of the three models in its menu (YOLOv8n and DETR) still don't load.
+- The card of the object detection demo is a photo of the published demo. Taking it revealed that the demo never drew the names of the objects it found; that is fixed in its own repository. Two of the three models in its menu (YOLOv8n and DETR) didn't load. The demo was rebuilt on 24 December 2026 with models that do, and the card shows the new one.
 
 - The picture on each playground's page has to fit on the first screen. Share of its height that shows there, before and after the wider photos and the compact heading:
 
@@ -183,6 +183,14 @@ The version before learned from synthetic digits and read 24 to 34% of real ones
   | 1440x860 | 83% | 100% |
   | 1536x730 | 59% | 80% |
   | 1366x650 | 56% | 76% |
+
+Later the same day:
+
+- Third article, `articles/gguf-quantization-levels/`. Every number, table and chart in it is read from `research/gguf-levels/results.json`, and the build stops if a new measurement no longer fits what the text says about it.
+- Bars in pairs are true to scale. They used to be cut off at the end of their column, so that 84% and more than 99% looked the same.
+- Tables with small bars keep all four columns on a phone.
+- The card of the object detection demo shows the rebuilt demo and loads a smaller file on small screens.
+- Rendered at 2039x1343 (ember), 1440x900 (aurora), 820x1180 (acid) and in phone emulation at 390x844 (ember): the new article, the article with the paired bars and the list of articles. No sideways scrolling.
 
 ### Remaining verification
 

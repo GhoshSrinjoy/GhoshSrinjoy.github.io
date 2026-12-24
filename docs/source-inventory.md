@@ -70,6 +70,7 @@ Updated on 24 December 2026:
 
 The texts are in `scripts/articles.py`. Their numbers and charts are read from `research/` when the site is built, so a page can't disagree with its measurement.
 
+- `articles/gguf-quantization-levels/`: measured with `research/gguf-levels/measure.py`, which makes every level of a model from the same original, compares the next words, has it solve the GSM8K test problems, and measures the speed, the memory it takes, and the bits in each file. "Almost 3,000 words" for 4,096 tokens: the model's tokenizer made 47,905 tokens from 32,948 words of the same Wikipedia articles. UD-Q4_K_XL is the file that [Unsloth publishes](https://huggingface.co/unsloth/Qwen3-4B-Instruct-2507-GGUF) (SHA-256 `4bbe1f2f8ebe69fad3be8e15d69f220b06448a9dd26f82d7d81cce88ebfc39fd`). It carries another chat template, but the test prompt comes out the same. The developers' descriptions of the levels, the publisher's note on "i1", and the study it mentions were read at the source.
 - `articles/why-llms-always-pick-7/`: measured with `research/pick-a-number/measure.py`, on seven open models and on four of them without chat training. The counts of the training data come from infini-gram, see `count_training_data.py`.
 - `articles/how-to-spot-a-ghost-job/`: `research/ghost-jobs/vacancy_times.py` reads the German Federal Employment Agency's file on vacancy times for 2025. Surveys and studies are linked where the text uses them, and each was opened and compared with the text.
 
@@ -77,7 +78,7 @@ The texts are in `scripts/articles.py`. Their numbers and charts are read from `
 
 - [A comprehensive guide to clustering algorithms](https://medium.com/@srinjoy.ghosh/a-comprehensive-guide-to-clustering-algorithms-mathematical-foundations-and-practical-applications-f3824a4ff62f)
 - [LLM quantization, explained](https://ghoshsrinjoy.github.io/Quantization-with-Playgrounds/), an interactive guide in its own repository. Its card shows the guide's own robot.
-- [Object detection](https://ghoshsrinjoy.github.io/object-detect-demo/)
+- [Object detection](https://ghoshsrinjoy.github.io/object-detect-demo/), rebuilt in its own repository on 24 December 2026. Its card is a photo of the demo's own sample picture "Traffic" with what the model found in it.
 
 ## Design findings
 

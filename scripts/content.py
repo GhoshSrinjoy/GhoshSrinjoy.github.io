@@ -23,7 +23,7 @@ PROFILE = {
 # and articles carry their own `published` and `updated`.
 UPDATED = {'': '2026-12-24', 'projects/': '2026-12-24', 'spaces/': '2026-12-24', 'articles/': '2026-12-24', 'contact/': '2026-12-24'}
 # The same for the pages on this host that other repositories publish.
-ELSEWHERE_UPDATED = {'Quantization-with-Playgrounds/': '2026-12-24'}
+ELSEWHERE_UPDATED = {'Quantization-with-Playgrounds/': '2026-12-24', 'object-detect-demo/': '2026-12-24', 'Image-Editing/': '2026-12-24'}
 
 # Content is grounded in the original portfolio and the linked project READMEs.
 # Newest work goes first. The home page features projects by repo name (FEATURED in build.py), not by position.
@@ -75,7 +75,7 @@ PROJECT_PAGES = {
                 ('Ask', 'Open a PDF and type a question. You can also select a sentence and ask about just that.'),
                 ('Check the page', 'Follow the links in the answer. A small model can get a detail wrong, and this is the quickest way to notice.'),
             ]),
-            dict(kind='table', heading='Which local model fits your computer?', text='Four models are built in. Each is a compressed file, so it needs less space and memory.', columns=['Model', 'Download', 'Computer memory', 'Or graphics memory', 'Good for'], rows=[
+            dict(kind='table', heading='Which local model fits your computer?', text='Four models are built in. Each is a compressed file, and <a href="../../articles/gguf-quantization-levels/">this article measures what the compression costs</a>.', columns=['Model', 'Download', 'Computer memory', 'Or graphics memory', 'Good for'], rows=[
                 ['Qwen3.5 2B', '1.3 GB', '4 GB', '3 GB', 'Older computers. Quick, but simple answers'],
                 ['Qwen3.5 4B', '2.7 GB', '8 GB', '4 GB', 'Most computers, and about 200 languages'],
                 ['Gemma 4 12B', '7.0 GB', '16 GB, on Macs with Apple silicon', '10 GB', 'More thorough answers about long documents'],
@@ -405,6 +405,6 @@ COMPARISONS = {
 }
 
 # The only playground from another repository. Its card shows the published demo itself; docs/lab-provenance.json tells how.
-EXTERNAL_LAB = dict(short='Object detection', kind='Computer vision', url='https://ghoshsrinjoy.github.io/object-detect-demo/', image='object-detection-card.webp',
-                    card='Point your camera at something. A small model in your browser puts a name on it.',
-                    picture='A laptop, a cup, and a plant on a wooden table. The demo has drawn a box around each of them and named it: laptop 97%, potted plant 89%, dining table 84%, cup 77%.')
+EXTERNAL_LAB = dict(short='Object detection', kind='Computer vision', url='https://ghoshsrinjoy.github.io/object-detect-demo/', image='object-detection-card',
+                    card='Open a photo or your camera. A small model in your browser names what it sees.',
+                    picture='A busy crossing with cars, a truck, and traffic lights. The demo has drawn a box around each of them and named it: car 96%, truck 91%, traffic light 88%, and more.')
