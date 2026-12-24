@@ -16,7 +16,7 @@ PAGE = dict(
         dict(name='Every mark is a job', show='picture', file='ghost-job-radar.webp', width=963, height=1172, focus=(50, 45), zoom=1.3, time=17, note='Screenshot with the project’s sample data.',
              alt='Radar chart of several hundred job postings. Marks further from the center have been online longer than usual for their occupation, and their shape and color show the ghost-job grade.',
              text='The further out a job is, the longer it has been online compared with other jobs of its kind. The ones at the edge deserve a second look.',
-             spots=[(50, 35.8, 'The dashed line', 'Online exactly as long as usual for the occupation. Inside it, everything is normal.'),
+             spots=[(50, 35.8, 'The dashed line', 'Online exactly as long as usual for the occupation. Inside it, the age alone is no warning sign.'),
                     (50, 19.2, 'The edge', 'Online four times as long as usual, or even longer.'),
                     (85, 30, 'The slices', 'Where the job was found: on employers’ own sites, on LinkedIn, or on the board of the federal employment agency.'),
                     (51, 90.2, 'The grade', 'Shape and color show the risk, from a green circle for low to a red triangle for high.')]),

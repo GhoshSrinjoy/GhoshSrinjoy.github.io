@@ -4,7 +4,7 @@ SHOT = dict(show='picture', width=1680, height=1013)
 
 # What happens to a document, for each kind of AI. The second row is only for services on the internet.
 PLACES = [
-    dict(id='pdf', at=(1, 1), icon='document', name='Your PDF', text='The file itself is never sent anywhere, only the text of its pages.'),
+    dict(id='pdf', at=(1, 1), icon='document', name='Your PDF', text='The AI only ever gets the text of its pages, never the file itself.'),
     dict(id='app', at=(2, 1), icon='message', name='PDF Chat', text='Prepares your question together with the text of the pages.'),
     dict(id='local', at=(3, 1), icon='chip', name='Model', about='on your computer', text='Works without the internet.'),
     dict(id='agree', at=(2, 2), icon='check', name='Your yes', about='before the first time', text='The app asks before the first time a document goes to a service.'),
@@ -36,7 +36,7 @@ PAGE = dict(
              text='A model on your computer can’t read a whole book at once. So the app gives it the pages that fit your question.',
              nodes=[dict(id='question', at=(1, 1), icon='message', name='Your question', text='If you marked a sentence, the model gets that, too.'),
                     dict(id='pdf', at=(1, 2), icon='document', name='Your PDF', text='The text of every page. A scan has to go through Scan & OCR first.'),
-                    dict(id='pages', at=(2, 1), icon='search', name='Best pages', about='up to 24,000 characters', text='The page you are on, its neighbors, and the pages that match your question best. A short PDF is sent whole.'),
+                    dict(id='pages', at=(2, 1), icon='search', name='Best pages', about='up to 24,000 characters', text='The page you are on, its neighbors, and the pages that match your question best. A short PDF goes in whole.'),
                     dict(id='model', at=(3, 1), icon='chip', name='Model', about='on your computer', text='Reads the pages and writes the answer.'),
                     dict(id='answer', at=(3, 2), icon='check', name='Answer', about='with page numbers', text='Each page number becomes a link.'),
                     dict(id='page', at=(2, 2), icon='link', name='The page', about='one click away', text='So you can check the answer in seconds.')],
