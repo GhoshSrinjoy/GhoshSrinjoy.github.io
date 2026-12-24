@@ -162,14 +162,14 @@ html:not(.js) .walk-options,.js .walk-chosen{display:none}
 .walk-frame iframe{flex:1;width:100%;min-height:380px;border:0;background:#fff}
 
 /* The heading above a walkthrough: name on the left, what it is on the right */
-.project-hero.is-compact .lab-intro{padding:112px 0 0}
-.project-hero.is-compact .eyebrow{margin:0;color:var(--a3)}
-.project-hero.is-compact h1{margin:14px 0 0;font-size:clamp(48px,6.4vw,112px)}
+.project-hero.is-compact .lab-intro{display:grid;grid-template-columns:max-content minmax(0,1fr);column-gap:22px;padding:112px 0 0}
+.project-hero.is-compact .back-link{grid-area:1/1;margin:0;align-self:start}
+.project-hero.is-compact .eyebrow{grid-area:1/2;margin:0;align-self:start;padding-left:22px;border-left:1px solid var(--line-strong);color:var(--a3)}
+.project-hero.is-compact h1{grid-column:1/-1;margin:20px 0 18px;font-size:clamp(48px,6.4vw,112px)}
+.project-hero.is-compact .walk-about{grid-column:1/-1}
 @media(min-width:1000px){
-  .project-hero.is-compact .lab-intro{display:grid;grid-template-columns:max-content minmax(0,1fr) minmax(0,690px);grid-template-rows:auto 1fr;column-gap:22px;align-items:end}
-  .project-hero.is-compact .back-link{grid-area:1/1;margin:0;align-self:start}
-  .project-hero.is-compact .eyebrow{grid-area:1/2;align-self:start;padding-left:22px;border-left:1px solid var(--line-strong)}
-  .project-hero.is-compact h1{grid-area:2/1/3/3}
+  .project-hero.is-compact .lab-intro{grid-template-columns:max-content minmax(0,1fr) minmax(0,690px);grid-template-rows:auto 1fr;align-items:end}
+  .project-hero.is-compact h1{grid-area:2/1/3/3;margin:14px 0 0}
   .project-hero.is-compact .walk-about{grid-area:1/3/3/4}
 }
 .walk-about>p:first-child{max-width:none;margin:0;font-size:clamp(16px,1.12vw,18.5px);line-height:1.55}
@@ -180,6 +180,7 @@ html:not(.js) .walk-options,.js .walk-chosen{display:none}
 
 /* Phones: the screen on top, then the numbers in a row, then the text ------- */
 @media(max-width:900px){
+  .walk-about .byline{gap:4px 8px;font-size:14px}
   .js .walk-box{--sh:min(66vh,540px);--pad:12px;grid-template-columns:repeat(var(--n),minmax(0,1fr));grid-template-rows:auto auto auto auto;column-gap:0;padding:8px}
   .js .walk-head{grid-column:1/-1;grid-row:1;padding:10px 6px 12px 8px}
   .js .walk-screen{grid-column:1/-1;grid-row:2}

@@ -77,12 +77,14 @@ Updated on 24 December 2026. All 19 cards were compared with the current README,
 
 ## Project pages
 
-Since 24 December 2026, 16 of the 19 projects have a page that shows step by step how they work (`scripts/pages/`). The other three have an older page without steps (`PROJECT_PAGES` in `scripts/content.py`).
+Since 24 December 2026, each of the 19 projects has a page that shows step by step how it works (`scripts/pages/`).
 
 Everything in the steps is real. Outputs, code, and files are in `research/projects/`, one text file each, and are read when the site is built. The lines at the top that start with `#:` name the command, the version, and the commit; they don't appear on the page. `scripts/check.py` makes sure that no private folder is in them. Pictures are in `assets/projects/`:
 
 | Page | Pictures |
 | --- | --- |
+| PDF Chat, Overleaf MCP | Screenshots from their repositories, made smaller. The documents, projects, and people in them are examples. |
+| Ghost Job Radar | Two screenshots from its repository, with its sample data. |
 | Kala | Screenshots from its repository. The calendar and the accounts in them are made up. |
 | Chatroom, StructLens | Screenshots from their repositories, cropped. |
 | YouTube Downloader | Screenshots from its repository, cropped. The path of a private folder was painted over. |
@@ -91,6 +93,8 @@ Everything in the steps is real. Outputs, code, and files are in `research/proje
 | Universal Report Generator | Two reports that the project's own examples wrote. |
 | News Bot, SummarizeFlow | Screenshots of the window, taken for this site before anything was typed in. |
 | Sat-Seg | Aerial photos of spring 2025 from Geoportal Berlin (Datenlizenz Deutschland Zero 2.0). The route, the squares, and the colored outlines come from the project's own code and SAM 3, run once for this page (`research/projects/sat-seg/`). Only the names in the outlines were added by hand. Route: © OpenStreetMap contributors. |
+
+The usual times in the chart for Ghost Job Radar were worked out with the project's own function from the statistics that come with it.
 
 Not started for this site: SENSATION (it uses the camera and can shut the computer down), DeepSeek OCR Docker, Web Search MCP, and the containers of Dev on Demand. Their pages show code, files, and commands from the repositories. For SENSATION, only its speech model was tested, with sound files from the voices of Windows; `research/projects/sensation/heard.txt` says how.
 

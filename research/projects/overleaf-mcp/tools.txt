@@ -1,0 +1,42 @@
+#: What an assistant reads about some of the 21 tools: the descriptions in src/mcp/tools.ts of github.com/GhoshSrinjoy/Overleaf-mcp at a84fa4c, with line breaks added.
+## read_file
+Reads a file live from Overleaf
+(always the latest content, including
+collaborators' unsaved typing).
+Optionally a line range. Images
+(png/jpg/gif/webp) are returned as
+images. Read-only. To read one section
+by its title use get_section; for
+other binary files use download_file.
+## grep
+Exact text or regex search (ripgrep)
+across one or many projects, with
+file:line results and optional
+context. Uses local snapshots that
+refresh automatically when Overleaf
+reports changes. For topic-style
+questions use "search" instead.
+## edit_file
+Applies exact search-and-replace edits
+to a file, live: collaborators see the
+change instantly and concurrent typing
+is merged, not overwritten. All edits
+apply together or not at all, and
+Overleaf records them in the project
+history. With suggest=true the edits
+become tracked changes the author can
+accept or reject in Overleaf's review
+panel. Use it for targeted changes;
+write_file replaces a whole file.
+## compile
+Compiles the project on Overleaf's
+servers and reports LaTeX errors and
+warnings with file:line, so they can
+be fixed with edit_file. Optionally
+saves the PDF locally.
+## history
+Recent changes recorded in Overleaf's
+project history: versions, authors,
+times and touched files. Use
+history_diff to see what changed
+between versions.

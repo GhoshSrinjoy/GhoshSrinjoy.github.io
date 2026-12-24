@@ -5,13 +5,12 @@ from pathlib import Path
 import json
 import re
 from articles import WRITTEN
-from content import PROFILE, PROJECTS, PROJECT_PAGES, ARTICLES, LABS, COMPARISONS, EXTERNAL_LAB, UPDATED, ELSEWHERE_UPDATED
+from content import PROFILE, PROJECTS, ARTICLES, LABS, COMPARISONS, EXTERNAL_LAB, UPDATED, ELSEWHERE_UPDATED
 from pages import PAGES
 from walk import walkthrough
 
 ROOT = Path(__file__).resolve().parents[1]
 E = escape
-PROJECT_PAGES = {**PROJECT_PAGES, **PAGES}
 
 # Runs before first paint: enables JS-only styles, restores motion/theme preferences,
 # and hands the click position to the page-transition reveal. The timeout is a
@@ -480,7 +479,7 @@ def build():
                           preview=SPACES_PREVIEW if name=='Spaces' else PREVIEW),UPDATED[path])
     for p in PROJECTS:
         if not p.get('page'): continue
-        details=PROJECT_PAGES[p['page']];path=f"projects/{p['page']}/"
+        details=PAGES[p['page']];path=f"projects/{p['page']}/"
         source={'@type':'SoftwareSourceCode','name':p['name'],'codeRepository':'https://github.com/GhoshSrinjoy/'+p['repo'],'author':AUTHOR}
         publish(path,page(details['title'],'Projects',project_page(p,details),2,details['description'],path,
                           head=page_schema(details['title'],details['description'],path,[('Projects','projects/'),(p['name'],path)],details['updated'],details['published'],source,main_picture(details))+(WALK_FILES if details.get('walk') else ''),

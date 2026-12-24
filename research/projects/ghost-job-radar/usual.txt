@@ -1,0 +1,10 @@
+#: baseline_for(title).expected_days in ghostradar/analysis/baselines.py of github.com/GhoshSrinjoy/linkedin-job-mcp at 18be393, December 24, 2026.
+#: How long an ad is usually online in Germany: the median vacancy time of the occupation in 2025, plus 30 days because ads go up earlier.
+#: Data: Statistik der Bundesagentur für Arbeit, Engpassanalyse 2025.
+Bricklayer | Maurer | 170
+Plumber | Anlagenmechaniker SHK | 157
+Electrician | Elektroniker für Betriebstechnik | 126
+Nurse | Pflegefachkraft | 115
+Software engineer | Software Engineer | 114
+Marketing manager | Marketing Manager | 94
+Office clerk | Bürokaufmann | 81

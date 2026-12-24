@@ -28,7 +28,7 @@ ELSEWHERE_UPDATED = {**{f'Quantization-with-Playgrounds/{page}': '2026-12-24' fo
 
 # Content is grounded in the original portfolio and the linked project READMEs.
 # Newest work goes first. The home page features projects by repo name (FEATURED in build.py), not by position.
-# `page` names an entry in PROJECT_PAGES: that project gets its own page under projects/ as well as a card.
+# `page` names a file in scripts/pages/: that project gets its own page under projects/ as well as a card.
 PROJECTS = [
     dict(name='PDF Chat', repo='Pdf_chat', page='pdf-chat', category='Desktop apps', tags=['Python', 'Qt', 'Local AI'], icon='document', description='A PDF editor for Windows, Mac, and Linux with an AI that can run entirely on your computer. Ask a document a question, and the answer links to the pages it came from. No upload and no account.', features=['Local models with one click, or Ollama, your own API key, or a ChatGPT plan', '23 tools: edit text, fill in and sign forms, organize pages, convert, compare, redact, and recognize scans', 'Opens a 1,200-page PDF in about 22 milliseconds']),
     dict(name='Kala', repo='Kala-AI-Task-Scheduler', page='kala', category='Desktop apps', tags=['Rust', 'Tauri', 'Svelte'], icon='calendar', demo='https://github.com/GhoshSrinjoy/Kala-AI-Task-Scheduler/releases/latest', demo_label='Download the app', description='A fast, private desktop calendar for Windows, Mac, and Linux. It shows your Google, Microsoft, iCloud, and other CalDAV calendars together, syncs your changes back, and opens even without the internet.', features=['Add, edit, or drag an event, and it changes in the account it belongs to', 'Meeting links from Zoom, Teams, Google Meet, and Webex become one Join button', 'A 4 MB installer, no server in between, and sign-ins encrypted with a key from your system keychain']),
@@ -53,137 +53,7 @@ PROJECTS = [
 
 # Projects with a page of their own. Every claim comes from the project's README. Plain text unless noted. The screenshot is a
 # file in assets/projects/; scripts/project_cards.py cuts the picture for the home page out of it.
-PROJECT_PAGES = {
-    'pdf-chat': dict(
-        title='PDF Chat: Chat With a PDF Without Uploading It',
-        heading='PDF <em>Chat.</em>', published='2026-12-24', updated='2026-12-24',
-        intro='PDF Chat is a PDF editor for Windows, Mac, and Linux with an AI that can run entirely on your computer. Ask a document a question, and the answer links to the pages it came from. It works offline and needs no account.',
-        description='Chat with a PDF offline: no upload, no sign-up, no daily limit. PDF Chat is a free PDF editor for Windows, Mac, and Linux with an AI on your own computer.',
-        links=[('Download the latest release', 'https://github.com/GhoshSrinjoy/Pdf_chat/releases/latest'), ('View on GitHub', 'https://github.com/GhoshSrinjoy/Pdf_chat')],
-        image=dict(file='pdf-chat.webp', width=1680, height=1013, alt='PDF Chat in dark mode. A report with a bar chart is open on the left. On the right, an answer to a question about it, with links to the pages it used.', caption='A model on this computer wrote the answer. The links open the pages it used.'),
-        sections=[
-            dict(kind='cards', heading='What it does', items=[
-                ('Answers you can check', 'Answers link to the pages they came from. Click a link, and that page opens beside the chat.'),
-                ('An AI on your own computer', 'One click downloads a model that suits your computer. After that, it answers without the internet.'),
-                ('Editing, too', 'Change the text that is already there, fill in and sign forms, add comments, pictures, or page numbers.'),
-                ('Pages in order', 'Drag pages to sort them. Combine, split, rotate, extract, or replace them.'),
-                ('Out of the PDF', 'Export to Word, Excel, PowerPoint, or Markdown. Pull out tables as Excel or CSV files.'),
-                ('Ready to share', 'Redaction removes the text itself, not just the view of it. Hidden data and passwords have their own tools.'),
-            ]),
-            dict(kind='steps', heading='How to chat with a PDF offline', items=[
-                ('Install PDF Chat', 'Download it for Windows, Mac, or Linux. It isn’t signed yet, so Windows and macOS ask whether you trust it when you first open it. The README shows where to click.'),
-                ('Get a model once', 'Open the AI settings and install the local model. The app suggests one that fits your computer. Only this step needs the internet.'),
-                ('Ask', 'Open a PDF and type a question. You can also select a sentence and ask about just that.'),
-                ('Check the page', 'Follow the links in the answer. A small model can get a detail wrong, and this is the quickest way to notice.'),
-            ]),
-            dict(kind='table', heading='Which local model fits your computer?', text='Four models are built in. Each is a compressed file, and <a href="../../articles/gguf-quantization-levels/">this article measures what the compression costs</a>. A long chat takes extra memory, and <a href="https://ghoshsrinjoy.github.io/Quantization-with-Playgrounds/kv-cache/">this calculator shows how much</a>.', columns=['Model', 'Download', 'Computer memory', 'Or graphics memory', 'Good for'], rows=[
-                ['Qwen3.5 2B', '1.3 GB', '4 GB', '3 GB', 'Older computers. Quick, but simple answers'],
-                ['Qwen3.5 4B', '2.7 GB', '8 GB', '4 GB', 'Most computers, and about 200 languages'],
-                ['Gemma 4 12B', '7.0 GB', '16 GB, on Macs with Apple silicon', '10 GB', 'More thorough answers about long documents'],
-                ['Gemma 4 26B', '14.4 GB', '32 GB', '18 GB', 'The best answers'],
-            ]),
-            dict(kind='table', heading='Where does your document go?', text='You choose the AI, and with it who gets to see the document. Before the first time a document goes to an online service, the app asks you.', columns=['AI', 'What you need', 'Who sees the document'], rows=[
-                ['Built-in local model', 'One click', 'Nobody. It stays on your computer'],
-                ['Ollama', 'A chat model you already have there', 'Nobody. It stays on your computer'],
-                ['API key', 'A key for Claude, OpenAI, or a compatible server', 'That service'],
-                ['ChatGPT plan (preview)', 'To sign in with your browser', 'OpenAI'],
-            ]),
-            dict(kind='text', heading='Can it read long PDFs?', paragraphs=[
-                'Yes. A PDF with 1,200 pages opens in about 22 milliseconds. For each question, a local model gets up to 24,000 characters, which is roughly eight full pages. If the document is longer, PDF Chat picks the pages that match your question best and adds the page you are on.',
-                'So a specific question works well in a long document. To summarize a whole book, take an online model. It gets up to 300,000 characters at once.',
-            ]),
-            dict(kind='text', heading='Does it work with scanned PDFs?', paragraphs=[
-                'Yes, after one extra step. A scan is only a picture of text, so there is nothing to search or to ask about yet. The Scan &amp; OCR tool recognizes the text on your computer, after a one-time download. Then a scan behaves like any other PDF.',
-            ]),
-            dict(kind='text', heading='Is PDF Chat free?', paragraphs=[
-                'Yes, for personal projects, study, research, and nonprofits. The code is on GitHub under the PolyForm Noncommercial license. Companies can ask for a commercial license there. Versions up to 0.1.2 came out under the AGPL and stay under it.',
-            ]),
-        ]),
-    'overleaf-mcp': dict(
-        title='Overleaf MCP: Connect AI Assistants to Overleaf',
-        heading='Overleaf <em>MCP.</em>', published='2026-12-23', updated='2026-12-24',
-        intro='Overleaf MCP connects AI assistants to your Overleaf projects. They can search, read, edit, and compile your LaTeX live, from VS Code or any app that speaks the Model Context Protocol. It is free and open source, and it works on every Overleaf plan, including the free one.',
-        description='Let Claude, Codex, Copilot, and other AI assistants search, edit, and compile your Overleaf projects. Free and open source, and it works on every Overleaf plan.',
-        links=[('Get the latest release', 'https://github.com/GhoshSrinjoy/Overleaf-mcp/releases/latest'), ('View on GitHub', 'https://github.com/GhoshSrinjoy/Overleaf-mcp')],
-        image=dict(file='overleaf-mcp.webp', width=1680, height=925, alt='VS Code with a panel of Overleaf projects on the left, a LaTeX file open in the middle, and its compiled PDF on the right.', caption='Your projects in the side panel, a file open live from Overleaf, and its PDF beside it.'),
-        sections=[
-            dict(kind='cards', heading='What it does', items=[
-                ('Live editing', 'Files open straight from Overleaf. Saving pushes your change, and edits from co-authors or an assistant show up as they happen.'),
-                ('The PDF beside the source', 'Compile on Overleaf and read the result in a VS Code tab. Errors link to their line, and a double-click in the PDF opens the source behind it.'),
-                ('Edits you can review', 'In suggest mode, an assistant’s edits arrive as tracked changes for you to accept or reject.'),
-                ('Search made for papers', 'Find exact text across projects, rank passages by topic, or walk an outline that follows every included file.'),
-                ('Local folder sync', 'Mirror a project in a folder so git and local LaTeX builds work on real files. Edits on both sides are merged.'),
-                ('No paid plan needed', 'You sign in on the normal Overleaf page. There is no Git integration to buy and no token to create for each project.'),
-            ]),
-            dict(kind='table', heading='How it compares with Overleaf’s own MCP server', text='Overleaf has a server of its own, and it is the simpler choice if you have a paid plan and only work on projects you own. This is how the two differ, according to <a href="https://docs.overleaf.com/integrations-and-add-ons/overleaf-mcp" target="_blank" rel="noopener noreferrer">Overleaf’s documentation</a> on December 24, 2026.', columns=['', 'This project', 'Overleaf’s server'], rows=[
-                ['Overleaf plan', 'Any plan, including free', 'Individual premium plans: Student, Standard, and Pro'],
-                ['Works with', 'Claude, Codex, GitHub Copilot, Gemini CLI, Cursor, Windsurf, and other apps that speak MCP', 'Claude, ChatGPT, Codex, and Antigravity. Other apps are turned away'],
-                ['Projects', 'Every project you can open, shared ones too', 'Projects you own, up to 10 in a list'],
-                ['Search', 'Exact text and ranked passages across all projects', 'No search tool'],
-                ['Edits to review', 'Suggest mode records them as tracked changes', 'Tracked changes while you are in Reviewing mode'],
-                ['History', 'Who changed what, and the difference between two versions', 'No history tool'],
-                ['Images', 'Can be read, uploaded, and downloaded', 'Can’t be fetched'],
-                ['Set-up', 'A VS Code extension, or one file on your computer', 'A web address, nothing to install'],
-                ['Made by', 'An independent open-source project', 'Overleaf'],
-            ]),
-            dict(kind='steps', heading='Set it up in VS Code', items=[
-                ('Install', 'Download overleaf-mcp.vsix from the latest release. In VS Code, open the Extensions view, then the … menu, and choose Install from VSIX.'),
-                ('Sign in', 'Click the Overleaf icon in the activity bar and choose Sign in. Log in on the Overleaf page that opens, and your projects appear in the panel.'),
-                ('Connect an assistant', 'Open the panel menu and choose Connect an AI Client. It can set up Claude Code, Codex, GitHub Copilot, Gemini CLI, Cursor, Windsurf, and Claude Desktop, one at a time or all at once.'),
-            ]),
-            dict(kind='code', heading='Or run it without VS Code', text='The server is also a single file that needs only Node.js 20 or newer. Download overleaf-mcp.js from the latest release, then add it to your assistant. For Claude Code on macOS or Linux:', code='claude mcp add --scope user overleaf -- node ~/.overleaf-mcp/server/overleaf-mcp.js', after='The README has the same line for Windows and for the other assistants, plus Docker and self-hosted Overleaf servers.'),
-            dict(kind='table', heading='What an assistant can do', text='The server offers 21 tools. These are the ones you’ll notice most.', columns=['Tool', 'What it does'], rows=[
-                ['list_projects', 'Lists all your projects with their owner, access, and last update'],
-                ['read_file', 'Reads a file as it is right now, including what a co-author is typing'],
-                ['grep, search', 'Finds exact text or ranked passages across one, several, or all projects'],
-                ['get_outline, get_section', 'Shows the chapter structure and pulls out one section by its title'],
-                ['edit_file', 'Makes exact edits live, or as tracked changes in suggest mode'],
-                ['compile', 'Compiles on Overleaf and reports errors by file and line'],
-                ['history, history_diff', 'Shows who changed what, and the difference between two versions'],
-            ]),
-            dict(kind='text', heading='What is an MCP server?', paragraphs=[
-                'MCP stands for <a href="https://modelcontextprotocol.io/" target="_blank" rel="noopener noreferrer">Model Context Protocol</a>, an open standard that connects AI assistants to other programs. An MCP server is a small program that offers tools, such as “read this file” or “compile this project”. The assistant decides when to use one and gets the result back.',
-                'The tools here act on your Overleaf projects. So you can ask an assistant to fix a compile error, find every place where a term is used, or suggest a shorter abstract, and it works in the real project. Nobody has to copy LaTeX into a chat and back.',
-            ]),
-            dict(kind='text', heading='Good to know', paragraphs=[
-                'The server uses your own Overleaf session, stored on your computer. Signing out ends it.',
-                'Overleaf MCP is an independent open-source project under the MIT license. It isn’t made by Overleaf.',
-            ]),
-        ]),
-    'ghost-job-radar': dict(
-        title='Ghost Job Radar: Spot Ghost Jobs on LinkedIn',
-        heading='Ghost Job <em>Radar.</em>', published='2026-12-23', updated='2026-12-24',
-        intro='Some job ads aren’t really open. Ghost Job Radar grades job postings in Germany, from LinkedIn and other sources, by how likely they are to be ghost jobs, and shows the facts behind each grade.',
-        description='Some job ads aren’t really open. Ghost Job Radar finds them: it grades postings in Germany, from LinkedIn and elsewhere, and shows the facts behind each grade.',
-        links=[('Get the latest release', 'https://github.com/GhoshSrinjoy/linkedin-job-mcp/releases/latest'), ('View on GitHub', 'https://github.com/GhoshSrinjoy/linkedin-job-mcp')],
-        image=dict(file='ghost-job-radar.webp', width=963, height=1172, alt='Radar chart of several hundred job postings. Marks further from the center have been online longer than usual for their occupation, and their shape and color show the ghost-job grade.', caption='Every mark is a job. Further out means it has been online longer than usual for its occupation.'),
-        sections=[
-            dict(kind='text', heading='What is a ghost job?', paragraphs=[
-                'A ghost job is a posting without a genuinely open role behind it that someone from outside could get. The job may be filled already, kept open to collect CVs for later, meant for an internal candidate, or stuck in a hiring freeze.',
-                'You can’t see that from one ad. You can see it in how the ad behaves over time, and that is what the radar measures. To check a single ad by hand, read <a href="../../articles/how-to-spot-a-ghost-job/">how to spot a ghost job</a>.',
-            ]),
-            dict(kind='cards', heading='The signs it looks for', items=[
-                ('Online too long', 'How long the posting has been up, against the usual time for that occupation and region.'),
-                ('Reposted unchanged', 'The same text published again, which resets the visible date but not the real one.'),
-                ('Gone at the source', 'The job has left the employer’s own site while copies stay online elsewhere.'),
-                ('Dates in the past', 'A start date, deadline, or expiry that passed long ago.'),
-                ('Talent-pool wording', 'Phrases that collect applicants rather than fill a role.'),
-                ('News that doesn’t fit', 'Layoffs, insolvency, or a hiring freeze while the ads keep running.'),
-            ]),
-            dict(kind='image', heading='Every grade explains itself', text='Each fact adds or removes points, so you can see why a posting scored the way it did and disagree with it.', image=dict(file='ghost-job-radar-reasons.webp', width=1674, height=960, alt='A posting with 54 of 100 points. Being online for 316 days against a usual 104 adds 26 points, and reposts and duplicate ads add the rest.', caption='A posting with 54 of 100 points. Most of them come from being online three times longer than usual.')),
-            dict(kind='steps', heading='Three answers, kept apart', items=[
-                ('Is the job really open?', 'The ghost-risk grade, with the dated observations behind it.'),
-                ('Could you get it?', 'The number of applicants against what is normal for the field.'),
-                ('Will they answer?', 'What happened to your own applications at that employer.'),
-            ]),
-            dict(kind='code', heading='Run it on your computer', text='You need Node.js 18 or newer and Python 3.11 or newer. The first start sets up everything else and opens the dashboard.', code='npm install -g linkedin-jobs-mcp\nlinkedin-jobs-mcp radar', after='On Windows you can also download a single app that needs no Node.js. The same package gives AI assistants LinkedIn job search through MCP, including a tool that checks one posting for you.'),
-            dict(kind='text', heading='Good to know', paragraphs=[
-                'The radar is built for Germany. It compares each job with the Bundesagentur für Arbeit’s vacancy times for that occupation, because a posting’s age means little by itself: filling a job in Germany takes about 86 days from the start of the search to the first day of work (IAB, 2025).',
-                'A grade is an estimate from public signs, not proof that an employer is misleading anyone.',
-                'Your data stays on your computer. LinkedIn’s terms don’t allow automated access without permission, so keep the volume low and use the results only for your own job search.',
-            ]),
-        ]),
-}
+
 
 # Articles published elsewhere. The ones on this site are in articles.py.
 ARTICLES = [
