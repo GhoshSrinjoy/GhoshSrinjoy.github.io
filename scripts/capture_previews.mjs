@@ -27,20 +27,36 @@ const PREVIEWS = {
   'projects/pdf-chat': { title: 'left', html: '<img class="window" style="width:730px" src="/assets/projects/pdf-chat-card.webp">' },
   'projects/overleaf-mcp': { title: 'left', html: '<img class="window" src="/assets/projects/overleaf-mcp.webp">' },
   'projects/ghost-job-radar': { title: 'left', html: '<div class="radar"><img src="/assets/projects/ghost-job-radar.webp"></div>' },
+  // step: a step of the page's walkthrough, without its explanations. lines keeps a part of a terminal or file.
+  'projects/kala': { title: 'left', html: '<img class="window" src="/assets/projects/kala-week.webp">' },
+  'projects/hushed': { title: 'left', step: 3, lines: [5, 14] },
+  'projects/news-bot': { title: 'left', html: '<img class="window" style="width:730px" src="/assets/projects/news-bot.webp">' },
   // An article shows its first chart. rows is how many bars of a long one there is room for.
   'articles/gguf-quantization-levels': { title: 'left', chart: true },
   'articles/why-llms-always-pick-7': { title: 'left', chart: true },
   'articles/how-to-spot-a-ghost-job': { title: 'left', chart: true, rows: 9 },
 };
 
-function previewPage(address, { title, chart, rows = 99, html = '<iframe></iframe>' }) {
+// One step of a walkthrough as the page shows it on a large screen, but alone.
+function walkStep(page, step, lines) {
+  let html = page.match(/<section class="walk .*?<\/section>(?=<section class="container lab-section">)/s)[0].replace('walk-step is-on', 'walk-step'), at = 0;
+  html = html.replace(/class="walk-step"/g, found => ++at === step ? 'class="walk-step is-on"' : found);
+  if (lines) html = html.replace(new RegExp(`(id="step-${step}">.*?--rows:)\\d+;--cols:\\d+(.*?<code>)(.*?)(</code>)`, 's'), (_, a, b, text, c) => {
+    const kept = text.match(/<span class="ln.*?<\/span>/gs).slice(lines[0] - 1, lines[1]), long = Math.max(...kept.map(line => line.replace(/<[^>]+>/g, '').replace(/&\w+;/g, '.').trimEnd().length));
+    return `${a}${kept.length};--cols:${long}${b}${kept.join('')}${c}`;
+  });
+  return `<link rel="stylesheet" href="/assets/walk.css"><script src="/assets/walk.js" defer></script><div class="one-step">${html}</div>`;
+}
+
+function previewPage(address, { title, chart, step, lines, rows = 99, html = '<iframe></iframe>' }) {
   const page = readFileSync(path.join(ROOT, address, 'index.html'), 'utf-8');
+  if (step) html = walkStep(page, step, lines);
   if (chart) html = `<div class="first-chart"><style>.bars li:nth-child(n+${rows + 1}){display:none}</style>${page.match(/<div class="chart-frame surface">.*?<\/div>(?=<figcaption>)/s)[0]}</div>`;
   const heading = page.match(/<h1[^>]*>(.*?)<\/h1>/s)[1].replace(/<(?!\/?em\b)[^>]+>/g, '');
   // "Overleaf MCP: Connect AI Assistants to Overleaf | Srinjoy Ghosh": a project's name needs the part in the middle.
   const about = address.startsWith('projects/') ? `<p>${page.match(/<title>[^:<]+: ([^|<]+) \|/)[1]}</p>` : '';
   const invitation = about || chart ? '' : `<span class="pill">Try ${address === 'spaces' ? 'them' : 'it'} in your browser</span>`;
-  return `<!doctype html><html lang="en" data-theme="${THEME}"><head><meta charset="utf-8"><link rel="stylesheet" href="/assets/styles.css"><style>
+  return `<!doctype html><html lang="en" class="js" data-motion="off" data-theme="${THEME}"><head><meta charset="utf-8"><link rel="stylesheet" href="/assets/styles.css"><style>
 html,body{margin:0;width:1200px;height:630px;overflow:hidden;background:#07080e}
 iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
 .over{position:absolute;inset:0;display:flex;flex-direction:column;padding:50px 56px}
@@ -50,7 +66,7 @@ h1{margin:0;font:600 86px/.96 var(--sans);letter-spacing:-.055em;color:#f4f3ef;t
 h1 em{white-space:nowrap;padding:.08em .14em .28em .04em;margin:-.08em -.14em -.28em -.04em;background:var(--grad);-webkit-background-clip:text;background-clip:text;color:transparent}
 .left h1{max-width:520px}
 .top h1{font-size:61px;white-space:nowrap}
-p{max-width:330px;margin:30px 0 0;font:400 32px/1.25 var(--sans);letter-spacing:-.02em;color:#c9c8d2}
+.over p{max-width:330px;margin:30px 0 0;font:400 32px/1.25 var(--sans);letter-spacing:-.02em;color:#c9c8d2}
 footer{display:flex;align-items:center;justify-content:space-between;margin-top:auto;font:500 23px/1 var(--mono);letter-spacing:-.02em;color:#c9c8d2}
 .left footer{flex-direction:column;align-items:flex-start;gap:20px}
 .top .pill{order:1}
@@ -75,6 +91,13 @@ footer{display:flex;align-items:center;justify-content:space-between;margin-top:
 .first-chart .bars b{font-size:18px}
 .first-chart + .left{background:none}
 .first-chart + .left h1{max-width:410px;font-size:70px;line-height:1}
+.one-step{position:absolute;inset:0 0 0 420px}
+.one-step section.walk{width:auto;max-width:none;margin:0;padding:0}
+.one-step .walk .walk-box{display:block;--sh:630px;--pad:34px;padding:0;border:0;border-radius:0;background:none;box-shadow:none;backdrop-filter:none}
+.one-step .walk .walk-screen{position:absolute;inset:0;border-radius:0;box-shadow:none;background:none}
+.one-step :is(.walk-head,.walk-name,.walk-text,.walk-note,.walk-tips,.walk-spot){display:none!important}
+.one-step + .left{background:none}
+.one-step + .left h1{max-width:380px}
 .radar{position:absolute;inset:0;background:#0b1a2b}
 .radar img{position:absolute;top:-189px;left:446px;width:830px;height:auto}
 </style></head><body>${html}<div class="over ${title}"><h1>${heading}</h1>${about}<footer>${invitation}<span class="site"><span class="brand-mark">SG</span>ghoshsrinjoy.github.io</span></footer></div></body></html>`;

@@ -1,0 +1,26 @@
+#: hushed run examples/pipeline.py
+#: hushed 0.3.0 built from github.com/GhoshSrinjoy/Hushed at 1c0b600, Python 3.13 on Windows, December 24, 2026
+$ hushed run examples/pipeline.py
+warning: could not convert string to float: 'N/A'
+done: 3 records, total 14.49 USD
+
+── hushed: examples/pipeline.py ────────────────────────────────────
+finished normally in 0.00s
+
+✗ 3 errors were swallowed (the run looked fine)
+  FileNotFoundError: [Errno 2] No such file or directory: 'settings.json'
+      raised  load_settings  pipeline.py:17
+      caught  load_settings  pipeline.py:19  ← `except Exception` took a fallback path
+  JSONDecodeError: Expecting property name enclosed in double quotes: line 1 column 2 (char 1)
+      raised  parse  pipeline.py:25
+      caught  parse  pipeline.py:26  ← `except Exception` silently ignored
+  ValueError: could not convert string to float: 'N/A'
+      raised  price  pipeline.py:32
+      caught  price  pipeline.py:33  ← `except Exception` only printed the message; traceback lost
+
+Time per function  (includes the calls it makes)
+      0.000s  main           1 call
+      0.000s  load_settings  1 call
+      0.000s  parse          4 calls
+      0.000s  price          3 calls
+

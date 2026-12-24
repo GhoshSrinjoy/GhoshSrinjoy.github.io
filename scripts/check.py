@@ -3,6 +3,7 @@ from datetime import date
 from html.parser import HTMLParser
 from pathlib import Path
 from urllib.parse import urlsplit, unquote
+import platform
 import re
 import struct
 import subprocess
@@ -72,6 +73,11 @@ for file in ROOT.rglob('*.html'):
     duplicates={x for x in doc.ids if doc.ids.count(x)>1}
     if duplicates:errors.append(str(file.relative_to(ROOT))+': duplicate IDs '+str(duplicates))
     for i,code in enumerate(doc.scripts):check_js(code,str(file.relative_to(ROOT))+f' inline script {i}')
+
+# Recorded output must not tell anything about the computer it was made on: no paths of its folders, and not its name.
+private=re.compile(r'\b[A-Za-z]:[\\/]+(?:Users|src|data|article)|\bAppData\b|/(?:home|Users)/\w|\b'+re.escape(platform.node())+r'\b',re.I)
+for file in [*documents,*(ROOT/'research'/'projects').rglob('*.*')]:
+    for found in {m[0] for m in private.finditer(file.read_text(encoding='utf-8'))}:errors.append(f'{file.relative_to(ROOT)}: contains {found!r}, which looks like a folder or the name of a computer')
 
 link_count=0
 for file,doc in documents.items():

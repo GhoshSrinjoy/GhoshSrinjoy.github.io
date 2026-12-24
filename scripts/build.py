@@ -6,9 +6,12 @@ import json
 import re
 from articles import WRITTEN
 from content import PROFILE, PROJECTS, PROJECT_PAGES, ARTICLES, LABS, COMPARISONS, EXTERNAL_LAB, UPDATED, ELSEWHERE_UPDATED
+from pages import PAGES
+from walk import walkthrough
 
 ROOT = Path(__file__).resolve().parents[1]
 E = escape
+PROJECT_PAGES = {**PROJECT_PAGES, **PAGES}
 
 # Runs before first paint: enables JS-only styles, restores motion/theme preferences,
 # and hands the click position to the page-transition reveal. The timeout is a
@@ -403,6 +406,7 @@ def project_section(section):
     elif kind=='table': body=data_table(section['columns'],section['rows'],section['heading'])
     elif kind=='code': body=f'''<pre class="code-block surface" tabindex="0"><code>{E(section['code'])}</code></pre><p class="after-code">{E(section['after'])}</p>'''
     elif kind=='image': body=figure(section['image'])
+    elif kind=='questions': body='<div class="feature-grid is-questions">'+''.join(f'<div class="surface" data-spotlight data-reveal><h3>{E(q)}</h3><p>{a}</p></div>' for q,a in section['items'])+'</div>'
     else: body='<div class="explainer-notes">'+''.join(f'<p>{p}</p>' for p in section['paragraphs'])+'</div>'
     return f'<section class="explainer"><div class="explainer-head"><h2>{E(section["heading"])}</h2>{text}</div>{body}</section>'
 
@@ -411,8 +415,20 @@ def project_page(p, details):
     slugs=[q for q in PROJECTS if q.get('page')]
     other=slugs[(slugs.index(p)+1)%len(slugs)]
     sections=''.join(project_section(s) for s in details['sections'])
-    portrait=' is-portrait' if details['image']['height']>details['image']['width'] else ''
-    return f'''<div class="project-hero container{portrait}"><section class="lab-intro"><a class="back-link mono" href="../">{icon('arrow-left',15)}All projects</a><span class="eyebrow" data-reveal>{E(p['category'])}</span><h1 data-split>{split_words(details['heading'])}</h1><p data-reveal>{E(details['intro'])}</p>{byline(details)}<div class="hero-actions project-actions">{actions}</div></section>{figure(details['image'],True)}</div><section class="container lab-section">{sections}<div class="next-lab"><a class="text-link" href="../">{icon('arrow-left',18)}All projects</a><a class="text-link" href="../{other['page']}/">Next: {E(other['name'])}{icon('arrow',18)}</a></div></section>'''
+    if details.get('walk'):
+        # The name on the left, what it is on the right, and right below them the walkthrough.
+        hero=f'''<div class="project-hero is-compact container is-wide"><section class="lab-intro"><a class="back-link mono" href="../">{icon('arrow-left',15)}All projects</a><span class="eyebrow" data-reveal>{E(p['category'])}</span><h1 data-split>{split_words(details['heading'])}</h1><div class="walk-about"><p data-reveal>{E(details['intro'])}</p>{byline(details)}<div class="hero-actions project-actions">{actions}</div></div></section></div>{walkthrough(details['walk'],icon)}'''
+    else: hero=None
+    portrait=' is-portrait' if details.get('image') and details['image']['height']>details['image']['width'] else ''
+    hero=hero or f'''<div class="project-hero container{portrait}"><section class="lab-intro"><a class="back-link mono" href="../">{icon('arrow-left',15)}All projects</a><span class="eyebrow" data-reveal>{E(p['category'])}</span><h1 data-split>{split_words(details['heading'])}</h1><p data-reveal>{E(details['intro'])}</p>{byline(details)}<div class="hero-actions project-actions">{actions}</div></section>{figure(details['image'],True)}</div>'''
+    return f'''{hero}<section class="container lab-section">{sections}<div class="next-lab"><a class="text-link" href="../">{icon('arrow-left',18)}All projects</a><a class="text-link" href="../{other['page']}/">Next: {E(other['name'])}{icon('arrow',18)}</a></div></section>'''
+
+WALK_FILES='<link rel="stylesheet" href="../../assets/walk.css"><script src="../../assets/walk.js" defer></script>'
+
+def main_picture(details):
+    """The picture of a project page that search results may show: its screenshot, or the first one of its walkthrough."""
+    shots=[details['image']] if details.get('image') else [s for s in details['walk']['steps'] if s['show']=='picture']
+    return f"projects/{shots[0]['file']}" if shots else None
 
 def redirect_stub(path, title):
     """Old address of a renamed page. An instant refresh counts as a permanent redirect for search engines."""
@@ -453,8 +469,8 @@ def build():
         details=PROJECT_PAGES[p['page']];path=f"projects/{p['page']}/"
         source={'@type':'SoftwareSourceCode','name':p['name'],'codeRepository':'https://github.com/GhoshSrinjoy/'+p['repo'],'author':AUTHOR}
         publish(path,page(details['title'],'Projects',project_page(p,details),2,details['description'],path,
-                          head=page_schema(details['title'],details['description'],path,[('Projects','projects/'),(p['name'],path)],details['updated'],details['published'],source,f"projects/{details['image']['file']}"),
-                          preview=(f"previews/{p['page']}.jpg",details['image']['alt'])),details['updated'])
+                          head=page_schema(details['title'],details['description'],path,[('Projects','projects/'),(p['name'],path)],details['updated'],details['published'],source,main_picture(details))+(WALK_FILES if details.get('walk') else ''),
+                          preview=(f"previews/{p['page']}.jpg",details.get('preview') or details['image']['alt'])),details['updated'])
     for i,article in enumerate(WRITTEN):
         path=f"articles/{article['slug']}/";preview=f"previews/{article['slug']}.jpg"
         publish(path,page(article['title'],'Articles',article_page(article,i),2,article['description'],path,

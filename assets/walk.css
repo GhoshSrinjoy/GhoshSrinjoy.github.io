@@ -1,0 +1,197 @@
+/* The walkthrough on the project pages: a large screen that shows one step at a time, and the steps beside it.
+   scripts/walk.py writes its HTML, walk.js moves it. Without the script, all steps stand below each other. */
+@property --p{syntax:'<number>';inherits:true;initial-value:0}
+
+.walk{margin-top:clamp(26px,3vw,46px)}
+.walk .sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+.walk-box{--sh:clamp(430px,68vh,900px);--pad:clamp(16px,2.2vw,44px);padding:clamp(8px,.9vw,14px)}
+.walk-head{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:14px 8px 18px 10px}
+.walk-head h2{font-size:clamp(24px,2vw,34px);font-weight:500}
+.walk-play{display:inline-flex;align-items:center;gap:8px;height:36px;padding:0 15px 0 13px;border:0;border-radius:99px;font-size:14px;color:var(--ink);background:rgba(255,255,255,.08);transition:background .3s}
+.walk-play:hover{background:rgba(255,255,255,.16)}
+.walk-play svg{fill:currentColor;stroke:none}
+
+/* The steps ----------------------------------------------------------------- */
+.walk-name{font-size:18px;letter-spacing:-.02em}
+.walk-name button{display:flex;align-items:center;gap:14px;width:100%;padding:9px 10px;border:0;border-radius:14px;font:inherit;letter-spacing:inherit;text-align:left;color:var(--ink);background:none}
+.walk-no{display:grid;place-items:center;flex:none;width:32px;height:32px;border-radius:50%;font:500 13px/1 var(--mono);background:radial-gradient(closest-side,#14161f calc(100% - 2.5px),transparent calc(100% - 2px)),conic-gradient(var(--a3) calc(var(--p)*360deg),var(--line-strong) 0)}
+.walk-text{padding:2px 10px 18px 56px}
+.walk-text p{font-size:16px;line-height:1.6}
+.walk-text a,.walk-note a{color:var(--ink);text-decoration:underline;text-decoration-color:var(--a3);text-decoration-thickness:1px;text-underline-offset:4px}
+.walk-text a:hover,.walk-note a:hover{color:var(--a3)}
+.walk-text code{padding:2px 6px;border-radius:6px;font:.88em var(--mono);color:var(--ink);background:rgba(255,255,255,.08)}
+.walk-step+.walk-step{margin-top:clamp(20px,3vw,40px)}
+.walk-screen{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:clamp(10px,1.2vw,18px);min-width:0;padding:var(--pad);border-radius:calc(var(--radius) - 8px);background:radial-gradient(90% 90% at 88% 0,color-mix(in srgb,var(--a1) 26%,transparent),transparent 70%),radial-gradient(90% 90% at 6% 100%,color-mix(in srgb,var(--a2) 20%,transparent),transparent 70%),#07080e;box-shadow:inset 0 0 0 1px var(--line);overflow:hidden}
+.walk-note{flex:none;max-width:70ch;font-size:14px;line-height:1.5;text-align:center;color:var(--muted)}
+
+.js .walk-box{display:grid;grid-template-columns:minmax(0,1fr) clamp(290px,25vw,440px);grid-template-rows:repeat(14,auto) 1fr;column-gap:clamp(12px,1.4vw,26px)}
+.js .walk-head,.js .walk-name,.js .walk-text{grid-column:2}
+.js .walk-step{display:contents}
+.js .walk-step+.walk-step{margin:0}
+.js .walk-screen{container-type:size;grid-column:1;grid-row:1/-1;height:var(--sh);opacity:0;visibility:hidden;scale:.985;transition:opacity .45s,scale .7s var(--ease),visibility 0s .45s}
+.js .is-on>.walk-screen{z-index:2;opacity:1;visibility:visible;scale:1;transition-delay:0s}
+.js .walk-name{position:relative;opacity:.62;transition:opacity .3s}
+.js .walk-name:hover,.js .is-on>.walk-name{opacity:1}
+.js .walk-name button:hover{background:rgba(255,255,255,.05)}
+.js .walk-text{position:relative;display:grid;grid-template-rows:0fr;padding-block:0;opacity:0;visibility:hidden;transition:grid-template-rows .55s var(--ease),padding .55s var(--ease),opacity .3s,visibility 0s .5s}
+.js .walk-text>p{min-height:0;overflow:hidden}
+.js .is-on>.walk-text{grid-template-rows:1fr;padding-bottom:18px;opacity:1;visibility:visible;transition-delay:0s,0s,.1s,0s}
+/* A line leads from step to step, and a light runs along it while a step is showing. */
+.js .walk-step:not(:last-child)>.walk-name::after,.js .walk-step:not(:last-child)>.walk-text::before{content:'';position:absolute;left:25.5px;width:1px;background:var(--line-strong)}
+.js .walk-name::after{top:calc(50% + 17px);bottom:calc(-50% + 17px)}
+.js .is-on>.walk-name::after{bottom:0}
+.js .walk-text::before{top:0;bottom:-8px}
+.js .is-on>.walk-text::after{content:'';position:absolute;top:calc(var(--p)*100%);left:22.5px;width:7px;height:7px;border-radius:50%;background:var(--a3);box-shadow:0 0 14px 3px color-mix(in srgb,var(--a3) 60%,transparent);opacity:0}
+.is-playing .is-on>.walk-text::after{opacity:1}
+.is-playing .is-on :is(.walk-no),.is-playing .is-on>.walk-text{animation:walk-time var(--time) linear both}
+.is-waiting .is-on :is(.walk-no),.is-waiting .is-on>.walk-text{animation-play-state:paused}
+.js .walk:not(.is-playing) .is-on .walk-no{--p:1}
+@keyframes walk-time{from{--p:0}to{--p:1}}
+
+/* Pictures with points on them ---------------------------------------------- */
+.walk-shot{position:relative;container-type:size;width:min(100%,calc((var(--sh) - 2*var(--pad) - var(--under,0px))*var(--w)/var(--h)));aspect-ratio:var(--w)/var(--h);border-radius:12px;box-shadow:0 0 0 1px rgba(255,255,255,.16),0 40px 90px -30px #000;overflow:hidden}
+.walk-screen:has(.walk-note){--under:34px}
+.walk-inner{--iw:max(var(--z,1)*100cqw,100cqh*var(--w)/var(--h));--ih:calc(var(--iw)*var(--h)/var(--w));position:absolute;left:clamp(min(0px,100cqw - var(--iw)),50cqw - var(--fx)*var(--iw)/100,0px);top:clamp(min(0px,100cqh - var(--ih)),50cqh - var(--fy)*var(--ih)/100,0px);width:var(--iw);transition:left .9s var(--ease),top .9s var(--ease)}
+.walk-inner img{display:block;width:100%;height:auto}
+.walk-spot{position:absolute;left:calc(var(--x)*1%);top:calc(var(--y)*1%);width:36px;height:36px;margin:-18px;padding:0;border:0;border-radius:50%;background:none}
+.walk-spot::before,.walk-spot::after{content:'';position:absolute;inset:10px;border-radius:50%;background:var(--a3);box-shadow:0 0 0 4px rgba(5,6,11,.55),0 0 0 5.5px color-mix(in srgb,var(--a3) 70%,transparent);transition:inset .3s var(--ease)}
+.walk-spot::after{box-shadow:none;animation:ping 2.4s var(--ease) infinite}
+.walk-spot:is(:hover,.is-open)::before{inset:8px}
+html:not(.js) .walk-spot{display:none}
+.walk-tips{display:grid;gap:8px;margin:0;padding:0 0 0 18px;font-size:15px;line-height:1.5;color:var(--muted)}
+.walk-tip b{font-weight:550;color:var(--ink)}
+.js .walk-tips{display:contents}
+.js .walk-tip{position:absolute;z-index:6;left:var(--tx,0);top:var(--ty,0);width:max-content;max-width:min(320px,calc(100% - 20px));padding:14px 17px;border-radius:14px;list-style:none;color:#c9c8d2;background:rgba(13,14,24,.94);box-shadow:0 0 0 1px var(--line-strong),0 24px 50px -16px #000;opacity:0;visibility:hidden;translate:0 6px;transition:opacity .12s,visibility 0s .12s;pointer-events:none}
+.js .walk-tip b{display:block;margin-bottom:3px}
+.js .walk-tip.is-open{opacity:1;visibility:visible;translate:0;transition:opacity .25s .1s,translate .35s var(--ease) .1s}
+
+/* Terminal, files ----------------------------------------------------------- */
+.walk-window,.walk-frame,.walk-table,.walk-chart{width:min(100%,980px);max-height:100%;border-radius:14px;background:#0a0b13;box-shadow:0 0 0 1px rgba(255,255,255,.13),0 40px 90px -30px #000;overflow:hidden}
+.walk-window,.walk-frame{display:flex;flex-direction:column;min-height:0}
+.walk-bar{display:flex;align-items:center;flex:none;gap:7px;padding:12px 16px;font:500 12.5px/1.4 var(--mono);color:var(--muted);background:rgba(255,255,255,.045);border-bottom:1px solid var(--line)}
+.walk-bar i{width:10px;height:10px;border-radius:50%;background:rgba(255,255,255,.17)}
+.walk-bar span{margin-left:9px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.walk-bar a{margin-left:auto;color:var(--ink);text-decoration:underline;text-decoration-color:var(--a3);text-underline-offset:4px}
+.walk-window pre{flex:0 1 auto;min-height:0;margin:0;padding:clamp(14px,1.5vw,24px);overflow:auto;font:14px/1.62 var(--mono);color:#c9ccda;tab-size:4;scrollbar-width:thin}
+.js .walk-window pre{font-size:clamp(12.5px,min((100cqh - 2*var(--pad) - var(--under,0px) - 96px)/(var(--rows)*1.62),(100cqw - 2*var(--pad) - 60px)/(var(--cols)*.602)),20px)}
+.js .walk-window{width:auto;min-width:min(100%,620px);max-width:100%}
+.walk-window .ln,.walk-window code{display:block;font:inherit}
+.walk-window .is-command{color:var(--ink);font-weight:550}
+.walk-window .is-quiet{color:var(--faint)}
+.walk-window mark{color:var(--ink);background:color-mix(in srgb,var(--a3) 24%,transparent);box-shadow:0 0 0 2px color-mix(in srgb,var(--a3) 24%,transparent);border-radius:3px}
+.is-playing .is-on>.walk-screen>:is(.walk-window,.walk-table) .ln{animation:walk-line .35s both;animation-delay:calc(var(--i)*var(--pace,85ms) + .3s)}
+@keyframes walk-line{from{opacity:0;translate:0 5px}}
+
+.walk-table{overflow:auto}
+.walk-table table{width:100%;border-collapse:collapse;font-size:clamp(13px,1vw,16px);line-height:1.4}
+.walk-table :is(th,td){padding:clamp(9px,.85vw,15px) clamp(10px,1.1vw,20px);text-align:left;border-bottom:1px solid var(--line);color:var(--muted);white-space:nowrap}
+.walk-table thead th{position:sticky;top:0;font:500 12px/1.4 var(--mono);letter-spacing:.06em;text-transform:uppercase;background:#10121c}
+.walk-table tbody th{font-weight:550;color:var(--ink)}
+.walk-table tbody tr:last-child>*{border-bottom:0}
+.walk-table .is-marked{color:var(--a3);font-weight:550}
+.walk-chart{padding:clamp(18px,2vw,34px);overflow:auto}
+.walk-chart h4{margin:0 0 18px;font-size:clamp(17px,1.4vw,21px);font-weight:550;letter-spacing:-.02em}
+
+/* Before and after ---------------------------------------------------------- */
+.walk-compare{--at:50%;position:relative;width:min(100%,calc((var(--sh) - 2*var(--pad) - var(--under,0px))*var(--w)/var(--h)));aspect-ratio:var(--w)/var(--h);border-radius:14px;overflow:hidden;background:repeating-conic-gradient(#1b1d27 0 25%,#12141c 0 50%) 0 0/26px 26px;box-shadow:0 0 0 1px rgba(255,255,255,.16),0 40px 90px -30px #000}
+.walk-compare img{display:block;width:100%;height:100%;object-fit:cover}
+.walk-before{position:absolute;inset:0;clip-path:inset(0 calc(100% - var(--at)) 0 0)}
+.walk-compare::after{content:'';position:absolute;top:0;bottom:0;left:var(--at);width:2px;margin-left:-1px;background:#fff;box-shadow:0 0 18px rgba(0,0,0,.6);pointer-events:none}
+.walk-compare input{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:ew-resize}
+.walk-side{position:absolute;left:12px;bottom:12px;padding:6px 13px;border-radius:99px;font-size:13.5px;font-weight:500;color:#fff;background:rgba(5,6,11,.68);pointer-events:none}
+.walk-side.is-right{left:auto;right:12px}
+.walk-screen:has(.walk-compare input:focus-visible) .walk-compare{outline:2px solid var(--a3);outline-offset:4px}
+
+/* Choose something ---------------------------------------------------------- */
+.walk-pick{display:grid;grid-template-columns:minmax(190px,28%) minmax(0,1fr);gap:clamp(12px,1.6vw,28px);width:100%;min-height:0;flex:1 1 auto}
+.walk-options{display:flex;flex-direction:column;min-height:0;min-width:0}
+.walk-options>p{flex:none;margin:2px 0 12px 12px;font-size:14.5px;line-height:1.4}
+.walk-options>div{display:grid;align-content:start;gap:4px;min-height:0;padding-right:4px;overflow:auto;scrollbar-width:thin}
+.walk-options button{padding:10px 13px;border:0;border-radius:12px;font-size:15px;line-height:1.35;text-align:left;color:var(--muted);background:none;transition:background .25s,color .25s}
+.walk-options button:hover{color:var(--ink);background:rgba(255,255,255,.06)}
+.walk-options button[aria-selected=true]{color:#05060b;background:var(--ink)}
+.walk-options small{display:block;margin-top:2px;font-size:13px;color:var(--faint)}
+.walk-options [aria-selected=true] small{color:rgba(5,6,11,.66)}
+.walk-choices{display:grid;min-width:0;min-height:0}
+.walk-choice{grid-area:1/1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;min-width:0;min-height:0}
+.js .walk-choice{container-type:size;--pad:0px;opacity:0;visibility:hidden;transition:opacity .3s,visibility 0s .3s}
+.js .walk-choice.is-on{z-index:1;opacity:1;visibility:visible;transition-delay:0s}
+html:not(.js) :is(.walk-pick,.walk-choices){display:grid;grid-template-columns:minmax(0,1fr);gap:26px}
+html:not(.js) .walk-choice{grid-area:auto}
+html:not(.js) .walk-options,.js .walk-chosen{display:none}
+.walk-chosen{margin:0;font-weight:550;color:var(--ink)}
+
+/* Parts and the lines between them ------------------------------------------ */
+.walk-flow{position:relative;width:100%;flex:1 1 auto;min-height:0;display:flex}
+.walk-flow ol{display:grid;grid-template-columns:repeat(var(--cols),minmax(0,1fr));grid-template-rows:repeat(var(--rows),minmax(0,1fr));gap:clamp(12px,1.6vw,26px) clamp(24px,5vw,96px);align-items:center;width:100%;margin:0;padding:0;list-style:none}
+.walk-node{position:relative;z-index:1;grid-column:var(--c);grid-row:var(--r)}
+.walk-node button{display:flex;align-items:center;gap:clamp(11px,1.1vw,18px);width:100%;padding:clamp(11px,1.05vw,20px) clamp(12px,1.1vw,22px);border:0;border-radius:18px;text-align:left;color:var(--ink);background:#12141f;box-shadow:inset 0 0 0 1px var(--line-strong),0 18px 40px -22px #000;transition:background .3s,box-shadow .3s,translate .4s var(--ease)}
+.walk-node button:is(:hover,.is-open){background:#1a1d2b;box-shadow:inset 0 0 0 1.5px var(--a3),0 0 44px -10px color-mix(in srgb,var(--a3) 60%,transparent);translate:0 -2px}
+.walk-icon{display:grid;place-items:center;flex:none;width:clamp(40px,3vw,58px);aspect-ratio:1;border-radius:28%;color:var(--ink);background:linear-gradient(135deg,color-mix(in srgb,var(--a1) 62%,transparent),color-mix(in srgb,var(--a2) 42%,transparent));box-shadow:inset 0 1px 0 rgba(255,255,255,.22)}
+.walk-icon svg{width:50%;height:auto}
+.walk-node b{display:block;font-size:clamp(15px,1.18vw,21px);font-weight:550;line-height:1.25;letter-spacing:-.01em}
+.walk-node small{display:block;margin-top:2px;font-size:clamp(13px,.86vw,15.5px);line-height:1.35;color:var(--muted)}
+.walk-node.is-quiet{opacity:.34}
+.walk-flow>svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible;pointer-events:none}
+.walk-flow path{fill:none;stroke:color-mix(in srgb,var(--a2) 62%,transparent);stroke-width:2}
+.walk-flow path.is-light{stroke:var(--a3);stroke-width:5;stroke-linecap:round;stroke-dasharray:9 var(--gap);filter:drop-shadow(0 0 6px var(--a3))}
+.is-on>.walk-screen .walk-flow path.is-light{animation:walk-light var(--beat,2.6s) linear infinite;animation-delay:var(--late,0s)}
+@keyframes walk-light{from{stroke-dashoffset:var(--gap)}to{stroke-dashoffset:0}}
+
+.walk-frame{width:min(100%,1180px);height:100%}
+.walk-frame iframe{flex:1;width:100%;min-height:380px;border:0;background:#fff}
+
+/* The heading above a walkthrough: name on the left, what it is on the right */
+.project-hero.is-compact .lab-intro{padding:112px 0 0}
+.project-hero.is-compact .eyebrow{margin:0;color:var(--a3)}
+.project-hero.is-compact h1{margin:14px 0 0;font-size:clamp(48px,6.4vw,112px)}
+@media(min-width:1000px){
+  .project-hero.is-compact .lab-intro{display:grid;grid-template-columns:max-content minmax(0,1fr) minmax(0,690px);grid-template-rows:auto 1fr;column-gap:22px;align-items:end}
+  .project-hero.is-compact .back-link{grid-area:1/1;margin:0;align-self:start}
+  .project-hero.is-compact .eyebrow{grid-area:1/2;align-self:start;padding-left:22px;border-left:1px solid var(--line-strong)}
+  .project-hero.is-compact h1{grid-area:2/1/3/3}
+  .project-hero.is-compact .walk-about{grid-area:1/3/3/4}
+}
+.walk-about>p:first-child{max-width:none;margin:0;font-size:clamp(16px,1.12vw,18.5px);line-height:1.55}
+.walk-about .byline{margin-top:10px}
+.walk-about .project-actions{gap:12px;margin-top:20px}
+.walk-about .button{min-height:48px;padding:5px 6px 5px 22px;font-size:15px}
+.walk-about .button-icon{width:36px;height:36px}
+
+/* Phones: the screen on top, then the numbers in a row, then the text ------- */
+@media(max-width:900px){
+  .js .walk-box{--sh:min(66vh,540px);--pad:12px;grid-template-columns:repeat(var(--n),minmax(0,1fr));grid-template-rows:auto auto auto auto;column-gap:0;padding:8px}
+  .js .walk-head{grid-column:1/-1;grid-row:1;padding:10px 6px 12px 8px}
+  .js .walk-screen{grid-column:1/-1;grid-row:2}
+  .js .walk-name{grid-column:auto;grid-row:3;padding-top:12px;opacity:1}
+  .js .walk-name button{justify-content:center;padding:8px 0;min-height:48px}
+  .js .walk-name span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+  .js .walk-step:not(:last-child)>.walk-name::after{top:calc(50% + 6px);bottom:auto;left:calc(50% + 20px);width:calc(100% - 40px);height:1px}
+  .js .walk-step>.walk-text{grid-column:1/-1;grid-row:4;display:block;padding:8px 12px 18px}
+  .js .walk-step>.walk-text::before,.js .is-on>.walk-text::after{display:none}
+  .js .walk-text>p{overflow:visible}
+  .js .walk-text>p::before{content:attr(data-name);display:block;margin-bottom:4px;font-size:19px;font-weight:550;letter-spacing:-.02em;color:var(--ink)}
+  .js .walk-shot{width:100%;height:calc(var(--sh) - 2*var(--pad) - var(--under,0px));aspect-ratio:auto;--z:var(--zoom)}
+  .walk-screen:has(.walk-note){--under:54px}
+  .walk-note{font-size:12.5px}
+  .js .walk-tip{left:20px;right:20px;top:auto;bottom:20px;width:auto;max-width:none}
+  .js .walk-tip.is-top{top:20px;bottom:auto}
+  .js .walk-window pre{font-size:clamp(12px,(100cqw - 2*var(--pad) - 30px)/(var(--cols)*.602),15px);padding:12px}
+  .js .walk-window{min-width:0}
+  .walk-window .ln{padding-left:2ch;text-indent:-2ch;white-space:pre-wrap;overflow-wrap:anywhere}
+  .walk-pick{display:flex;flex-direction:column}
+  .walk-options{flex:none}
+  .walk-options>p{margin:2px 4px 8px}
+  .walk-options>div{display:flex;gap:6px;padding:0 0 6px;overflow-x:auto;scrollbar-width:none}
+  .walk-options button{flex:none;max-width:210px;padding:8px 13px;border-radius:99px;font-size:14px;background:rgba(255,255,255,.07)}
+  .walk-options small{display:none}
+  .walk-choices{flex:1}
+  .walk-flow ol{gap:14px 20px}
+  .walk-node button{flex-direction:column;gap:8px;padding:11px 5px 10px;border-radius:15px;text-align:center}
+  .walk-node small{display:none}
+  .walk-node b{font-size:12.5px;line-height:1.2;overflow-wrap:break-word}
+  .walk-icon{width:38px}
+}
+html[data-motion=off] .walk :is(.walk-spot::after,.walk-flow path.is-light){animation:none}
+html[data-motion=off] .walk-flow path.is-light{display:none}
+html[data-motion=off] .walk *{transition-duration:.01s!important}
