@@ -94,7 +94,7 @@ Everything in the steps is real. Outputs, code, and files are in `research/proje
 | News Bot, SummarizeFlow | Screenshots of the window, taken for this site before anything was typed in. |
 | Sat-Seg | Aerial photos of spring 2025 from Geoportal Berlin (Datenlizenz Deutschland Zero 2.0). The route, the squares, and the colored outlines come from the project's own code and SAM 3, run once for this page (`research/projects/sat-seg/`). Only the names in the outlines were added by hand. Route: © OpenStreetMap contributors. |
 
-The usual times in the chart for Ghost Job Radar were worked out with the project's own function from the statistics that come with it (`research/projects/ghost-job-radar/usual.py`). The numbers on the Sat-Seg page come from `research/projects/sat-seg/measure.py`.
+The usual times in the chart for Ghost Job Radar were worked out with the project's own function from the statistics that come with it (`research/projects/ghost-job-radar/usual.py`). The numbers on the Sat-Seg page come from `research/projects/sat-seg/measure.py`, which adds up the raw results in the folder `raw/` next to it.
 
 Not started for this site: SENSATION (it uses the camera and can shut the computer down), DeepSeek OCR Docker, Web Search MCP, and the containers of Dev on Demand. Their pages show code, files, and commands from the repositories. For SENSATION, only its speech model was tested, with sound files from the voices of Windows; `research/projects/sensation/heard.txt` says how.
 

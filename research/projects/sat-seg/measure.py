@@ -1,9 +1,10 @@
 """Measures the walk on the Sat-Seg page with the project's own code and writes result.json.
 
-    python measure.py <folder of github.com/GhoshSrinjoy/Sat-Seg at 8137a46, set up as its README says> <folder for the raw results>
+    python measure.py             adds up the raw results in raw/, which are from December 24, 2026
+    python measure.py <Sat-Seg>   measures again and replaces them. <Sat-Seg> is the folder of github.com/GhoshSrinjoy/Sat-Seg
+                                  at 8137a46, set up as its README says. The model needs 4 GB of graphics memory.
 
-SAM 3 outlines the second square of the walk and then the whole walk. Both raw results, with every outline, stay in the
-second folder. If they are there already, the script only adds them up again. The model needs 4 GB of graphics memory.
+SAM 3 outlines the second square of the walk (raw/square2.json) and then the whole walk (raw/classified.json).
 """
 import copy
 import json
@@ -13,13 +14,13 @@ import time
 from collections import Counter
 from pathlib import Path
 
-HOME, RAW = (Path(folder).resolve() for folder in sys.argv[1:3])
+RAW = Path(__file__).with_name('raw')
 PLACES = 'Alexanderplatz', 'Brandenburg Gate'  # the walk from the project's README
 
 
-def measure():
-    os.environ['SAT_CLAS_HOME'] = str(HOME)
-    sys.path.insert(0, str(HOME))
+def measure(home):
+    os.environ['SAT_CLAS_HOME'] = str(home)
+    sys.path.insert(0, str(home))
     from shapely.geometry import mapping
     from src.geo import imagery, routing
     from src.inference import route_classification, tiled
@@ -49,8 +50,8 @@ def load(name):
     return json.loads((RAW / name).read_text(encoding='utf-8'))
 
 
-if not (RAW / 'classified.json').exists():
-    measure()
+if len(sys.argv) > 1:
+    measure(Path(sys.argv[1]).resolve())
 square, walk = load('square2.json'), load('classified.json')
 result = {
     'about': ['The walk of walk.txt, classified with the project’s own code (route_classification.classify_route) from github.com/GhoshSrinjoy/Sat-Seg at 8137a46 on December 24, 2026.',
