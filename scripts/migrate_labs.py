@@ -7,7 +7,7 @@ to a folder outside the repository, which is useful for checking a rebuilt lab's
 behaviour against its source.
 
 The default source is a local audit download. Pass --fetch to download the seven
-original public pages again. Existing vendored dependencies are reused.
+original public pages again. The libraries they need are saved next to them.
 """
 import argparse
 import re
@@ -45,7 +45,7 @@ def migrate(source, refresh, out):
     labs = (ROOT / 'labs').resolve()
     if out == labs or labs in out.parents:
         raise SystemExit('Refusing to write into labs/: those files are the hand-built playgrounds.')
-    vendor = ROOT / 'assets' / 'vendor'
+    vendor = out / 'libraries'
     vendor.mkdir(parents=True, exist_ok=True)
     for url, name in VENDORS.items():
         file = vendor / name
@@ -66,7 +66,7 @@ def migrate(source, refresh, out):
             raise RuntimeError('No original embed found for ' + slug)
         for i, code in enumerate(codes):
             name = slug + (f'-{i}' if i else '') + '.html'
-            # Point the pinned dependencies at this repository so the original opens offline.
+            # Point the pinned dependencies at the saved copies so the original opens offline.
             for external, local in VENDORS.items():
                 code = code.replace(external, (vendor / local).as_uri())
             code = re.sub(r'<html(?![^>]*\blang=)', '<html lang="en"', code, count=1)
