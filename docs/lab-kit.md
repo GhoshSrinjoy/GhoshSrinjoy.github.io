@@ -9,9 +9,7 @@ Labs with a 3D view add a third: `assets/lab-3d.js` supplies `window.SG3D`, an o
 
 Labs that read a visitor's own table add `assets/lab-table.js` (`window.SGTable`), together with Papa Parse from `assets/vendor/`. `assets/data/samples.js` holds small public tables for them.
 
-The decision tree lab still runs on an older pair, `assets/lab.css` and `assets/lab-bridge.js`. It goes when that lab has moved.
-
-Read a finished lab before building or changing one. `labs/gradient-descent-visualizer.html` has a 3D stage and a chart that folds away, `labs/manifold-learning-visualizer.html` shows results side by side in a panel, and `labs/attention-visualization.html` puts real buttons on the picture.
+Read a finished lab before building or changing one. `labs/gradient-descent-visualizer.html` has a 3D stage and a chart that folds away, `labs/manifold-learning-visualizer.html` shows results side by side in a panel, `labs/attention-visualization.html` puts real buttons on the picture, and `labs/decision-tree-builder.html` uses one piece of drawing code for the screen, the small pictures on the left, and the SVG file.
 
 ## The layout
 

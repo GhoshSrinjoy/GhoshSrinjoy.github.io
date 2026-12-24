@@ -21,6 +21,7 @@ const LABS = {
   'k-means': { wait: 700, before: 'lab.still(); lab.finishAll()' },
   'gradient-descent-visualizer': { wait: 900, before: 'lab.setPlaying(false); lab.seek(lab.total)' },
   'pca-dimensionality-reduction': { state: 's=penguins&z=1', wait: 700, before: 'lab.still(); lab.facing = lab.after(lab.spun(0, 1, 0, .55), lab.after(lab.spun(1, 0, 0, -.62), lab.facingMap("12"))); lab.zoom = .84' },
+  'decision-tree-builder': { wait: 700, before: 'lab.still()' },
   'neural-network-playground': { wait: 700, before: 'lab.still()' },
   'attention-visualization': { wait: 500, before: "lab.openScene(lab.sceneOf('tie')); lab.still()" },
   'manifold-learning-visualizer': { wait: 600, before: 'lab.still(); lab.finishAll(); lab.seek(0)' },
