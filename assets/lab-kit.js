@@ -205,10 +205,13 @@ window.SGLab = (() => {
   // also be a function that gets the element and returns the same. A fourth entry says where the bubble goes best:
   // left, right, top or bottom. data-tip="Title|Text" works on single elements.
   const texts = [];
-  function explain(entries) { for (const [selector, value] of Object.entries(entries)) texts.push([selector, value]); }
+  // Older versions of Firefox don't know :has(), so ".dial:has(#k)" is taken apart here: a dial with #k inside.
+  function explain(entries) {
+    for (const [selector, value] of Object.entries(entries)) { const [, outer, inner] = /^([^()]+):has\((.+)\)$/.exec(selector) || [0, selector]; texts.push([selector, value, el => el.matches(outer) && (!inner || !!el.querySelector(inner)), outer]); }
+  }
   function textFor(el) {
     if (el.dataset?.tip) { const [title, text = '', key = ''] = el.dataset.tip.split('|'); return [title, text, key]; }
-    for (let i = texts.length - 1; i >= 0; i--) if (el.matches(texts[i][0])) { const value = texts[i][1]; return typeof value === 'function' ? value(el) : value; }
+    for (let i = texts.length - 1; i >= 0; i--) if (texts[i][2](el)) { const value = texts[i][1]; return typeof value === 'function' ? value(el) : value; }
     return null;
   }
   const asHTML = ([title, text, key]) => `<b><span>${escapeHTML(title)}</span>${key ? `<kbd>${escapeHTML(key)}</kbd>` : ''}</b>${text ? escapeHTML(text) : ''}`;
@@ -357,9 +360,9 @@ window.SGLab = (() => {
   function openSheet() {
     release(); if (!sheet) { sheet = document.createElement('dialog'); sheet.className = 'sheet'; sheet.setAttribute('aria-labelledby', 'sheet-title'); document.body.append(sheet); sheet.addEventListener('click', event => { if (event.target === sheet || event.target.closest('.icon')) sheet.close(); }); }
     const groups = new Map([['picture', ['In the picture', []]], ['bar', ['Above it', []]], ['dock', ['Below it', []]], ['controls', ['Settings', []]]]), seen = new Set();
-    for (const [selector] of texts) {
+    for (const [selector, , fits, outer] of texts) {
       if (/^\.fold|^\.tries|^\[data-panel|everything does|^\.scene/.test(selector)) continue;
-      const el = [...document.querySelectorAll(selector)].find(e => !e.closest('[hidden]') && !(e.closest('.panel-toggle') && stacked())); if (!el || seen.has(el)) continue; seen.add(el);
+      const el = [...document.querySelectorAll(outer)].find(e => fits(e) && !e.closest('[hidden]') && !(e.closest('.panel-toggle') && stacked())); if (!el || seen.has(el)) continue; seen.add(el);
       const content = textFor(el); if (!content || !content[1]) continue;
       groups.get(el.closest('.bar') ? 'bar' : el.closest('.dock') ? 'dock' : el.closest('.controls') ? 'controls' : 'picture')[1].push(content);
     }

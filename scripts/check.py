@@ -78,6 +78,10 @@ for file in ROOT.rglob('*.html'):
 private=re.compile(r'\b[A-Za-z]:[\\/]+(?:Users|src|data|article)|\bAppData\b|/(?:home|Users)/\w|\b'+re.escape(platform.node())+r'\b',re.I)
 for file in [*documents,*(ROOT/'research'/'projects').rglob('*.*')]:
     for found in {m[0] for m in private.finditer(file.read_text(encoding='utf-8'))}:errors.append(f'{file.relative_to(ROOT)}: contains {found!r}, which looks like a folder or the name of a computer')
+# Some browsers cannot read color-mix() or var() on a canvas. addColorStop() then stops the whole script.
+mixed=re.compile(r'(?:addColorStop\([^)]*|\b(?:fillStyle|strokeStyle|shadowColor)\s*=[^;\n]*)(?:color-mix|var\(--)')
+for file in [*ROOT.glob('labs/*.html'),*ROOT.glob('assets/*.js')]:
+    if mixed.search(file.read_text(encoding='utf-8')):errors.append(f'{file.relative_to(ROOT)}: color-mix() or var() in a canvas color')
 
 link_count=0
 for file,doc in documents.items():

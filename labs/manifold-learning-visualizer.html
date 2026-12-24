@@ -668,8 +668,8 @@
   // Dots are drawn once per color and then copied. A new theme means new ones.
   function makeSprites() {
     const size = 48, make = paintOn => { const c = document.createElement('canvas'); c.width = c.height = size; const g = c.getContext('2d'); g.translate(size / 2, size / 2); paintOn(g); return c; };
-    const ball = color => g => { const r = 19; g.beginPath(); g.arc(0, 0, r + 4, 0, 7); g.fillStyle = halo(.7); g.fill(); const shine = g.createRadialGradient(-r * .35, -r * .4, r * .1, 0, 0, r); shine.addColorStop(0, `color-mix(in srgb,${color} 72%,#fff)`); shine.addColorStop(.6, color); shine.addColorStop(1, `color-mix(in srgb,${color} 72%,#05060b)`); g.beginPath(); g.arc(0, 0, r, 0, 7); g.fillStyle = shine; g.fill(); };
-    sprites = { ramp: Array.from({ length: LEVELS }, (_, i) => make(ball(shade(i / (LEVELS - 1))))), group: CENTERS.map((_, i) => make(g => SGLab.marker(g, i, 0, 0, 16, { ringWidth: 5 }))) };
+    const ball = rgb => g => { const r = 19, toward = end => `rgb(${rgb.map((v, i) => Math.round(.72 * v + .28 * end[i])).join(',')})`; g.beginPath(); g.arc(0, 0, r + 4, 0, 7); g.fillStyle = halo(.7); g.fill(); const shine = g.createRadialGradient(-r * .35, -r * .4, r * .1, 0, 0, r); shine.addColorStop(0, toward([255, 255, 255])); shine.addColorStop(.6, `rgb(${rgb.join(',')})`); shine.addColorStop(1, toward([5, 6, 11])); g.beginPath(); g.arc(0, 0, r, 0, 7); g.fillStyle = shine; g.fill(); };
+    sprites = { ramp: Array.from({ length: LEVELS }, (_, i) => make(ball(SGLab.rampRGB(.3 + .7 * i / (LEVELS - 1))))), group: CENTERS.map((_, i) => make(g => SGLab.marker(g, i, 0, 0, 16, { ringWidth: 5 }))) };
   }
   const spriteOf = i => (data.group ? sprites.group[data.group[i]] : sprites.ramp[Math.round(clamp(valueOf(i), 0, 1) * (LEVELS - 1))]);
   const colorOf = i => (data.group ? SGLab.color(data.group[i]) : shade(clamp(valueOf(i), 0, 1)));

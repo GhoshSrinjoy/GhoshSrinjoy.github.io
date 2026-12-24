@@ -191,6 +191,8 @@ Escape every name and value from a table before it goes into HTML.
 
 The playgrounds follow the site's color theme. Each theme has its own palettes in `PALETTES` (`assets/lab-kit.js`), and each set was checked on its plot surface for lightness, chroma, contrast (3:1) and for neighbors that stay apart with full and with color-blind vision. Don't pick colors by eye, and don't write a color into a lab.
 
+On a canvas, use hex values or `rgb()` only. Some browsers can’t read `color-mix()` or `var()` there, and `addColorStop()` then stops the whole playground.
+
 1. **Which one** (categories): `SGLab.color(slot)` in slot order. Never cycle past eight, and never recolor a series when another is switched off.
 2. **Where any two can touch**, as in a scatter plot, only the first three slots are safe on their own. Draw points with `SGLab.marker`, which pairs every slot with its own shape, or put a letter on them.
 3. **How much**: `SGLab.ramp`. One hue; low values recede into the surface, high values get lighter. No rainbows. Show a `.key`.

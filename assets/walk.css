@@ -165,7 +165,7 @@ html:not(.js) .walk-options,.js .walk-chosen{display:none}
 .project-hero.is-compact .lab-intro{display:grid;grid-template-columns:max-content minmax(0,1fr);column-gap:22px;padding:112px 0 0}
 .project-hero.is-compact .back-link{grid-area:1/1;margin:0;align-self:start}
 .project-hero.is-compact .eyebrow{grid-area:1/2;margin:0;align-self:start;padding-left:22px;border-left:1px solid var(--line-strong);color:var(--a3)}
-.project-hero.is-compact h1{grid-column:1/-1;margin:20px 0 18px;font-size:clamp(48px,6.4vw,112px)}
+.project-hero.is-compact h1{grid-column:1/-1;margin:20px 0 18px;font-size:clamp(min(48px,13vw),6.4vw,112px)}
 .project-hero.is-compact .walk-about{grid-column:1/-1}
 @media(min-width:1000px){
   .project-hero.is-compact .lab-intro{grid-template-columns:max-content minmax(0,1fr) minmax(0,690px);grid-template-rows:auto 1fr;align-items:end}

@@ -301,7 +301,7 @@ h1 em .w,h2 em .w{background:var(--grad);-webkit-background-clip:text;background
 .filter-button:hover{color:var(--ink);box-shadow:inset 0 0 0 1px var(--line-strong)}
 .filter-button[aria-pressed=true]{color:#05060b;background:var(--ink);box-shadow:none}
 .search-field{display:flex;align-items:center;gap:10px;min-width:270px;height:48px;padding:0 20px;border-radius:999px;color:var(--muted);background:rgba(255,255,255,.04);box-shadow:inset 0 0 0 1px var(--line);transition:box-shadow .4s}
-.search-field input{width:100%;min-width:0;border:0;outline:0;background:none;color:var(--ink);font-size:15px}
+.search-field input{width:100%;min-width:0;border:0;outline:0;appearance:none;background:none;color:var(--ink);font-size:15px}
 .search-field input::placeholder{color:var(--faint)}
 .search-field:focus-within{box-shadow:inset 0 0 0 1px var(--a3),0 0 0 5px color-mix(in srgb,var(--a3) 14%,transparent)}
 .results-line{display:flex;justify-content:space-between;gap:12px;margin-bottom:26px;font-size:12.5px;letter-spacing:.08em;text-transform:uppercase;color:var(--faint)}
@@ -517,7 +517,7 @@ html[data-theme=ember] .for-ember,html[data-theme=acid] .for-acid{display:block!
 .article-foot{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));gap:32px 48px;margin-top:clamp(56px,6vw,90px);padding-top:32px;border-top:1px solid var(--line)}
 .article-foot h2{margin-bottom:18px;font:500 13px/1.4 var(--mono);letter-spacing:.1em;text-transform:uppercase;color:var(--muted)}
 .article-foot>div{display:flex;flex-direction:column;align-items:flex-start;gap:14px}
-.article-foot .text-link{white-space:normal}
+:is(.article-foot,.next-lab) .text-link{white-space:normal}
 
 /* Charts (scripts/charts.py) */
 .chart{margin:34px 0 0}
@@ -711,6 +711,7 @@ html[data-vt=theme] *,html[data-vt=theme] *::before{view-transition-name:none!im
   .data-table td::before{content:attr(data-label);display:block;font:500 12px/1.6 var(--mono);letter-spacing:.04em;color:var(--faint)}
   .heat{border-spacing:2px}
   .heat td{height:38px;font-size:11.5px;border-radius:4px}
+  .heat td::after{display:none}
   .heat th{font-size:11.5px}
   .heat tbody th{font-size:13px}
   .heat th:first-child{width:84px;padding-right:6px}
@@ -731,3 +732,4 @@ html[data-vt=theme] *,html[data-vt=theme] *::before{view-transition-name:none!im
   .lab-intro.has-action{grid-template-columns:1fr;row-gap:0}
   .lab-intro-action{padding-top:22px}
 }
+@media(max-width:340px){.brand{gap:8px;padding-right:2px}.header-tools{padding-left:0}}
