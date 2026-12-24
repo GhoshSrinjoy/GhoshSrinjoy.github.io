@@ -8,7 +8,7 @@
 // a playground looks different, scripts/capture_labs.mjs first. stage.mjs says what this needs to run.
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
-import { LABS, openBrowser, ROOT } from './stage.mjs';
+import { LABS, openBrowser, ROOT, walkStep } from './stage.mjs';
 
 // What a visitor sees first after following the link.
 const THEME = 'aurora', SIZE = { width: 1200, height: 630 };
@@ -50,17 +50,6 @@ const PREVIEWS = {
   'articles/why-llms-always-pick-7': { title: 'left', chart: true },
   'articles/how-to-spot-a-ghost-job': { title: 'left', chart: true, rows: 9 },
 };
-
-// One step of a walkthrough as the page shows it on a large screen, but alone.
-function walkStep(page, step, lines) {
-  let html = page.match(/<section class="walk .*?<\/section>(?=<section class="container lab-section">)/s)[0].replace('walk-step is-on', 'walk-step'), at = 0;
-  html = html.replace(/class="walk-step"/g, found => ++at === step ? 'class="walk-step is-on"' : found);
-  if (lines) html = html.replace(new RegExp(`(id="step-${step}">.*?--rows:)\\d+;--cols:\\d+(.*?<code>)(.*?)(</code>)`, 's'), (_, a, b, text, c) => {
-    const kept = text.match(/<span class="ln.*?<\/span>/gs).slice(lines[0] - 1, lines[1]), long = Math.max(...kept.map(line => line.replace(/<[^>]+>/g, '').replace(/&\w+;/g, '.').trimEnd().length));
-    return `${a}${kept.length};--cols:${long}${b}${kept.join('')}${c}`;
-  });
-  return `<link rel="stylesheet" href="/assets/walk.css"><script src="/assets/walk.js" defer></script><div class="one-step">${html}</div>`;
-}
 
 function previewPage(address, { title, heading: size, chart, step, lines, credit, rows = 99, html = '<iframe></iframe>' }) {
   const page = readFileSync(path.join(ROOT, address, 'index.html'), 'utf-8');

@@ -133,24 +133,28 @@ def button(label, href='', cls='primary', ico='arrow', attrs=''):
         return f'<a class="button {cls}" href="{E(href)}" data-magnetic{attrs}>{inner}</a>'
     return f'<button class="button {cls}" type="button" data-magnetic{attrs}>{inner}</button>'
 
-def project_card(p, i, pre='../', compact=False):
+def card_picture(slug, pre):
+    """A close-up of the project, taken by scripts/capture_cards.mjs. One in the site's own colors exists once per theme."""
+    name=f'assets/projects/{slug}-card'
+    tail='width="960" height="600" alt="" loading="lazy" decoding="async">'
+    if (ROOT/f'{name}.webp').exists(): return f'<img src="{pre}{name}.webp" {tail}'
+    return ''.join(f'<img class="for-{theme}" src="{pre}{name}-{theme}.webp" {tail}' for theme,_ in THEMES)
+
+def project_card(p, pre='../', compact=False):
     tags=''.join(f'<span>{E(t)}</span>' for t in p['tags'])
     features=''.join(f'<li>{E(f)}</li>' for f in p['features'])
     search=E(' '.join([p['name'],p['description'],p['category'],*p['tags']]).lower())
     details='' if compact else '<details><summary>What it does<span aria-hidden="true">+</span></summary><ul>'+features+'</ul></details>'
-    repo='https://github.com/GhoshSrinjoy/'+p['repo']
-    more=f'''<a class="card-link" href="{pre}projects/{p['page']}/"><span>See how it works</span><span class="arrow-circle">{icon('arrow-right',17)}</span></a>''' if p.get('page') else ''
-    links=([(p.get('demo_label','Open the web app'),p['demo'])] if p.get('demo') else [])+p.get('more',[])
-    demo=''.join(f'''<a class="card-link" href="{E(url)}" target="_blank" rel="noopener noreferrer"><span>{E(label)}</span><span class="arrow-circle">{icon('arrow',17)}</span></a>''' for label,url in links)
-    top=f'''<div class="card-top"><span class="project-icon">{icon(p['icon'],26)}</span><span class="card-index mono">{i:02}</span></div>'''
-    if compact and p.get('page'):
-        top=f'''<a class="card-shot" href="{pre}projects/{p['page']}/" tabindex="-1" aria-hidden="true"><img src="{pre}assets/projects/{p['page']}-card.webp" width="960" height="600" alt="" loading="lazy" decoding="async"></a>'''
-    return f'''<article class="project-card surface{' has-shot' if compact and p.get('page') else ''}" data-project data-spotlight data-tilt data-reveal data-category="{E(p['category'])}" data-search="{search}" style="view-transition-name:p-{slugify(p['repo'])}">
-      {top}
-      <span class="category-label">{E(p['category'])}</span><h3>{E(p['name'])}</h3>
+    page,heading=f"{pre}projects/{p['page']}/",'h3' if compact else 'h2'
+    links=([(p.get('demo_label','Open the web app'),p['demo'])] if p.get('demo') else [])+p.get('more',[])+[('View repository','https://github.com/GhoshSrinjoy/'+p['repo'])]
+    more=''.join(f'<a href="{E(url)}" target="_blank" rel="noopener noreferrer">{E(label)}{icon("arrow",15)}</a>' for label,url in links)
+    return f'''<article class="project-card surface" data-project data-spotlight data-tilt data-reveal data-category="{E(p['category'])}" data-search="{search}" style="view-transition-name:p-{slugify(p['repo'])}">
+      <a class="card-shot" href="{page}" tabindex="-1" aria-hidden="true">{card_picture(p['page'],pre)}</a>
+      <span class="category-label">{E(p['category'])}</span><{heading}><a href="{page}">{E(p['name'])}</a></{heading}>
       <p>{E(p['description'])}</p><div class="tags">{tags}</div>
       {details}
-      {more}{demo}<a class="card-link" href="{E(repo)}" target="_blank" rel="noopener noreferrer"><span>View repository</span><span class="arrow-circle">{icon('arrow',17)}</span></a>
+      <a class="card-link" href="{page}"><span>See how it works</span><span class="arrow-circle">{icon('arrow-right',17)}</span></a>
+      <div class="card-more">{more}</div>
     </article>'''
 
 def lab_picture(slug, prefix, alt, sizes, card=False):
@@ -284,7 +288,7 @@ def write(path, html):
 
 def home():
     by_repo={p['repo']:p for p in PROJECTS}
-    selected=''.join(project_card(by_repo[repo],i+1,'',True) for i,repo in enumerate(FEATURED))
+    selected=''.join(project_card(by_repo[repo],'',True) for repo in FEATURED)
     labcards=''.join(lab_card(lab,'',CARD_SIZES[i>1],i<2,'h3') for i,lab in enumerate(LABS[:5]))
     stack=[]
     for p in PROJECTS:
@@ -322,9 +326,8 @@ def projects():
     counts={c:sum(p['category']==c for p in PROJECTS) for c in categories}
     counts['All']=len(PROJECTS)
     filters=''.join(f'<button class="filter-button" type="button" data-filter="{c}" aria-pressed="{str(c=="All").lower()}">{c}<span>{counts[c]}</span></button>' for c in categories)
-    cards=''.join(project_card(p,i+1) for i,p in enumerate(PROJECTS))
-    intro=page_intro('01','Built to do','Open-source AI <em>projects.</em>',INTRO_TEXT['Projects'],True)
-    return f'''{intro}<section class="container archive-section"><div class="project-toolbar" data-reveal><div class="filters" role="group" aria-label="Filter projects by category">{filters}</div><label class="search-field">{icon('search',18)}<input id="project-search" type="search" placeholder="Search projects…" aria-label="Search projects"></label></div><div class="results-line mono"><span id="result-count" role="status" aria-live="polite">{len(PROJECTS)} projects</span><span>Code / Experiments / Tools</span></div><div class="project-grid">{cards}</div><div class="empty-state surface" id="empty-state" hidden><h2>No matching projects.</h2><p>Try another keyword or clear the filters.</p>{button('Clear filters','','secondary','arrow-right',' id="clear-filters"')}</div></section>'''
+    cards=''.join(project_card(p) for p in PROJECTS)
+    return f'''<section class="container is-wide lab-intro is-gallery"><span class="eyebrow" data-reveal><b>01</b>Built to do</span><h1 data-split>{split_words('Open-source AI <em>projects.</em>')}</h1><p data-reveal>{INTRO_TEXT['Projects']}</p></section><section class="container is-wide archive-section"><div class="project-toolbar" data-reveal><div class="filters" role="group" aria-label="Filter projects by category">{filters}</div><label class="search-field">{icon('search',18)}<input id="project-search" type="search" placeholder="Search projects…" aria-label="Search projects"></label></div><div class="results-line mono"><span id="result-count" role="status" aria-live="polite">{len(PROJECTS)} projects</span><span>Code / Experiments / Tools</span></div><div class="project-grid is-all">{cards}</div><div class="empty-state surface" id="empty-state" hidden><h2>No matching projects.</h2><p>Try another keyword or clear the filters.</p>{button('Clear filters','','secondary','arrow-right',' id="clear-filters"')}</div></section>'''
 
 def spaces():
     # Two large cards, then rows of three: eight playgrounds leave no gap.

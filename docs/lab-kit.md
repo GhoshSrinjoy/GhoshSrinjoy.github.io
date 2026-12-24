@@ -122,7 +122,7 @@ const k = clamp(Number(SGLab.saved.get('k')) || 3, 2, 8);          // on load; u
 
 What a lab shows in its pictures is set in `LABS` in `scripts/stage.mjs`: the settings it opens with, a script to run `before` the photo, and a `close` version of that script for the small pictures, for example with the camera nearer.
 
-`python scripts/project_cards.py` cuts the pictures on the home page's project cards out of the screenshots in `assets/projects/`. Run it after replacing one.
+`node scripts/capture_cards.mjs <page>` takes the pictures on the project cards: a close-up of a screenshot in `assets/projects/`, or of one step of the project's page, once per color theme. Run it after replacing a screenshot or changing that step.
 
 Run both `capture` scripts again after changing how a lab looks when it opens. They report script errors in the labs. For a new lab, add it to `LABS` and to `PREVIEWS` in `scripts/capture_previews.mjs`, write its `picture` description and the line for the `card` in `scripts/content.py`, and run `build.py` before the previews, which take their heading from the built page.
 

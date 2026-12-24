@@ -77,7 +77,7 @@ Updated on 24 December 2026. All 19 cards were compared with the current README,
 
 ## Project pages
 
-Since 24 December 2026, each of the 19 projects has a page that shows step by step how it works (`scripts/pages/`).
+Since 24 December 2026, each of the 19 projects has a page that shows step by step how it works (`scripts/pages/`). The pictures on the project cards are close-ups of the same screenshots and steps (`scripts/capture_cards.mjs`).
 
 Everything in the steps is real. Outputs, code, and files are in `research/projects/`, one text file each, and are read when the site is built. The lines at the top that start with `#:` name the command, the version, and the commit; they don't appear on the page. `scripts/check.py` makes sure that no private folder is in them. Pictures are in `assets/projects/`:
 

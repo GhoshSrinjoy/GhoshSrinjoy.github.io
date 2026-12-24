@@ -243,18 +243,14 @@ h1 em .w,h2 em .w{background:var(--grad);-webkit-background-clip:text;background
 
 /* 8 Cards ----------------------------------------------------------------- */
 .project-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px}
-.project-card{display:flex;flex-direction:column;min-width:0;padding:30px 28px 22px}
-.card-top{display:flex;align-items:center;justify-content:space-between;margin-bottom:36px}
-.project-icon{display:grid;place-items:center;width:56px;height:56px;border-radius:17px;color:#fff;background:linear-gradient(135deg,color-mix(in srgb,var(--a1) 60%,transparent),color-mix(in srgb,var(--a3) 34%,transparent));box-shadow:inset 0 1px 0 rgba(255,255,255,.3),inset 0 0 0 1px rgba(255,255,255,.08),0 14px 34px -12px var(--a1);transition:scale .6s var(--ease),rotate .6s var(--ease)}
-.project-card:hover .project-icon{scale:1.08;rotate:-6deg}
-.project-card:nth-child(3n+2) .project-icon{background:linear-gradient(135deg,color-mix(in srgb,var(--a2) 60%,transparent),color-mix(in srgb,var(--a1) 34%,transparent));box-shadow:inset 0 1px 0 rgba(255,255,255,.3),inset 0 0 0 1px rgba(255,255,255,.08),0 14px 34px -12px var(--a2)}
-.project-card:nth-child(3n) .project-icon{background:linear-gradient(135deg,color-mix(in srgb,var(--a3) 50%,transparent),color-mix(in srgb,var(--a2) 40%,transparent));box-shadow:inset 0 1px 0 rgba(255,255,255,.3),inset 0 0 0 1px rgba(255,255,255,.08),0 14px 34px -12px var(--a3)}
-.card-index{font-size:13px;color:var(--faint)}
-.project-card.has-shot{padding-top:0}
+@media(min-width:1700px){.project-grid.is-all{grid-template-columns:repeat(4,minmax(0,1fr))}}
+.project-card{display:flex;flex-direction:column;min-width:0;padding:0 28px 14px}
 .card-shot{display:block;margin:0 -28px 26px;aspect-ratio:16/10;overflow:hidden;border-bottom:1px solid var(--line);border-radius:var(--radius,26px) var(--radius,26px) 0 0;background:#07080e}
 .card-shot img{display:block;width:100%;height:100%;object-fit:cover;transition:scale .9s var(--ease)}
 .project-card:hover .card-shot img{scale:1.035}
-.project-card h3{margin:12px 0 14px;font-size:25px;line-height:1.15;letter-spacing:-.035em}
+.project-card :is(h2,h3){margin:12px 0 14px;font-size:25px;line-height:1.15;letter-spacing:-.035em}
+.project-card :is(h2,h3) a{transition:color .3s}
+.project-card :is(h2,h3) a:hover{color:var(--a3)}
 .project-card>p{font-size:15.5px;line-height:1.65}
 .project-card .tags{margin:24px 0}
 .project-card details{margin:-6px 0 20px;font-size:14.5px;color:var(--muted)}
@@ -265,7 +261,9 @@ h1 em .w,h2 em .w{background:var(--grad);-webkit-background-clip:text;background
 .project-card details ul{margin:8px 0 0;padding-left:18px;line-height:1.75}
 .project-card details li::marker{color:var(--a3)}
 .card-link{display:flex;align-items:center;justify-content:space-between;gap:14px;margin-top:auto;padding-top:18px;border-top:1px solid var(--line);font-size:15px;font-weight:500}
-.card-link+.card-link{margin-top:14px}
+.card-more{display:flex;flex-wrap:wrap;gap:0 22px;margin-top:10px}
+.card-more a{display:inline-flex;align-items:center;gap:6px;min-height:38px;font-size:14px;color:var(--muted);transition:color .3s}
+.card-more a:hover{color:var(--ink)}
 
 /* A playground card: a photo of the playground in the visitor's colors, then its name and what you can do there. */
 .lab-gallery{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:24px}

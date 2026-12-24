@@ -25,6 +25,17 @@ export const LABS = {
 // The flat map, seen from above at an angle, with the cloud still standing on it.
 function turnPenguins() { return 'lab.still(); lab.facing = lab.after(lab.spun(0, 1, 0, .55), lab.after(lab.spun(1, 0, 0, -.62), lab.facingMap("12")));'; }
 
+/** One step of a project's walkthrough, alone. page: the HTML of the project's page. lines: which part of a terminal or file. */
+export function walkStep(page, step, lines) {
+  let html = page.match(/<section class="walk .*?<\/section>(?=<section class="container lab-section">)/s)[0].replace('walk-step is-on', 'walk-step'), at = 0;
+  html = html.replace(/class="walk-step"/g, found => ++at === step ? 'class="walk-step is-on"' : found);
+  if (lines) html = html.replace(new RegExp(`(id="step-${step}">.*?--rows:)\\d+;--cols:\\d+(.*?<code>)(.*?)(</code>)`, 's'), (_, a, b, text, c) => {
+    const kept = text.match(/<span class="ln.*?<\/span>/gs).slice(lines[0] - 1, lines[1]), long = Math.max(...kept.map(line => line.replace(/<[^>]+>/g, '').replace(/&\w+;/g, '.').trimEnd().length));
+    return `${a}${kept.length};--cols:${long}${b}${kept.join('')}${c}`;
+  });
+  return `<link rel="stylesheet" href="/assets/walk.css"><script src="/assets/walk.js" defer></script><div class="one-step">${html}</div>`;
+}
+
 const TYPES = { '.html': 'text/html', '.css': 'text/css', '.js': 'text/javascript', '.svg': 'image/svg+xml', '.woff2': 'font/woff2', '.webp': 'image/webp', '.png': 'image/png', '.jpg': 'image/jpeg', '.json': 'application/json' };
 
 /** pages: extra addresses for the server, as { '/__frame': html }. Call close() at the end, or Chrome keeps running. */

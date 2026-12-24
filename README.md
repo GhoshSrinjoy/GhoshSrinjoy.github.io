@@ -36,7 +36,8 @@ python scripts/build.py
 ```
 
 - `PROJECTS` holds the project cards, in display order. `FEATURED` in `scripts/build.py` picks the three on the home page.
-- A project with a `page` key also gets its own page at `projects/<page>/`. Its content is a file in `scripts/pages/`, listed in `SLUGS` there. `scripts/walk.py` explains the screens a step can show. Pictures live in `assets/projects/`, recorded outputs in `research/projects/`.
+- Every project has its own page at `projects/<page>/`. `page` is its address, and its content is a file in `scripts/pages/`, listed in `SLUGS` there. `scripts/walk.py` explains the screens a step can show. Pictures live in `assets/projects/`, recorded outputs in `research/projects/`.
+- `node scripts/capture_cards.mjs <page>` takes the picture on the project's card: a close-up of a screenshot, or of a step of its page. A new project needs an entry in the `CARDS` list of that script.
 - `node scripts/capture_previews.mjs <page>` makes the picture that appears when someone shares a link. A new page needs an entry in the `PREVIEWS` list of that script.
 - `LABS` holds the playground pages: search title, heading, quick start, and the "how it works" text. A lab with an `old_slug` keeps a redirect at that address, so old links go on working.
 - Titles for the section pages are `SECTION_TITLES` in `scripts/build.py`.
