@@ -66,6 +66,15 @@ Updated on 24 December 2026:
 
 - [PDF Chat](https://github.com/GhoshSrinjoy/Pdf_chat): back, because the project is public in a new repository. It has its own page at `projects/pdf-chat/`. The models and their sizes come from the app's own catalog, and the screenshot shows an answer that a local model really gave about a sample report.
 
+Updated on 24 December 2026. All 19 cards were compared with the current README, the code, and the releases of their repositories, and put in the order of their last real change. What changed, and where the repository's own text was not followed:
+
+- Kala: rewritten, because the project is a new desktop app since 24 December 2026. The name is the one its README uses.
+- StructLens, Chatroom, vegg, YouTube Downloader, Universal Report Generator, Sat-Seg, Dev on Demand, DeepSeek OCR Docker, Web Search MCP, SummarizeFlow, News Bot, SENSATION, Tadpole: new descriptions or features.
+- vegg and hushed: the READMEs say `pip install vegg` and `pip install hushed`. Neither package is on PyPI, so the site doesn't repeat that.
+- Dev on Demand: prebuilt images are planned, but none is published (`has_prebuilt=False` in `src/dod/profiles.py`), so the card no longer mentions them.
+- News Bot: the README names Hindi as a language. The app offers English, Spanish, French, German, and Italian (`main.py`).
+- SENSATION: the README calls it fully offline and warns that it shuts the computer down without asking. In the code, the location comes from ipapi.co, and the shutdown waits for a "yes" (`Sensation1.py`, `navigation.py`).
+
 ## Articles on this site
 
 The texts are in `scripts/articles.py`. Their numbers and charts are read from `research/` when the site is built, so a page can't disagree with its measurement.
