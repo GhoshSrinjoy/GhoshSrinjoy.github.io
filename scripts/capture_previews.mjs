@@ -1,0 +1,84 @@
+// Takes the pictures that appear when someone shares a link to the site (1200 x 630): the playground or project itself,
+// the heading of its page, and the site's address. scripts/build.py names them in the pages.
+//
+//   node scripts/capture_previews.mjs                       all of them
+//   node scripts/capture_previews.mjs k-means spaces        only these
+//
+// Headings come from the built pages, and the picture of spaces/ shows the card photos. So run scripts/build.py and, if
+// a playground looks different, scripts/capture_labs.mjs first. stage.mjs says what this needs to run.
+import { readFileSync } from 'node:fs';
+import path from 'node:path';
+import { LABS, openBrowser, ROOT } from './stage.mjs';
+
+// What a visitor sees first after following the link.
+const THEME = 'aurora', SIZE = { width: 1200, height: 630 };
+// One entry per page, by its address. title: 'left' of the subject, or on 'top' of a wide one.
+// For a playground, room is what the title leaves it (as padding) and type its text size in pixels. hide and more are
+// a selector and a script for the playground. Other pages bring their own html.
+const PREVIEWS = {
+  'spaces/gradient-descent-visualizer': { title: 'left', room: '26px 30px 26px 390px', type: 19, hide: '#height' },
+  'spaces/neural-network-playground': { title: 'top', room: '142px 56px 100px', type: 14 },
+  'spaces/k-means': { title: 'left', room: '10px 10px 10px 440px', type: 22 },
+  'spaces/pca-dimensionality-reduction': { title: 'left', room: '20px 0 20px 480px', type: 20, more: 'lab.zoom = 1.24' },
+  'spaces/decision-tree-builder': { title: 'top', room: '134px 30px 88px', type: 22 },
+  'spaces/manifold-learning-visualizer': { title: 'left', room: '30px 20px 30px 460px', type: 20 },
+  'spaces/attention-visualization': { title: 'top', room: '130px 30px 110px', type: 24 },
+  'spaces': { title: 'left', html: `<div class="wall">${['gradient-descent-visualizer', 'k-means', 'neural-network-playground', 'manifold-learning-visualizer', 'decision-tree-builder', 'pca-dimensionality-reduction'].map(slug => `<img src="/assets/labs/${slug}-${THEME}-card.webp">`).join('')}</div>` },
+  'projects/overleaf-mcp': { title: 'left', html: '<img class="window" src="/assets/projects/overleaf-mcp.webp">' },
+  'projects/ghost-job-radar': { title: 'left', html: '<div class="radar"><img src="/assets/projects/ghost-job-radar.webp"></div>' },
+};
+
+function previewPage(address, { title, html = '<iframe></iframe>' }) {
+  const page = readFileSync(path.join(ROOT, address, 'index.html'), 'utf-8');
+  const heading = page.match(/<h1[^>]*>(.*?)<\/h1>/s)[1].replace(/<(?!\/?em\b)[^>]+>/g, '');
+  // "Overleaf MCP: Connect AI Assistants to Overleaf | Srinjoy Ghosh": a project's name needs the part in the middle.
+  const about = address.startsWith('projects/') ? `<p>${page.match(/<title>[^:<]+: ([^|<]+) \|/)[1]}</p>` : '';
+  const invitation = about ? '' : `<span class="pill">Try ${address === 'spaces' ? 'them' : 'it'} in your browser</span>`;
+  return `<!doctype html><html lang="en" data-theme="${THEME}"><head><meta charset="utf-8"><link rel="stylesheet" href="/assets/styles.css"><style>
+html,body{margin:0;width:1200px;height:630px;overflow:hidden;background:#07080e}
+iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
+.over{position:absolute;inset:0;display:flex;flex-direction:column;padding:50px 56px}
+.over.left{background:linear-gradient(90deg,rgba(6,7,13,.94),rgba(6,7,13,.82) 26%,rgba(6,7,13,.36) 44%,transparent 58%)}
+.over.top{background:linear-gradient(rgba(6,7,13,.9),rgba(6,7,13,.7) 20%,transparent 36%)}
+h1{margin:0;font:600 86px/.96 var(--sans);letter-spacing:-.055em;color:#f4f3ef;text-wrap:balance}
+h1 em{padding:.08em .14em .28em .04em;margin:-.08em -.14em -.28em -.04em;background:var(--grad);-webkit-background-clip:text;background-clip:text;color:transparent}
+.left h1{max-width:520px}
+.top h1{font-size:61px;white-space:nowrap}
+p{max-width:330px;margin:30px 0 0;font:400 32px/1.25 var(--sans);letter-spacing:-.02em;color:#c9c8d2}
+footer{display:flex;align-items:center;justify-content:space-between;margin-top:auto;font:500 23px/1 var(--mono);letter-spacing:-.02em;color:#c9c8d2}
+.left footer{flex-direction:column;align-items:flex-start;gap:20px}
+.top .pill{order:1}
+.pill{display:flex;align-items:center;gap:12px;padding:13px 22px;border:1px solid rgba(255,255,255,.2);border-radius:99px;background:rgba(6,7,13,.6);font-size:21px}
+.pill::before{content:'';width:9px;height:9px;border-radius:50%;background:var(--a3)}
+.site{display:flex;align-items:center;gap:14px}
+.wall{position:absolute;top:-80px;left:520px;width:900px;display:grid;grid-template-columns:1fr 1fr;gap:18px;rotate:-7deg}
+.wall img{width:100%;height:auto;box-sizing:border-box;border:1px solid rgba(255,255,255,.14);border-radius:18px}
+.wall + .left{background:linear-gradient(90deg,rgba(6,7,13,.96) 34%,rgba(6,7,13,.5) 48%,transparent 60%)}
+.wall + .left h1{font-size:72px}
+.window{position:absolute;top:96px;left:438px;width:860px;height:auto;border:1px solid rgba(255,255,255,.2);border-radius:14px;box-shadow:0 0 120px rgba(74,179,255,.22)}
+.window + .left{background:none}
+.window + .left h1{max-width:400px}
+.radar{position:absolute;inset:0;background:#0b1a2b}
+.radar img{position:absolute;top:-189px;left:446px;width:830px;height:auto}
+</style></head><body>${html}<div class="over ${title}"><h1>${heading}</h1>${about}<footer>${invitation}<span class="site"><span class="brand-mark">SG</span>ghoshsrinjoy.github.io</span></footer></div></body></html>`;
+}
+
+const name = address => path.posix.basename(address), wanted = process.argv.slice(2), all = Object.keys(PREVIEWS);
+const unknown = wanted.filter(w => !all.some(address => name(address) === w));
+if (unknown.length) console.error(`Not in the PREVIEWS list of this script: ${unknown.join(', ')}`);
+const list = all.filter(address => !wanted.length || wanted.includes(name(address))), notes = [], failed = [];
+const browser = await openBrowser(Object.fromEntries(list.map(address => [`/__preview/${name(address)}`, previewPage(address, PREVIEWS[address])])));
+try {
+  await Promise.all([1, 2, 3].map(async () => {
+    const tab = await browser.openTab();
+    for (let address; (address = list.shift());) {
+      const { room, type, hide, more } = PREVIEWS[address], slug = name(address);
+      await tab.open(`/__preview/${slug}`, SIZE);
+      if (LABS[slug]) await tab.showLab(slug, { theme: THEME, style: { padding: room, fontSize: `${type}px` }, close: true, hide, more });
+      notes.push(await tab.save(path.join(ROOT, 'assets', 'previews', `${slug}.jpg`), { quality: 90 }));
+      if (tab.problems.length) failed.push(`${slug}: ${tab.problems[0]}`);
+    }
+  }));
+  console.log(notes.sort().join('\n')); if (failed.length) console.error(`Script errors:\n${failed.join('\n')}`);
+} finally { await browser.close(); }
+process.exit(unknown.length || failed.length ? 1 : 0);

@@ -158,6 +158,10 @@ The version before learned from synthetic digits and read 24 to 34% of real ones
 - All seven playgrounds launch from their page and fill the window. The picture stays until the playground has drawn its first frame, and its edges fade instead of ending in a line.
 - Pages that were not part of this change are identical pixel for pixel (articles, contact, projects and two project pages, animations off).
 
+- Each playground, both project pages and `spaces/` have their own picture for shared links: 1200 x 630 and at most 152 KB. [WhatsApp](https://developers.facebook.com/docs/whatsapp/link-previews) wants less than 600 KB, [LinkedIn](https://www.linkedin.com/help/linkedin/answer/a521928) at least 1200 x 627. `scripts/check.py` checks size, weight and description, and that no two pages share one.
+- The offline preview from `scripts/package_preview.py` shows the new pictures and launches a playground.
+
 ### Remaining verification
 
 - Safari, Firefox and real phones were not tested. Touch was emulated.
+- How LinkedIn, WhatsApp and the others show the link pictures was not tested, because that takes a post or a message there.

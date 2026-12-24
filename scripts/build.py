@@ -49,8 +49,10 @@ SITE_URL = 'https://ghoshsrinjoy.github.io/'
 GA_MEASUREMENT_ID = 'G-VJ1ZCYY7J7'
 # How wide the photo on a card gets, large and small, so that browsers load the right file (see "Cards" in styles.css).
 CARD_SIZES = ['(max-width:620px) calc(100vw - 40px), 48vw', '(max-width:620px) calc(100vw - 40px), (max-width:1100px) 48vw, 32vw']
-# Link preview image (1200x630) shown when a page is shared; social sites need an absolute URL.
-OG_IMAGE = SITE_URL+'assets/og-image.png'
+# Link preview shown when a page is shared (1200x630): file in assets/ and what it shows. The playgrounds and projects
+# have their own, made by scripts/capture_previews.mjs; this one is for every other page.
+PREVIEW = 'og-image.png', 'Srinjoy Ghosh, AI/ML Engineer and Researcher'
+SPACES_PREVIEW = 'previews/spaces.jpg', 'Pictures of the playgrounds side by side, among them a 3D loss landscape, a neural network that reads an 8, K-Means clusters, and a decision tree.'
 GA_TAG = (
     f'<script async src="https://www.googletagmanager.com/gtag/js?id={GA_MEASUREMENT_ID}"></script>'
     "<script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments);}"
@@ -202,19 +204,22 @@ def person_schema():
          'address':{'@type':'PostalAddress','addressLocality':'Nuremberg','addressCountry':'DE'},
          'sameAs':[PROFILE['github'],PROFILE['linkedin'],PROFILE['medium'],PROFILE['huggingface']]}])
 
-def page_schema(name, description, path, trail, about=None):
+def page_schema(name, description, path, trail, about=None, image=None):
     """Structured data for a page below the home page: what it is, whose site it belongs to, and
     its breadcrumb. trail lists (name, path) from the section down to this page; Home goes in front.
-    about describes the thing the page is about, such as a project's source code."""
+    about describes the thing the page is about, such as a project's source code. image is the picture
+    (file in assets/) that search results should show: one without a title in it, unlike the preview."""
     crumbs=[{'@type':'ListItem','position':i+1,'name':n,'item':SITE_URL+p} for i,(n,p) in enumerate([('Home','')]+trail)]
     return json_ld([
         {'@type':'WebPage','name':name,'url':SITE_URL+path,'description':description,
          'isPartOf':{'@type':'WebSite','name':PROFILE['name'],'url':SITE_URL},
-         'author':{'@type':'Person','name':PROFILE['name'],'url':SITE_URL},**({'about':about} if about else {})},
+         'author':{'@type':'Person','name':PROFILE['name'],'url':SITE_URL},
+         **({'primaryImageOfPage':f'{SITE_URL}assets/{image}'} if image else {}),**({'about':about} if about else {})},
         {'@type':'BreadcrumbList','itemListElement':crumbs}])
 
-def page(title, active, content, depth=0, description=None, path=None, full_title=None, head=''):
-    """path is the page's URL relative to SITE_URL ('' for home); None marks a page search engines should skip."""
+def page(title, active, content, depth=0, description=None, path=None, full_title=None, head='', preview=PREVIEW):
+    """path is the page's URL relative to SITE_URL ('' for home); None marks a page search engines should skip.
+    preview is the picture for shared links: a file in assets/ and what it shows."""
     pre='../'*depth
     # Links name folders ('projects/'), the address the canonical links and sitemap use, not their index.html.
     home=pre or './'
@@ -223,7 +228,7 @@ def page(title, active, content, depth=0, description=None, path=None, full_titl
         seo='<meta name="robots" content="noindex">'
     else:
         url=SITE_URL+path
-        seo=f'<link rel="canonical" href="{E(url)}"><meta property="og:url" content="{E(url)}">'
+        seo=f'<meta name="robots" content="max-image-preview:large"><link rel="canonical" href="{E(url)}"><meta property="og:url" content="{E(url)}">'
     links=[('Home',''),('Projects','projects/'),('Spaces','spaces/'),('Articles','articles/'),('Contact','contact/')]
     nav=''.join(f'<a href="{pre+url or home}"'+(' aria-current="page"' if active==name else '')+f' style="--i:{i}">{name}</a>' for i,(name,url) in enumerate(links))
     themes=''.join(f'<button type="button" data-theme-set="{key}" aria-pressed="{str(key=="aurora").lower()}" aria-label="{label} accent theme" title="{label}"></button>' for key,label in THEMES)
@@ -232,7 +237,7 @@ def page(title, active, content, depth=0, description=None, path=None, full_titl
     return f'''<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#05060b"><title>{E(full_title)}</title>
-<meta name="description" content="{E(description)}"><meta property="og:title" content="{E(full_title)}"><meta property="og:description" content="{E(description)}"><meta property="og:type" content="website"><meta property="og:site_name" content="Srinjoy Ghosh"><meta property="og:image" content="{E(OG_IMAGE)}"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta property="og:image:alt" content="Srinjoy Ghosh, AI/ML Engineer and Researcher"><meta name="twitter:card" content="summary_large_image">
+<meta name="description" content="{E(description)}"><meta property="og:title" content="{E(full_title)}"><meta property="og:description" content="{E(description)}"><meta property="og:type" content="website"><meta property="og:site_name" content="Srinjoy Ghosh"><meta property="og:image" content="{E(SITE_URL+'assets/'+preview[0])}"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta property="og:image:alt" content="{E(preview[1])}"><meta name="twitter:card" content="summary_large_image">
 {seo}{head}
 {GA_TAG}
 <script>{HEAD_SCRIPT}</script>
@@ -392,18 +397,21 @@ def build():
     for name,renderer in [('Projects',projects),('Spaces',spaces),('Articles',articles),('Contact',contact)]:
         path=name.lower()+'/'
         publish(path,page(SECTION_TITLES[name],name,renderer(),1,INTRO_TEXT[name],path,
-                          head=page_schema(SECTION_TITLES[name],INTRO_TEXT[name],path,[(name,path)])))
+                          head=page_schema(SECTION_TITLES[name],INTRO_TEXT[name],path,[(name,path)]),
+                          preview=SPACES_PREVIEW if name=='Spaces' else PREVIEW))
     for p in PROJECTS:
         if not p.get('page'): continue
         details=PROJECT_PAGES[p['page']];path=f"projects/{p['page']}/"
         source={'@type':'SoftwareSourceCode','name':p['name'],'codeRepository':'https://github.com/GhoshSrinjoy/'+p['repo'],
                 'author':{'@type':'Person','name':PROFILE['name'],'url':SITE_URL}}
         publish(path,page(details['title'],'Projects',project_page(p,details),2,details['description'],path,
-                          head=page_schema(details['title'],details['description'],path,[('Projects','projects/'),(p['name'],path)],source)))
+                          head=page_schema(details['title'],details['description'],path,[('Projects','projects/'),(p['name'],path)],source,f"projects/{details['image']['file']}"),
+                          preview=(f"previews/{p['page']}.jpg",details['image']['alt'])))
     for i,lab in enumerate(LABS):
         path=f"spaces/{lab['slug']}/"
         publish(path,page(lab['page_title'],'Spaces',lab_page(lab,i),2,lab['description'],path,
-                          head=page_schema(lab['page_title'],lab['description'],path,[('Spaces','spaces/'),(lab['title'],path)])))
+                          head=page_schema(lab['page_title'],lab['description'],path,[('Spaces','spaces/'),(lab['title'],path)],image=f"labs/{lab['slug']}-aurora-card.webp"),
+                          preview=(f"previews/{lab['slug']}.jpg",lab['picture'])))
         # Renamed labs keep a redirect at their old address. It stays out of `paths`, so out of the sitemap.
         if lab.get('old_slug'): write(Path('spaces')/lab['old_slug']/'index.html',redirect_stub(path,lab['page_title']))
     lost=page_intro('404','Signal lost','Page not <em>found.</em>','This page has moved or doesn’t exist.')

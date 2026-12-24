@@ -116,9 +116,13 @@ const k = clamp(Number(SGLab.saved.get('k')) || 3, 2, 8);          // on load; u
 `node scripts/capture_labs.mjs <slug>` photographs a lab once per color theme and saves the results in `assets/labs/`. The lab opens with `?panels=none`, which leaves only the stage; anything that makes no sense in a still picture gets the class `handle`. There are two kinds of photos, each in two sizes:
 
 - `<slug>-<theme>.webp` (2400 x 1043) stands on the page of the lab until it is launched. It looks like the lab when it opens. It is this wide so that it fits on a laptop's first screen below the heading. A low window still crops up to a quarter of its height, so `air` in the script keeps the subject away from the upper and lower edge.
-- `<slug>-<theme>-card.webp` (16:10) stands on the cards, and on the page of the lab in windows up to 860 pixels wide. A card is only about 420 pixels wide on a laptop, so this one is taken with larger text: `type` in the script sets the text size, and everything on the stage grows with it. `card` runs a different script before the photo, for example to move the camera closer.
+- `<slug>-<theme>-card.webp` (16:10) stands on the cards, and on the page of the lab in windows up to 860 pixels wide. A card is only about 420 pixels wide on a laptop, so this one is taken with larger text: `TYPE` in the script sets the text size, and everything on the stage grows with it.
 
-Run the script again after changing how a lab looks when it opens. It reports script errors in the labs. Add new labs to `LABS` in the script, and write their `picture` description and the line for the `card` in `scripts/content.py`.
+`node scripts/capture_previews.mjs <slug>` makes the picture that appears when someone shares a link to the page: `assets/previews/<slug>.jpg`, 1200 x 630, with the page's heading. It exists in the standard theme only. The two project pages and `spaces/` have one as well. Google advises against titles in the pictures meant for its results, so the structured data of a page names the card photo instead.
+
+What a lab shows in its pictures is set in `LABS` in `scripts/stage.mjs`: the settings it opens with, a script to run `before` the photo, and a `close` version of that script for the small pictures, for example with the camera nearer.
+
+Run both scripts again after changing how a lab looks when it opens. They report script errors in the labs. For a new lab, add it to `LABS` and to `PREVIEWS` in `scripts/capture_previews.mjs`, write its `picture` description and the line for the `card` in `scripts/content.py`, and run `build.py` before the previews, which take their heading from the built page.
 
 `window.lab` exposes a lab's state and main functions, for the picture script and for the checks in `docs/verification.md`.
 

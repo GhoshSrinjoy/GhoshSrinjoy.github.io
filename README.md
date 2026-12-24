@@ -50,7 +50,7 @@ The shared visual system lives in `assets/styles.css`; navigation, search, filte
 - **Motion.** Every animation respects the footer toggle and the operating system's reduced-motion setting. With motion off, the backdrop and point cloud hold a still frame.
 - **Progressive enhancement.** Content is fully readable without JavaScript or WebGL. A CSS gradient backdrop stands in when WebGL is unavailable.
 
-Run the static integrity checks with Python and Node.js. They cover links, resources, IDs, script syntax, and what search engines read: unique titles and descriptions, one H1 per page, canonical links, and a sitemap that matches:
+Run the static integrity checks with Python and Node.js. They cover links, resources, IDs, script syntax, what search engines read (unique titles and descriptions, one H1 per page, canonical links, and a sitemap that matches), and the pictures for shared links:
 
 ```sh
 python scripts/check.py
@@ -70,7 +70,7 @@ The playgrounds began as the embedded applications on the author's Google Site. 
 
 Data colors follow the site's accent theme, live, even though each lab runs in a sandboxed frame. Each theme has its own palettes, checked for color-vision deficiency and contrast on its plot surface: categories use fixed colors paired with marker shapes or letters, magnitudes use a one-hue ramp, and signed values run from one color through grey to the opposite one.
 
-Each lab launches on demand to avoid running expensive visualizations in the background. Until then its page shows a picture of the playground itself in the visitor's theme, taken with `node scripts/capture_labs.mjs`. The cards on the home page and in `spaces/` show photos from the same script, with larger text and marks. **Copy link** shares a playground with its current settings, **Full screen** fills the screen with it, and **New tab** opens it on its own. The PCA and decision tree playgrounds read a visitor's own CSV file. It is processed in the browser and never leaves the device.
+Each lab launches on demand to avoid running expensive visualizations in the background. Until then its page shows a picture of the playground itself in the visitor's theme, taken with `node scripts/capture_labs.mjs`. The cards on the home page and in `spaces/` show photos from the same script, with larger text and marks. `node scripts/capture_previews.mjs` makes the pictures that appear when someone shares a link to a playground or project. **Copy link** shares a playground with its current settings, **Full screen** fills the screen with it, and **New tab** opens it on its own. The PCA and decision tree playgrounds read a visitor's own CSV file. It is processed in the browser and never leaves the device.
 
 The manifold playground contains working implementations of PCA, Isomap, LLE, Laplacian eigenmaps, t-SNE, and UMAP; `docs/verification.md` compares them with scikit-learn and umap-learn. The attention playground works out real attention (queries, keys, scaling, softmax) from weights that were set by hand, and its page says so; it isn’t a trained model.
 

@@ -1,8 +1,9 @@
-"""Check HTML links, resources, unique IDs, search metadata, and JavaScript syntax (Python + Node)."""
+"""Check HTML links, resources, unique IDs, search metadata, link previews, and JavaScript syntax (Python + Node)."""
 from html.parser import HTMLParser
 from pathlib import Path
 from urllib.parse import urlsplit, unquote
 import re
+import struct
 import subprocess
 import sys
 
@@ -49,6 +50,16 @@ def check_js(code,label):
     result=subprocess.run(['node','--check'],input=code,text=True,encoding='utf-8',capture_output=True)
     if result.returncode:errors.append(label+': '+result.stderr.strip())
 
+def picture_size(file):
+    """Width and height of a PNG or JPEG, from its header."""
+    data=file.read_bytes()
+    if data[:8]==b'\x89PNG\r\n\x1a\n':return struct.unpack('>II',data[16:24])
+    at=2
+    while data[at]==0xFF:
+        marker,length=data[at+1],struct.unpack('>H',data[at+2:at+4])[0]
+        if 0xC0<=marker<=0xCF and marker not in (0xC4,0xC8,0xCC):return struct.unpack('>HH',data[at+5:at+9])[::-1]
+        at+=2+length
+
 documents={}
 for file in ROOT.rglob('*.html'):
     if '.git' in file.parts:continue
@@ -80,7 +91,7 @@ for file in (ROOT/'assets').glob('*.css'):
 # canonical link, and the sitemap has to list exactly those pages.
 site=re.search(r"^SITE_URL\s*=\s*'([^']+)'",(ROOT/'scripts'/'build.py').read_text(encoding='utf-8'),re.M)[1]
 listed=set(re.findall(r'<loc>([^<]+)</loc>',(ROOT/'sitemap.xml').read_text(encoding='utf-8')))
-indexable={};seen={'title':{},'description':{}}
+indexable={};seen={'title':{},'description':{}};previews={}
 for file,doc in documents.items():
     name=file.relative_to(ROOT).as_posix()
     if 'noindex' in doc.meta.get('robots',''):continue
@@ -95,10 +106,23 @@ for file,doc in documents.items():
         if not value:errors.append(name+': no '+key)
         elif value in seen[key]:errors.append(name+': same '+key+' as '+seen[key][value])
         seen[key][value]=name
+    # The picture for shared links. Social sites need its full address, which has to lead to one of our files.
+    preview=doc.meta.get('og:image','');picture=ROOT/preview[len(site):]
+    if not preview.startswith(site) or not picture.is_file():errors.append(name+': preview image missing: '+preview)
+    elif picture_size(picture)!=(int(doc.meta.get('og:image:width',0)),int(doc.meta.get('og:image:height',0))):errors.append(name+': preview image has another size than the page says')
+    elif picture.stat().st_size>=600_000:errors.append(name+': preview image is too large for WhatsApp, which stops at 600 KB')
+    if not doc.meta.get('og:image:alt'):errors.append(name+': preview image without a description')
+    if '/previews/' in preview and preview in previews:errors.append(name+': same preview image as '+previews[preview])
+    previews[preview]=name
+    if name.count('/')==2 and '/previews/' not in preview:errors.append(name+': needs a preview image of its own (scripts/capture_previews.mjs)')
+    for url in re.findall(r'"primaryImageOfPage": "([^"]+)"',file.read_text(encoding='utf-8')):
+        if not url.startswith(site) or not (ROOT/url[len(site):]).is_file():errors.append(name+': picture for search results missing: '+url)
 for url in sorted(set(indexable)-listed):errors.append('sitemap.xml: missing '+url)
 # Other repositories publish pages on this host too; only addresses with a folder in this repository are ours.
 for url in sorted(listed-set(indexable)):
     if (ROOT/url[len(site):]).exists():errors.append('sitemap.xml: '+url+' is not an indexable page')
+for file in (ROOT/'assets'/'previews').iterdir():
+    if f'{site}assets/previews/{file.name}' not in previews:errors.append(f'assets/previews/{file.name}: no page uses it')
 if errors:
     print('\n'.join(errors));sys.exit(1)
-print(f'PASS: {len(documents)} HTML documents, {link_count} local links/resources, {len(indexable)} indexable pages with their own title and description, page IDs, font files, and all application JavaScript syntax.')
+print(f'PASS: {len(documents)} HTML documents, {link_count} local links/resources, {len(indexable)} indexable pages with their own title and description, {len(previews)} link previews, page IDs, font files, and all application JavaScript syntax.')
