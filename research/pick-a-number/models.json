@@ -1,0 +1,72 @@
+[
+ {
+  "name": "Qwen3 4B",
+  "maker": "Alibaba",
+  "file": "Qwen3-4B-Instruct-2507-BF16.gguf",
+  "source": "https://huggingface.co/Qwen/Qwen3-4B-Instruct-2507"
+ },
+ {
+  "name": "Gemma 4 26B",
+  "maker": "Google",
+  "file": "gemma-4-26B_q4_0-it.gguf",
+  "source": "https://huggingface.co/google/gemma-4-26B-A4B-it-qat-q4_0-gguf"
+ },
+ {
+  "name": "gpt-oss 20B",
+  "maker": "OpenAI",
+  "file": "gpt-oss-20b-Q8_0.gguf",
+  "source": "https://huggingface.co/unsloth/gpt-oss-20b-GGUF"
+ },
+ {
+  "name": "Phi-4 mini",
+  "maker": "Microsoft",
+  "file": "Phi-4-mini-instruct.Q8_0.gguf",
+  "source": "https://huggingface.co/unsloth/Phi-4-mini-instruct-GGUF"
+ },
+ {
+  "name": "Ministral 3 8B",
+  "maker": "Mistral",
+  "file": "Ministral-3-8B-Instruct-2512-Q8_0.gguf",
+  "source": "https://huggingface.co/mistralai/Ministral-3-8B-Instruct-2512-GGUF"
+ },
+ {
+  "name": "Llama 3.1 8B",
+  "maker": "Meta",
+  "file": "Meta-Llama-3.1-8B-Instruct-Q8_0.gguf",
+  "source": "https://huggingface.co/bartowski/Meta-Llama-3.1-8B-Instruct-GGUF"
+ },
+ {
+  "name": "OLMo 2 7B",
+  "maker": "Ai2",
+  "file": "olmo-2-1124-7B-instruct-Q8_0.gguf",
+  "source": "https://huggingface.co/allenai/OLMo-2-1124-7B-Instruct-GGUF"
+ },
+ {
+  "name": "Qwen3 4B, before chat training",
+  "base_of": "Qwen3 4B",
+  "maker": "Alibaba",
+  "file": "Qwen3-4B-Base.Q8_0.gguf",
+  "source": "https://huggingface.co/mradermacher/Qwen3-4B-Base-GGUF"
+ },
+ {
+  "name": "Ministral 3 8B, before chat training",
+  "base_of": "Ministral 3 8B",
+  "maker": "Mistral",
+  "file": "Ministral-3-8B-Base-2512.Q8_0.gguf",
+  "source": "https://huggingface.co/mradermacher/Ministral-3-8B-Base-2512-GGUF"
+ },
+ {
+  "name": "Llama 3.1 8B, before chat training",
+  "base_of": "Llama 3.1 8B",
+  "maker": "Meta",
+  "file": "Meta-Llama-3.1-8B.Q8_0.gguf",
+  "source": "https://huggingface.co/QuantFactory/Meta-Llama-3.1-8B-GGUF"
+ },
+ {
+  "name": "OLMo 2 7B, before chat training",
+  "base_of": "OLMo 2 7B",
+  "maker": "Ai2",
+  "file": "OLMo-2-7B-1124-Q8_0.gguf",
+  "source": "https://huggingface.co/allenai/OLMo-2-1124-7B-GGUF"
+ }
+]

@@ -165,3 +165,25 @@ The version before learned from synthetic digits and read 24 to 34% of real ones
 
 - Safari, Firefox and real phones were not tested. Touch was emulated.
 - How LinkedIn, WhatsApp and the others show the link pictures was not tested, because that takes a post or a message there.
+
+## Answers, articles, and dates
+
+24 December 2026
+
+- Every playground page answers three to five questions that people really type into Google or ask on Stack Exchange, with what the playground shows. The articles page, the home page and the project descriptions say in plain words what is behind them.
+- New pages: two articles and `projects/pdf-chat/`.
+- Playgrounds, projects and articles name their author and the day of the last change. `scripts/check.py` compares that day with the structured data and the sitemap, and refuses a day to come.
+- Rendered at 2039x1343, 820x1180 and in phone emulation at 390x844: home, projects, the three project pages, spaces, contact, articles and both articles. The seven playground pages at 1440x900. No sideways scrolling anywhere. Tables stack on phones, so no column is cut off.
+- Share of a playground's picture that shows on the first screen, now that the heading is shorter:
+
+  | Window | Before | Now |
+  | --- | --- | --- |
+  | 2039x1343 | 100% | 100% |
+  | 1920x960 | 74% | 99% |
+  | 1440x860 | 83% | 100% |
+  | 1536x730 | 59% | 80% |
+  | 1366x650 | 56% | 76% |
+
+### Remaining verification
+
+- Safari, Firefox and real phones were not tested.

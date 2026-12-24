@@ -1,6 +1,10 @@
 PROFILE = {
     'name': 'Srinjoy Ghosh',
     'role': 'AI/ML Engineer & Researcher',
+    # One sentence for search results and structured data. Shorter than 160 characters.
+    'about': 'Srinjoy Ghosh is an AI/ML engineer and researcher in Nuremberg, Germany: open-source AI tools, machine learning playgrounds, and articles with real data.',
+    'employer': 'Rx Systems',
+    'topics': ['AI agents', 'Model Context Protocol', 'Retrieval-augmented generation', 'Model quantization', 'Machine learning'],
     'location': 'Nuremberg, Germany',
     'email': 'ghoshsrinjoy97@gmail.com',
     'phone': '+49 15560812680',
@@ -14,13 +18,21 @@ PROFILE = {
     'now': 'Day to day that means end-to-end blackbox testing frameworks for safety-critical embedded medical systems, RAG architectures and agentic workflows that write code and run test suites, MCP connectors for Claude Code, GitHub Copilot, and Azure, and predictive maintenance models for industrial cobots. I’m also the creator of <strong>RICHES</strong>, a multimodal, cross-lingual RAG system.',
 }
 
+# When the content of a page last changed in a way that readers would notice. It shows up in the sitemap, and Google
+# only trusts it as long as it is true: set it by hand, and leave it alone for design changes. Playgrounds, project pages,
+# and articles carry their own `published` and `updated`.
+UPDATED = {'': '2026-12-24', 'projects/': '2026-12-24', 'spaces/': '2026-12-24', 'articles/': '2026-12-24', 'contact/': '2026-12-24'}
+# The same for the pages on this host that other repositories publish.
+ELSEWHERE_UPDATED = {'Quantization-with-Playgrounds/': '2026-12-24'}
+
 # Content is grounded in the original portfolio and the linked project READMEs.
 # Newest work goes first. The home page features projects by repo name (FEATURED in build.py), not by position.
 # `page` names an entry in PROJECT_PAGES: that project gets its own page under projects/ as well as a card.
 PROJECTS = [
+    dict(name='PDF Chat', repo='Pdf_chat', page='pdf-chat', category='Desktop apps', tags=['Python', 'Qt', 'Local AI'], icon='document', description='A PDF editor for Windows, Mac, and Linux with an AI that can run entirely on your computer. Ask a document a question, and the answer links to the pages it came from. No upload and no account.', features=['Local models with one click, or Ollama, your own API key, or a ChatGPT plan', '23 tools: edit text, fill in and sign forms, organize pages, convert, compare, redact, and recognize scans', 'Opens a 1,200-page PDF in about 22 milliseconds']),
     dict(name='Overleaf MCP', repo='Overleaf-mcp', page='overleaf-mcp', category='AI agents', tags=['TypeScript', 'MCP', 'VS Code'], icon='code', description='A VS Code extension and MCP server for Overleaf. Edit your LaTeX projects live, read the compiled PDF beside the source, and let AI assistants search, edit, and compile your papers.', features=['Live two-way editing that merges with whatever your collaborators are typing', 'PDF preview with an error list and jumps between source and page', '21 MCP tools, with a suggest mode that records AI edits as tracked changes']),
     dict(name='LinkedIn Jobs MCP with Ghost Job Radar', repo='linkedin-job-mcp', page='ghost-job-radar', category='AI agents', tags=['Node.js', 'MCP', 'Python'], icon='search', description='LinkedIn job search for your AI apps, plus Ghost Job Radar: a dashboard on your own computer that shows which postings are probably not really open.', features=['Search by keyword, place, date, job type, and remote work, then read the full job details', 'Postings graded for ghost-job risk against German hiring times, with the facts behind each grade', 'Windows app, npm package, REST API, and command line']),
-    dict(name='Tadpole', repo='Diagram-OCR', category='ML systems', tags=['PyTorch', 'GRPO', 'llama.cpp'], icon='diagram', demo='https://huggingface.co/Srinjoy99/tadpole-0.8b', demo_label='Get the model', description='A tiny vision-language model that reads diagrams. Show it a flowchart, UML diagram, BPMN process, or logic circuit, whether hand-drawn, scanned, or exported, and it returns every box, label, and arrow as JSON, YAML, or XML.', features=['Reads flowcharts, UML, BPMN, ER and state diagrams, and logic circuits, with optional element positions', 'Fine-tuned from Qwen3.5-0.8B, then refined with reinforcement learning rewarded on graph F1', 'Edge F1 0.846 and node F1 0.930 on 580 test images; runs on a CPU through llama.cpp in 0.73 GB']),
+    dict(name='Tadpole', repo='Diagram-OCR', category='ML systems', tags=['PyTorch', 'GRPO', 'llama.cpp'], icon='diagram', demo='https://huggingface.co/Srinjoy99/tadpole-0.8b', demo_label='Get the model', more=[('Get it for llama.cpp (GGUF)', 'https://huggingface.co/Srinjoy99/tadpole-0.8b-GGUF')], description='A tiny vision-language model that reads diagrams. Show it a flowchart, UML diagram, BPMN process, or logic circuit, whether hand-drawn, scanned, or exported, and it returns every box, label, and arrow as JSON, YAML, or XML.', features=['Reads flowcharts, UML, BPMN, ER and state diagrams, and logic circuits, with optional element positions', 'Fine-tuned from Qwen3.5-0.8B, then refined with reinforcement learning rewarded on graph F1', 'Edge F1 0.846 and node F1 0.930 on 580 test images; runs on a CPU through llama.cpp in 0.73 GB']),
     dict(name='imgedit', repo='Image-Editing', category='ML systems', tags=['C', 'WebAssembly', 'WebGPU'], icon='image', demo='https://ghoshsrinjoy.github.io/Image-Editing/', description='Fast image editing in portable C: background removal, inversion, adjustments, transforms, and format conversion. One core runs as a command-line tool and, compiled to WebAssembly, as a web app where images never leave your device.', features=['Background removal that keeps whole subjects and fine hair, with edge refinement and halo cleanup', 'Invert, adjust, filter, crop, resize, and convert between PNG, JPEG, WebP, AVIF, QOI, and more', 'Every step can be reverted on its own, with the edits after it re-applied']),
     dict(name='StructLens', repo='Json-Visualizer', category='Developer tools', tags=['TypeScript', 'Tree-sitter', 'MCP'], icon='network', description='A VS Code extension that shows the structure of data files, code, and whole repositories, fast even on huge files. Coding agents can see the same views over MCP.', features=['Graphs, tables, and schemas for JSON, YAML, XML, CSV, and Excel', 'Logic-flow, data-flow, and call-graph diagrams for code', 'Repository treemaps and dependency graphs with cycle detection']),
     dict(name='Chatroom', repo='ChatRoom', category='AI agents', tags=['TypeScript', 'MCP', 'Docker'], icon='message', description='A VS Code extension that puts several coding-agent CLIs and local models in one shared conversation. They see each other’s messages, hand off work with @mentions, and work as a team under a lead.', features=['Team, relay, and parallel modes, with a lead that plans and combines', 'Per-agent permissions with approval cards in the room', 'Shared document search with local OCR and embeddings']),
@@ -33,17 +45,64 @@ PROJECTS = [
     dict(name='Universal Report Generator', repo='Universal-Report-Generator', category='Developer tools', tags=['Python', 'Matplotlib', 'HTML'], icon='chart', description='Turn console output, logs, errors, tables, and Matplotlib plots into a single shareable HTML report.', features=['Automatic stdout and stderr capture', 'Tables and plot collection', 'Context-manager integration']),
     dict(name='Kãla AI Task Scheduler', repo='Kala-AI-Task-Scheduler', category='AI agents', tags=['Streamlit', 'ChromaDB', 'LLaMA'], icon='calendar', description='An AI-powered calendar combining event management, semantic search, and natural-language conversations about your schedule.', features=['Multiple calendar views', 'Semantic event search', 'Local LLaMA integration through Ollama']),
     dict(name='SummarizeFlow', repo='SummarizeFlow', category='AI agents', tags=['Python', 'Graphs', 'Streamlit'], icon='network', description='A graph-based, multi-agent file summarizer that turns complex directory structures into organized project summaries.', features=['Graph-based file processing', 'Language-model summaries', 'Structured JSON output']),
-    dict(name='YouTube Video Downloader', repo='youtube-downloader', category='Developer tools', tags=['PyQt6', 'yt-dlp', 'FFmpeg'], icon='play', description='A desktop interface for controlling video and audio downloads, from resolution and codec to subtitles and metadata.', features=['Video and audio format selection', 'FFmpeg stream merging', 'Subtitles and metadata options']),
-    dict(name='News Bot', repo='News_bot', category='Developer tools', tags=['Python', 'PyQt5', 'NewsAPI'], icon='document', description='A desktop news reader with topic, timeframe, language, and sorting controls, powered by NewsAPI.', features=['Topic-based news queries', 'Language and date filters', 'Desktop reading interface']),
+    dict(name='YouTube Video Downloader', repo='youtube-downloader', category='Desktop apps', tags=['PyQt6', 'yt-dlp', 'FFmpeg'], icon='play', description='A desktop interface for controlling video and audio downloads, from resolution and codec to subtitles and metadata.', features=['Video and audio format selection', 'FFmpeg stream merging', 'Subtitles and metadata options']),
+    dict(name='News Bot', repo='News_bot', category='Desktop apps', tags=['Python', 'PyQt5', 'NewsAPI'], icon='document', description='A desktop news reader with topic, timeframe, language, and sorting controls, powered by NewsAPI.', features=['Topic-based news queries', 'Language and date filters', 'Desktop reading interface']),
     dict(name='SENSATION Voice Assistant', repo='SENSATION-Voice-assistant', category='ML systems', tags=['Python', 'Vosk', 'pyttsx3'], icon='wave', description='A voice-controlled Python assistant that combines speech recognition and text-to-speech with everyday desktop tasks.', features=['Vosk speech recognition', 'Spoken responses', 'Voice-triggered utilities']),
 ]
 
-# Projects with a page of their own. Every claim comes from the project's README. Plain text unless noted.
+# Projects with a page of their own. Every claim comes from the project's README. Plain text unless noted. The screenshot is a
+# file in assets/projects/; scripts/project_cards.py cuts the picture for the home page out of it.
 PROJECT_PAGES = {
+    'pdf-chat': dict(
+        title='PDF Chat: Chat With a PDF Without Uploading It',
+        heading='PDF <em>Chat.</em>', published='2026-12-24', updated='2026-12-24',
+        intro='PDF Chat is a PDF editor for Windows, Mac, and Linux with an AI that can run entirely on your computer. Ask a document a question, and the answer links to the pages it came from. It works offline and needs no account.',
+        description='Chat with a PDF offline: no upload, no sign-up, no daily limit. PDF Chat is a free PDF editor for Windows, Mac, and Linux with an AI on your own computer.',
+        links=[('Download the latest release', 'https://github.com/GhoshSrinjoy/Pdf_chat/releases/latest'), ('View on GitHub', 'https://github.com/GhoshSrinjoy/Pdf_chat')],
+        image=dict(file='pdf-chat.webp', width=1680, height=1013, alt='PDF Chat in dark mode. A report with a bar chart is open on the left. On the right, an answer to a question about it, with links to the pages it used.', caption='A model on this computer wrote the answer. The links open the pages it used.'),
+        sections=[
+            dict(kind='cards', heading='What it does', items=[
+                ('Answers you can check', 'Answers link to the pages they came from. Click a link, and that page opens beside the chat.'),
+                ('An AI on your own computer', 'One click downloads a model that suits your computer. After that, it answers without the internet.'),
+                ('Editing, too', 'Change the text that is already there, fill in and sign forms, add comments, pictures, or page numbers.'),
+                ('Pages in order', 'Drag pages to sort them. Combine, split, rotate, extract, or replace them.'),
+                ('Out of the PDF', 'Export to Word, Excel, PowerPoint, or Markdown. Pull out tables as Excel or CSV files.'),
+                ('Ready to share', 'Redaction removes the text itself, not just the view of it. Hidden data and passwords have their own tools.'),
+            ]),
+            dict(kind='steps', heading='How to chat with a PDF offline', items=[
+                ('Install PDF Chat', 'Download it for Windows, Mac, or Linux. It isn’t signed yet, so Windows and macOS ask whether you trust it when you first open it. The README shows where to click.'),
+                ('Get a model once', 'Open the AI settings and install the local model. The app suggests one that fits your computer. Only this step needs the internet.'),
+                ('Ask', 'Open a PDF and type a question. You can also select a sentence and ask about just that.'),
+                ('Check the page', 'Follow the links in the answer. A small model can get a detail wrong, and this is the quickest way to notice.'),
+            ]),
+            dict(kind='table', heading='Which local model fits your computer?', text='Four models are built in. Each is a compressed file, so it needs less space and memory.', columns=['Model', 'Download', 'Computer memory', 'Or graphics memory', 'Good for'], rows=[
+                ['Qwen3.5 2B', '1.3 GB', '4 GB', '3 GB', 'Older computers. Quick, but simple answers'],
+                ['Qwen3.5 4B', '2.7 GB', '8 GB', '4 GB', 'Most computers, and about 200 languages'],
+                ['Gemma 4 12B', '7.0 GB', '16 GB, on Macs with Apple silicon', '10 GB', 'More thorough answers about long documents'],
+                ['Gemma 4 26B', '14.4 GB', '32 GB', '18 GB', 'The best answers'],
+            ]),
+            dict(kind='table', heading='Where does your document go?', text='You choose the AI, and with it who gets to see the document. Before the first time a document goes to an online service, the app asks you.', columns=['AI', 'What you need', 'Who sees the document'], rows=[
+                ['Built-in local model', 'One click', 'Nobody. It stays on your computer'],
+                ['Ollama', 'A chat model you already have there', 'Nobody. It stays on your computer'],
+                ['API key', 'A key for Claude, OpenAI, or a compatible server', 'That service'],
+                ['ChatGPT plan (preview)', 'To sign in with your browser', 'OpenAI'],
+            ]),
+            dict(kind='text', heading='Can it read long PDFs?', paragraphs=[
+                'Yes. A PDF with 1,200 pages opens in about 22 milliseconds. For each question, a local model gets up to 24,000 characters, which is roughly eight full pages. If the document is longer, PDF Chat picks the pages that match your question best and adds the page you are on.',
+                'So a specific question works well in a long document. To summarize a whole book, take an online model. It gets up to 300,000 characters at once.',
+            ]),
+            dict(kind='text', heading='Does it work with scanned PDFs?', paragraphs=[
+                'Yes, after one extra step. A scan is only a picture of text, so there is nothing to search or to ask about yet. The Scan &amp; OCR tool recognizes the text on your computer, after a one-time download. Then a scan behaves like any other PDF.',
+            ]),
+            dict(kind='text', heading='Is PDF Chat free?', paragraphs=[
+                'Yes, for personal projects, study, research, and nonprofits. The code is on GitHub under the PolyForm Noncommercial license. Companies can ask for a commercial license there. Versions up to 0.1.2 came out under the AGPL and stay under it.',
+            ]),
+        ]),
     'overleaf-mcp': dict(
         title='Overleaf MCP: Connect AI Assistants to Overleaf',
-        heading='Overleaf <em>MCP.</em>',
-        description='Overleaf MCP connects AI assistants to your Overleaf projects. They can search, read, edit, and compile your LaTeX live, from VS Code or any app that speaks the Model Context Protocol.',
+        heading='Overleaf <em>MCP.</em>', published='2026-12-23', updated='2026-12-24',
+        intro='Overleaf MCP connects AI assistants to your Overleaf projects. They can search, read, edit, and compile your LaTeX live, from VS Code or any app that speaks the Model Context Protocol. It is free and open source, and it works on every Overleaf plan, including the free one.',
+        description='Let Claude, Codex, Copilot, and other AI assistants search, edit, and compile your Overleaf projects. Free and open source, and it works on every Overleaf plan.',
         links=[('Get the latest release', 'https://github.com/GhoshSrinjoy/Overleaf-mcp/releases/latest'), ('View on GitHub', 'https://github.com/GhoshSrinjoy/Overleaf-mcp')],
         image=dict(file='overleaf-mcp.webp', width=1680, height=925, alt='VS Code with a panel of Overleaf projects on the left, a LaTeX file open in the middle, and its compiled PDF on the right.', caption='Your projects in the side panel, a file open live from Overleaf, and its PDF beside it.'),
         sections=[
@@ -54,6 +113,17 @@ PROJECT_PAGES = {
                 ('Search made for papers', 'Find exact text across projects, rank passages by topic, or walk an outline that follows every included file.'),
                 ('Local folder sync', 'Mirror a project in a folder so git and local LaTeX builds work on real files. Edits on both sides are merged.'),
                 ('No paid plan needed', 'You sign in on the normal Overleaf page. There is no Git integration to buy and no token to create for each project.'),
+            ]),
+            dict(kind='table', heading='How it compares with Overleaf’s own MCP server', text='Overleaf has a server of its own, and it is the simpler choice if you have a paid plan and only work on projects you own. This is how the two differ, according to <a href="https://docs.overleaf.com/integrations-and-add-ons/overleaf-mcp" target="_blank" rel="noopener noreferrer">Overleaf’s documentation</a> on December 24, 2026.', columns=['', 'This project', 'Overleaf’s server'], rows=[
+                ['Overleaf plan', 'Any plan, including free', 'Individual premium plans: Student, Standard, and Pro'],
+                ['Works with', 'Claude, Codex, GitHub Copilot, Gemini CLI, Cursor, Windsurf, and other apps that speak MCP', 'Claude, ChatGPT, Codex, and Antigravity. Other apps are turned away'],
+                ['Projects', 'Every project you can open, shared ones too', 'Projects you own, up to 10 in a list'],
+                ['Search', 'Exact text and ranked passages across all projects', 'No search tool'],
+                ['Edits to review', 'Suggest mode records them as tracked changes', 'Tracked changes while you are in Reviewing mode'],
+                ['History', 'Who changed what, and the difference between two versions', 'No history tool'],
+                ['Images', 'Can be read, uploaded, and downloaded', 'Can’t be fetched'],
+                ['Set-up', 'A VS Code extension, or one file on your computer', 'A web address, nothing to install'],
+                ['Made by', 'An independent open-source project', 'Overleaf'],
             ]),
             dict(kind='steps', heading='Set it up in VS Code', items=[
                 ('Install', 'Download overleaf-mcp.vsix from the latest release. In VS Code, open the Extensions view, then the … menu, and choose Install from VSIX.'),
@@ -70,6 +140,10 @@ PROJECT_PAGES = {
                 ['compile', 'Compiles on Overleaf and reports errors by file and line'],
                 ['history, history_diff', 'Shows who changed what, and the difference between two versions'],
             ]),
+            dict(kind='text', heading='What is an MCP server?', paragraphs=[
+                'MCP stands for <a href="https://modelcontextprotocol.io/" target="_blank" rel="noopener noreferrer">Model Context Protocol</a>, an open standard that connects AI assistants to other programs. An MCP server is a small program that offers tools, such as “read this file” or “compile this project”. The assistant decides when to use one and gets the result back.',
+                'The tools here act on your Overleaf projects. So you can ask an assistant to fix a compile error, find every place where a term is used, or suggest a shorter abstract, and it works in the real project. Nobody has to copy LaTeX into a chat and back.',
+            ]),
             dict(kind='text', heading='Good to know', paragraphs=[
                 'The server uses your own Overleaf session, stored on your computer. Signing out ends it.',
                 'Overleaf MCP is an independent open-source project under the MIT license. It isn’t made by Overleaf.',
@@ -77,14 +151,15 @@ PROJECT_PAGES = {
         ]),
     'ghost-job-radar': dict(
         title='Ghost Job Radar: Spot Ghost Jobs on LinkedIn',
-        heading='Ghost Job <em>Radar.</em>',
-        description='Some job ads aren’t really open. Ghost Job Radar grades job postings in Germany, from LinkedIn and other sources, by how likely they are to be ghost jobs, and shows the facts behind each grade.',
+        heading='Ghost Job <em>Radar.</em>', published='2026-12-23', updated='2026-12-24',
+        intro='Some job ads aren’t really open. Ghost Job Radar grades job postings in Germany, from LinkedIn and other sources, by how likely they are to be ghost jobs, and shows the facts behind each grade.',
+        description='Some job ads aren’t really open. Ghost Job Radar finds them: it grades postings in Germany, from LinkedIn and elsewhere, and shows the facts behind each grade.',
         links=[('Get the latest release', 'https://github.com/GhoshSrinjoy/linkedin-job-mcp/releases/latest'), ('View on GitHub', 'https://github.com/GhoshSrinjoy/linkedin-job-mcp')],
         image=dict(file='ghost-job-radar.webp', width=963, height=1172, alt='Radar chart of several hundred job postings. Marks further from the center have been online longer than usual for their occupation, and their shape and color show the ghost-job grade.', caption='Every mark is a job. Further out means it has been online longer than usual for its occupation.'),
         sections=[
             dict(kind='text', heading='What is a ghost job?', paragraphs=[
                 'A ghost job is a posting without a genuinely open role behind it that someone from outside could get. The job may be filled already, kept open to collect CVs for later, meant for an internal candidate, or stuck in a hiring freeze.',
-                'You can’t see that from one ad. You can see it in how the ad behaves over time, and that is what the radar measures.',
+                'You can’t see that from one ad. You can see it in how the ad behaves over time, and that is what the radar measures. To check a single ad by hand, read <a href="../../articles/how-to-spot-a-ghost-job/">how to spot a ghost job</a>.',
             ]),
             dict(kind='cards', heading='The signs it looks for', items=[
                 ('Online too long', 'How long the posting has been up, against the usual time for that occupation and region.'),
@@ -109,12 +184,18 @@ PROJECT_PAGES = {
         ]),
 }
 
+# Articles published elsewhere. The ones on this site are in articles.py.
 ARTICLES = [
-    dict(title='A comprehensive guide to clustering algorithms', subtitle='Mathematical foundations & practical applications', category='Machine learning', format='Article', visual='clusters', url='https://medium.com/@srinjoy.ghosh/a-comprehensive-guide-to-clustering-algorithms-mathematical-foundations-and-practical-applications-f3824a4ff62f', description='From centroid and density methods to graph-based approaches: understand the mathematics, compare trade-offs, and choose an algorithm for your data.'),
-    dict(title='Types of quantization', subtitle='Smaller models. Clearer trade-offs.', category='LLM optimization', format='Interactive article', visual='quantization', url='https://ghoshsrinjoy.github.io/Quantization-with-Playgrounds/', description='Explore LLM quantization techniques, change parameters, and visualize their effects on memory, performance, and accuracy.'),
+    dict(title='LLM quantization, explained with playgrounds', category='Language models', action='Open the guide', url='https://ghoshsrinjoy.github.io/Quantization-with-Playgrounds/',
+         photo=dict(file='labs/quantization-guide-card.webp', width=960, height=600, alt='A friendly retro computer with glowing green eyes. A label says that the weights of a 7B model take 3.5 GB.'),
+         card='Quantization stores a model’s numbers with fewer bits, so it needs less memory. See how GPTQ, AWQ, SmoothQuant, and other methods do it, and turn down the bits yourself.'),
+    dict(title='A comprehensive guide to clustering algorithms', category='Machine learning', action='Read on Medium', url='https://medium.com/@srinjoy.ghosh/a-comprehensive-guide-to-clustering-algorithms-mathematical-foundations-and-practical-applications-f3824a4ff62f',
+         photo=dict(lab='k-means', alt='Five groups of points in five colors, separated by K-Means clustering.'),
+         card='From centroid and density methods to graph-based ones: the mathematics behind them, their trade-offs, and how to choose one for your data.'),
 ]
 
-# `heading` and `how` may contain HTML; everything else is plain text. `page_title` is what search results show, `short`
+# `heading`, `how`, and the answers in `questions` may contain HTML; everything else is plain text. The questions are ones that people
+# type into Google or ask on Stack Exchange, and the answers use what the playground shows. `page_title` is what search results show, `short`
 # and `card` stand on the cards, and `picture` describes the photo. The first two get the large cards on spaces/.
 LABS = [
     dict(slug='gradient-descent-visualizer', title='Gradient descent visualizer', page_title='Gradient Descent Visualization Online', heading='Gradient descent <em>visualization.</em>', short='Gradient descent', kind='Optimization',
@@ -123,16 +204,23 @@ LABS = [
          description='Race gradient descent, Momentum, Nesterov, RMSProp, and Adam across a 3D loss landscape in your browser. Change the learning rate, or type your own function.',
          controls='Pick a landscape on the left and press play. Drag the white ring to start somewhere else, change a learning rate, or switch optimizers on and off: every path is worked out again right away. Move the slider at the bottom to go back to any step, turn the landscape with your mouse, or type your own formula.',
          concepts=['How the learning rate decides between crawling, arriving, and flying off the map.', 'Why Momentum gets through a ravine that makes gradient descent zigzag.', 'How Adam and RMSProp keep moving where the ground is almost level.', 'What a little noise does on a saddle, where the slope is zero but the loss isn’t at its lowest.'],
-         how=dict(title='How gradient descent works', intro='Training a model means finding the parameters with the lowest loss. Gradient descent does it by feel: measure the slope, take a step downhill, repeat. Here the loss depends on just two numbers, x and y, so you can see the whole landscape at once.',
+         how=dict(title='How does gradient descent work?', intro='Gradient descent finds the lowest point of a function by feel: measure the slope, take a step downhill, repeat. Neural networks and many other machine learning models are trained this way. The function is then the loss, a number that says how wrong the model is. Here it depends on just two numbers, x and y, so you can see the whole landscape at once.',
                   steps=[('Gradient descent', 'Steps straight down the slope. The steeper the ground, the longer the step.'),
                          ('Momentum', 'Builds up speed from past gradients, which carries it along gentle valleys and evens out zigzags.'),
                          ('Nesterov', 'Looks at where momentum is about to take it and corrects early, so it overshoots less.'),
                          ('RMSProp', 'Divides the step in each direction by the size of its recent slopes, so steep and shallow directions move at similar speeds.'),
                          ('Adam', 'Combines the two ideas: a running average of the gradient, as in Momentum, and the scaling from RMSProp.')],
-                  notes=['The <strong>learning rate</strong> matters more than any other setting. Too small, and the run crawls. Too large, and each step lands further up the other side of the valley until the loss explodes, which is called diverging.',
-                         'No optimizer wins everywhere. With the rates the playground starts with, Momentum settles at the bottom of the long ravine after 58 steps, and gradient descent needs 197. In the plain bowl it’s the other way round: gradient descent is there after 16 steps, while Momentum is still swinging from side to side and takes 63.',
-                         'Some places have no slope but aren’t the answer. At a <strong>saddle</strong> the ground rises one way and falls the other, and a <strong>local minimum</strong> is the bottom of the wrong valley. Noise in the gradient can shake an optimizer loose from both.',
+                  notes=['No optimizer wins everywhere. With the rates the playground starts with, Momentum settles at the bottom of the long ravine after 58 steps, and gradient descent needs 197. In the plain bowl it’s the other way round: gradient descent is there after 16 steps, while Momentum is still swinging from side to side and takes 63.',
                          'Nothing here is a recording. The slope is worked out from the formula itself, so a landscape you type in works just like the built-in ones.']),
+         questions=[('What is the learning rate, and what happens if it is too high?',
+                     'The learning rate sets how long each step is: the step is the slope multiplied by it. If it is too low, training crawls. If it is too high, each step lands further up the other side of the valley, and the loss grows instead of shrinking. That is called diverging. Raise it in the playground until a path flies off the map.'),
+                    ('Gradient descent vs. stochastic gradient descent: what is the difference?',
+                     'Gradient descent looks at all the training data before every step. Stochastic gradient descent (SGD) looks at one example or a small batch, so a step costs far less but points in a slightly wrong direction. The “Gradient noise” slider adds the same kind of error.'),
+                    ('Adam vs. SGD: which one is better?',
+                     'Neither wins everywhere. Adam gives every parameter a step length of its own, so it works well with little tuning and is a common choice for language models. SGD with momentum needs a well-chosen learning rate. In a <a href="https://arxiv.org/abs/1705.08292">2017 comparison</a> on several deep learning models, though, it did better than Adam on new data.'),
+                    ('Does gradient descent always find the minimum?',
+                     'No. It stops where the ground is level. That can be a <strong>local minimum</strong>, the bottom of the wrong valley. At a <strong>saddle</strong>, where the ground rises one way and falls the other, it can get stuck for a long time, and a little noise helps to shake it loose. When the function is a single bowl, which is called convex, every start leads to the lowest point, as long as the steps aren’t too long.')],
+         topic='gradient descent', published='2026-09-20', updated='2026-12-24',
          note='', height=720),
     dict(slug='neural-network-playground', title='Neural network playground', page_title='Neural Network Playground Online: Draw a Digit', heading='Neural network playground: <em>draw a digit.</em>', short='Neural networks', kind='Deep learning',
          card='Draw a digit and watch 64 neurons work out what it is. Then train a network of your own.',
@@ -140,7 +228,7 @@ LABS = [
          description='Draw a digit and watch a neural network read it. See what every neuron looks for, train a network from zero, and teach it when it’s wrong. All in your browser.',
          controls='Draw a digit with your mouse or finger, or pick one that somebody else wrote. Point at a neuron to see what it looks for, and click an answer to see which neurons speak for it and which against it. “Learn from zero” trains a new network while you watch: pause it, go back to any step, or change a setting and train again. If it gets your digit wrong, teach it.',
          concepts=['How 64 small patterns are enough to tell ten digits apart.', 'Why it takes a heart for a zero, and is 88% sure of it.', 'What goes wrong when the learning steps are too large, or when there are too few digits to learn from.', 'How a single wrong lesson makes it forget more than half of its 8s.'],
-         how=dict(title='How the network reads a digit', intro='The network is a long sum with 50,890 numbers in it. Learning means adjusting those numbers a little at a time, until the right digit comes out on top.',
+         how=dict(title='How does a neural network recognize a digit?', intro='It turns the drawing into numbers, multiplies them by weights that it learned from examples, and picks the digit with the highest score. This network has 50,890 numbers to learn. Learning means adjusting them a little at a time, until the right digit comes out on top.',
                   steps=[('Pixels', 'Your drawing is moved to the middle, scaled, and shrunk to 28 × 28 pixels. That makes 784 numbers, from 0 for black to 1 for white.'),
                          ('Neurons', 'Every neuron has one weight per pixel: above zero where it wants ink, below zero where it doesn’t. It multiplies, adds everything up, and passes the sum on. If the sum is below zero, it passes on nothing. That rule is called ReLU.'),
                          ('Answers', 'Every neuron speaks for some digits and against others. Softmax turns the ten sums into shares that add up to 100%.'),
@@ -148,10 +236,15 @@ LABS = [
                          ('Backpropagation', 'Works out, for every single weight, how the loss would change if that weight changed a little.'),
                          ('One small step', 'Every weight moves in the direction that lowers the loss. The learning rate says how far. Then it’s the next digits’ turn.')],
                   notes=['The trained network learned from 60,000 digits of the MNIST collection and 7,494 that were written with a pen on a tablet. It reads 98% of MNIST’s 10,000 test digits, and 966 of the 1,000 pen digits in this playground that it never saw. The networks you train yourself learn from up to 3,000 pen digits.',
-                         'Teaching takes 20 small steps on one drawing. That is quick, but it has a price: the network forgets part of what it knew, which is called <strong>catastrophic forgetting</strong>. Mixing in old digits prevents most of it.',
                          'This network doesn’t know what a digit is. It only compares pixels, so the same 6 in a corner looks like something else to it. Networks for photos use convolutions, which find a pattern wherever it is.',
-                         'To see what a single learning step does, try the <a href="../gradient-descent-visualizer/">gradient descent visualization</a>.',
                          'The digits come from <a href="https://doi.org/10.24432/C5MG6K">Pen-Based Recognition of Handwritten Digits</a> by E. Alpaydin and F. Alimoglu (CC BY 4.0) and from MNIST by Y. LeCun and C. Cortes (CC BY-SA 3.0).']),
+         questions=[('Why is softmax used at the end?',
+                     'The ten scores can be any size, even negative. Softmax turns them into ten positive shares that add up to 100% and keeps their order, so the highest score still gets the largest share. It also has a smooth slope, and the network needs one to learn.'),
+                    ('Is backpropagation the same as gradient descent?',
+                     'No, they are two halves of one learning step. Backpropagation works out the slope: how the loss would change if each weight changed a little. Gradient descent then uses that slope to move the weights. You can watch the second half on its own in the <a href="../gradient-descent-visualizer/">gradient descent visualization</a>.'),
+                    ('What is catastrophic forgetting?',
+                     'When a network learns something new, it overwrites weights that held something old. Here, teaching takes 20 small steps on one drawing, and a single wrong lesson can make the network forget more than half of its 8s. Large language models have the same problem when they are trained further on a narrow topic. Mixing in old examples prevents most of it.')],
+         topic='neural networks', published='2026-09-20', updated='2026-12-24',
          note='', height=720),
     dict(slug='k-means', title='K-Means clustering', page_title='K-Means Clustering Visualization Online', heading='K-Means clustering <em>visualization.</em>', short='K-Means clustering', kind='Unsupervised learning',
          card='Watch points find their groups, step by step, or drag the centers yourself.',
@@ -159,16 +252,24 @@ LABS = [
          description='Watch K-Means clustering find groups step by step. Drag the centers, compare six starts side by side, and reduce your own picture to a few colors.',
          controls='Pick a set of points on the left and watch the two steps repeat: points join their nearest center, then the centers move to the middle. Drag a center to start over from there, change the number of groups, or pick one of six other starts. The chart on the right shows how well every number of groups fits. You can also spray points of your own, or reduce a picture to a few colors and save it.',
          concepts=['Why almost half of all random starts end in a wrong answer, even with five clear groups.', 'How to choose the number of groups, and why K-Means can’t choose for you.', 'Why it cuts through rings and long rows, and what the units of your data have to do with it.', 'How a picture with 470,000 pixels gets by with five colors.'],
-         how=dict(title='How K-Means clustering works', intro='K-Means splits a dataset into K groups so that every point sits close to the center of its own group. You choose K, and the algorithm finds the centers.',
+         how=dict(title='How does K-Means clustering work?', intro='K-Means splits a dataset into K groups so that every point sits close to the center of its own group. You choose K, and the algorithm finds the centers.',
                   steps=[('Place', 'Put K centers somewhere in the data, for example on K random points. Each one stands for a group.'),
                          ('Join', 'Every point joins its nearest center, measured in a straight line.'),
                          ('Move', 'Each center moves to the average position of the points that joined it.'),
                          ('Repeat', 'Join and move again until no point switches to another center.')],
-                  notes=['What shrinks along the way is the <strong>inertia</strong>: the squared distances from all points to their centers, added up. Neither step can raise it, so K-Means always comes to an end. It doesn’t always end at the best answer, though, because no step can jump.',
-                         'So the start decides. On the five round groups in this playground, 55 of 100 random starts reach the best answer. If each next center is likely to be far from those already there, 83 do. That trick is called <strong>k-means++</strong>, and scikit-learn uses it unless you tell it otherwise. Running it a few times and keeping the lowest inertia helps as well.',
-                         'More groups always mean less inertia, so the lowest value can’t tell you how many there are. Look for the bend in the chart, which is known as the <strong>elbow method</strong>, or for the peak of the <strong>silhouette</strong>, which measures how clearly the groups stand apart.',
-                         'K-Means suits compact, round groups of similar size. Long, nested, or very uneven ones need a different method, and the table below compares eleven of them.',
+                  notes=['K-Means suits compact, round groups of similar size. Long, nested, or very uneven ones need a different method, and the table below compares eleven of them.',
                          'The picture is Katsushika Hokusai’s <em>The Great Wave off Kanagawa</em> from about 1831, photographed by the Metropolitan Museum of Art (public domain, via <a href="https://commons.wikimedia.org/wiki/File:Tsunami_by_hokusai_19th_century.jpg">Wikimedia Commons</a>). A picture of your own never leaves your device.']),
+         questions=[('How do you choose K in K-Means?',
+                     'Try several values of K and compare how well they fit. The usual measure is the <strong>inertia</strong>: the squared distances from all points to their centers, added up. It falls whenever you add groups, so the lowest value can’t tell you. Look for the bend in the chart, which is known as the <strong>elbow method</strong>, or for the peak of the <strong>silhouette</strong>, which measures how clearly the groups stand apart.'),
+                    ('Does K-Means always converge?',
+                     'Yes. Neither of its two steps can raise the inertia, so it always comes to an end, though not always at the best answer. On the five round groups in this playground, 55 of 100 random starts get there. If each next center is likely to be far from those already there, 83 do. That trick is called <strong>k-means++</strong>, and scikit-learn uses it unless you tell it otherwise. Running it a few times and keeping the lowest inertia helps as well.'),
+                    ('K-Means vs. KNN: what is the difference?',
+                     'They share little more than a letter. K-Means is unsupervised: it sorts data without labels into K groups. K-nearest neighbors (KNN) is supervised: it gives a new point the label that most of its K nearest examples have. In K-Means, K is the number of groups. In KNN, it is the number of neighbors that vote.'),
+                    ('Should you scale your data before K-Means?',
+                     'Yes, if the columns have different units or ranges. K-Means measures straight-line distances, so the column with the largest numbers decides who belongs together. Bring every column to the same spread first, for example by dividing it by its standard deviation.'),
+                    ('Why is K-Means sensitive to outliers?',
+                     'A center is an average, and distances count squared. One point far away pulls a center toward it, or claims one for itself. K-Medoids and DBSCAN cope better.')],
+         topic='K-Means', published='2026-09-20', updated='2026-12-24',
          note='', height=720),
     dict(slug='pca-dimensionality-reduction', title='PCA dimensionality reduction', page_title='PCA Visualization Online: Try It on Your Own CSV', heading='PCA visualization, <em>3D to 2D.</em>', short='PCA', kind='Dimensionality reduction',
          card='Turn a 3D cloud into a flat map and see how much gets lost.',
@@ -176,16 +277,24 @@ LABS = [
          description='See how principal component analysis turns a 3D cloud into a flat map, step by step. Use real data or your own CSV. Everything runs in your browser.',
          controls='Drag the cloud to turn it, and watch the number in the corner: it tells you how much of the spread your view shows. Press play to see how PCA finds the best view, or go straight to the map. On the left are shapes, real measurements, and handwriting. Under “Your table” you can drop a CSV file, see its map, and save the new coordinates.',
          concepts=['Why one view of a cloud shows 99% of it, and another only 26%.', 'What happens when one measurement is in grams and the others are in millimeters.', 'How two numbers can stand in for 196, and what gets lost.', 'When the widest view hides exactly what you are looking for.'],
-         how=dict(title='How principal component analysis works', intro='PCA finds the directions along which a dataset varies most, then describes every point by its position along those directions. Keep only the first few, and you have fewer dimensions with as little variance lost as possible.',
+         how=dict(title='What is principal component analysis (PCA)?', intro='PCA describes data with fewer numbers. It finds the directions along which a dataset varies most, then gives the position of every point along the first few of them. What gets lost is the variation in the directions you leave out.',
                   steps=[('Center', 'Subtract the average, so the cloud sits around the origin.'),
                          ('Measure', 'Build the covariance matrix. Its diagonal holds the variance of each measurement, and the other cells show how two of them move together.'),
                          ('Find the components', 'Take the matrix’s eigenvectors. PC1 is the direction of greatest variance, and PC2 is the next greatest at a right angle to it.'),
                          ('Flatten', 'Drop every point onto the plane of PC1 and PC2. Where it lands are its new coordinates.')],
-                  notes=['Each eigenvalue divided by their sum is that component’s share of the variance. If PC1 and PC2 hold 90% of it, the flat picture leaves out the other 10%.',
-                         'The arrows in the playground show <strong>power iteration</strong>: multiply any direction by the covariance matrix, again and again, and it swings to the widest one. Take that direction out, which is called <strong>deflation</strong>, start over, and you get the next.',
-                         '<strong>Standardize</strong> when your columns have different units. The penguins show why: in grams, body weight holds 99.99% of the spread, and everything else disappears. Divide every measurement by its standard deviation, and all four of them count.',
-                         'PCA is linear. It can turn and flatten a cloud, but it can’t unroll a curved surface. That is what <a href="../manifold-learning-visualizer/">manifold learning</a> is for. It also knows nothing about groups, so the direction that separates them can be one it throws away.',
+                  notes=['The arrows in the playground show <strong>power iteration</strong>: multiply any direction by the covariance matrix, again and again, and it swings to the widest one. Take that direction out, which is called <strong>deflation</strong>, start over, and you get the next.',
                          'The penguins come from <a href="https://allisonhorst.github.io/palmerpenguins/">palmerpenguins</a> (CC0), the iris flowers were measured by Edgar Anderson and published by R. A. Fisher in 1936, and the digits come from <a href="https://doi.org/10.24432/C5MG6K">Pen-Based Recognition of Handwritten Digits</a> by E. Alpaydin and F. Alimoglu (CC BY 4.0). A table of your own never leaves your device.']),
+         questions=[('What do the eigenvectors and eigenvalues in PCA mean?',
+                     'The eigenvectors of the covariance matrix are the new directions, and each eigenvalue is the variance along its direction. Divide an eigenvalue by the sum of all of them, and you get that component’s share of the spread. If PC1 and PC2 hold 90% of it, the flat picture leaves out the other 10%.'),
+                    ('Should you standardize your data before PCA?',
+                     'Yes, if the columns have different units. Otherwise the one with the largest numbers decides everything. The penguins show it: in grams, body weight holds 99.99% of the spread, and everything else disappears. Divide every measurement by its standard deviation, and all four of them count.'),
+                    ('PCA vs. t-SNE and UMAP: what is the difference?',
+                     'PCA only turns and flattens the data. It is quick, gives the same result every time, and its axes mean something, but it can’t unroll a curved surface. t-SNE and UMAP bend the data to keep neighbors together. That often shows groups more clearly, but it distorts sizes and distances. Compare all three in the <a href="../manifold-learning-visualizer/">manifold learning</a> playground.'),
+                    ('PCA vs. K-Means: what is the difference?',
+                     'PCA works on the columns: every row stays, described by fewer numbers. K-Means works on the rows and sorts them into groups. They go well together: reduce the columns with PCA, then look for groups with <a href="../k-means/">K-Means</a>.'),
+                    ('PCA vs. LDA: what is the difference?',
+                     'PCA looks for the widest spread and knows nothing about groups, so the direction that separates them can be one it throws away. Linear discriminant analysis (LDA) is told which group every point belongs to, and looks for the directions that keep the groups apart.')],
+         topic='PCA', published='2026-09-20', updated='2026-12-24',
          note='', height=720),
     dict(slug='decision-tree-builder', title='Decision tree builder', page_title='Decision Tree Builder Online, From Your CSV', heading='Decision tree builder <em>for your CSV.</em>', short='Decision trees', kind='Supervised learning',
          card='Grow a tree question by question, from real data or your own CSV.',
@@ -193,16 +302,22 @@ LABS = [
          description='Build a decision tree from your own CSV or real sample data. Watch it grow question by question, change it, and export it. Everything runs in your browser.',
          controls='Press play to watch the tree grow, one question at a time. Click a group to see why the tree asks what it asks, then pick another column or drag the cut to ask something else. “Map” shows the questions as borders between two columns, and “Table” puts the tree’s answer next to the truth for every row. Under “Your table” you can drop a CSV file, choose what to predict, and save the tree as a picture, JSON, or Python code.',
          concepts=['Why the first question on the Titanic is about sex, not about class.', 'Why a level border takes one question, and a slanted one takes many.', 'How a tree can know all its own rows by heart and still do worse on new ones.', 'When the question that looks best leads to the longer tree.'],
-         how=dict(title='How a decision tree is grown', intro='A decision tree predicts by asking a chain of yes-or-no questions about a row. Each answer leads to another question or to a leaf, the group at the end that holds the prediction.',
+         how=dict(title='What is a decision tree in machine learning?', intro='A decision tree is a model that predicts by asking a chain of yes-or-no questions about a row of data. Each answer leads to another question or to a leaf, the group at the end that holds the prediction.',
                   steps=[('Try every question', 'Cut each column of numbers halfway between neighboring values. For words, ask for one value at a time.'),
                          ('Score them', 'Measure how much less mixed the two new groups are than the one they come from. For classes, Gini impurity or entropy says how mixed a group is. For numbers, it is the squared error.'),
                          ('Keep the best', 'The question that clears up the most becomes part of the tree.'),
                          ('Repeat', 'Do the same with both groups, until a group is pure, too small, too deep, or no question is worth asking.')],
                   notes=['On the iris flowers, petal length alone separates all 50 setosa from the other 100. Theirs are at most 1.9 cm long, the others at least 3 cm. So that is what the tree asks first, almost no matter which flowers it learns from.',
                          'This recipe is known as <strong>CART</strong>, for classification and regression trees, and scikit-learn uses it, too. The search is <strong>greedy</strong>: it takes the best question it can see now and never revisits it. The checkerboard shows where that fails. A cut through the middle sorts almost nothing on its own, so the tree starts somewhere else and often needs more than twice as many questions.',
-                         'Without limits, a tree <strong>overfits</strong>: it keeps asking until it knows its own rows by heart, accidents included. That is why the playground keeps some rows back and tests the tree on them. When it gets better on its own rows but no longer on those, it has learned enough.',
                          'When a value is missing, the row goes where most of the others went. And a tree needs rows with known answers to learn from. If you don’t have any, <a href="../k-means/">K-Means clustering</a> can still look for groups.',
                          'The penguins come from <a href="https://allisonhorst.github.io/palmerpenguins/">palmerpenguins</a> (CC0), and the cars from <a href="https://doi.org/10.24432/C5859H">Auto MPG</a> by R. Quinlan (CC BY 4.0). R. J. M. Dawson published the table of the Titanic in 1995. Edgar Anderson measured the iris flowers, and R. A. Fisher published them in 1936. The tennis days are from J. R. Quinlan’s “Induction of Decision Trees” (1986). A table of your own never leaves your device.']),
+         questions=[('Gini impurity vs. entropy: which one is better?',
+                     'It rarely matters. Both say how mixed a group is, and both are zero when it holds a single class. On six datasets of this playground, each split six times, trees built with Gini and with entropy asked the same first question in 33 of 36 cases, and both got 83% of the held-back rows right. Gini is what scikit-learn uses unless you tell it otherwise.'),
+                    ('How do you keep a decision tree from overfitting?',
+                     'Limit how deep it may grow, how small a group may get, or how much a question has to help. Without limits, a tree <strong>overfits</strong>: it keeps asking until it knows its own rows by heart, accidents included. That is why the playground keeps some rows back and tests the tree on them. When it gets better on its own rows but no longer on those, it has learned enough.'),
+                    ('Decision tree vs. random forest: what is the difference?',
+                     'A random forest is many trees that vote. Each one learns from a random draw of the rows and may choose from only a few random columns at every question. A forest is usually more accurate and less easily upset by a few odd rows, but you can’t read it the way you read a single tree.')],
+         topic='decision trees', published='2026-09-20', updated='2026-12-24',
          note='', height=720),
     dict(slug='manifold-learning-visualizer', title='Manifold learning visualizer', page_title='Manifold Learning Visualization: t-SNE, UMAP, Isomap', heading='Manifold learning <em>visualization.</em>', short='Manifold learning', kind='Geometric intuition',
          card='Flatten a Swiss roll or a globe with t-SNE, UMAP, and Isomap.',
@@ -210,7 +325,7 @@ LABS = [
          description='Watch t-SNE, UMAP, Isomap, LLE, and PCA flatten a Swiss roll, a globe, or a shape you draw yourself. They run in your browser, step by step.',
          controls='Pick a shape on the left and watch it unroll. Choose a method on the right, drag A and B to compare the two ways of measuring distance, and change the neighbors or the perplexity. Or draw your own line and find out whether it can be laid flat. The slider at the bottom takes you back to any moment.',
          concepts=['Why the shortest way through the air is the wrong distance on a rolled-up sheet.', 'How two wrong links between neighbors are enough to spoil an Isomap map.', 'What t-SNE and UMAP change: the size of a cluster on the map says nothing about its real size.', 'Why no method can flatten a whole globe without stretching, tearing, or overlapping it.'],
-         how=dict(title='How manifold learning works', intro='Roll up a sheet of paper and it fills three dimensions, yet anyone living on it could still only walk in two directions. Manifold learning looks for such a hidden sheet in data and lays it flat. Six methods do it here, each in its own way.',
+         how=dict(title='How does manifold learning work?', intro='Manifold learning looks for a simple shape hidden in data and lays it flat. Roll up a sheet of paper, and it fills three dimensions, yet anyone living on it could still only walk in two directions. Six methods unroll it here, each in its own way.',
                   steps=[('PCA', 'Turns the cloud to its widest side and casts a shadow. It is quick and predictable, but a shadow never unrolls anything. See it on its own in the <a href="../pca-dimensionality-reduction/">PCA visualization</a>.'),
                          ('Isomap', 'Links every point to its nearest neighbors, measures distances along those links, and lays the points out so that the distances fit.'),
                          ('LLE', 'Locally linear embedding describes each point as a mix of its neighbors. Then it looks for a flat layout in which the same mixes still work.'),
@@ -219,9 +334,15 @@ LABS = [
                          ('UMAP', 'Builds a web of neighbors, then pulls linked points together and pushes randomly picked others apart.')],
                   notes=['Two numbers judge every map. <strong>Neighbors kept</strong> is the share of each point’s 10 nearest neighbors in 3D that are still among its 10 nearest on the map. <strong>Distances match</strong> compares distances on the map with distances along the shape, and 1 is a perfect match.',
                          'More neighbors aren’t always better. On the Swiss roll, Isomap keeps 91% of neighbors when each point is linked to 8 others. With 16, two links jump from one layer of the roll to the next, the map bends to fit them, and only 62% are left.',
-                         'Read t-SNE and UMAP maps with care. In the cluster example, one group is almost four times as wide as another, and both methods still draw them about the same size.',
                          'Some shapes can’t be laid flat at all. A globe has to stretch, tear, or overlap somewhere, which is why every world map is wrong in some way. Cut off its caps and slit it down one side, and it opens up almost perfectly.',
                          'These are real implementations, not animations. On the same points, PCA, Isomap, LLE, and Laplacian eigenmaps give the same maps as the Python library scikit-learn. Maps from t-SNE and UMAP depend on where the points start, so they look different from one program to the next, but the ones here keep neighbors as well as scikit-learn and umap-learn do.']),
+         questions=[('What does perplexity mean in t-SNE?',
+                     'Roughly how many neighbors each point pays attention to. The authors of t-SNE suggest values from 5 to 50. A low one breaks the data into many small clumps, and a high one looks more at the whole. Try several: a group that shows up at only one setting may not be real.'),
+                    ('Do cluster sizes and distances mean anything in t-SNE and UMAP?',
+                     'Very little. Both methods even out how dense the data is. In the playground’s cluster example, one group is almost four times as wide as another, and both still draw them about the same size. The gaps between groups can mislead just as easily. Which points end up as neighbors tells you more.'),
+                    ('Can you run K-Means on a t-SNE map?',
+                     'Better not. The map changes sizes and gaps and can tear one group in two, so you would be grouping the distortion. Look for groups in the original data or in its first PCA components, and use the map to look at the result.')],
+         topic='t-SNE, UMAP, and other maps', published='2026-09-20', updated='2026-12-24',
          note='', height=720),
     dict(slug='attention-visualization', old_slug='attention-vizualization', title='Transformer attention', page_title='Transformer Attention Visualization: Query, Key, Softmax', heading='Transformer attention <em>visualization.</em>', short='Transformer attention', kind='Language models',
          card='Type a sentence and see which words look at which.',
@@ -229,7 +350,7 @@ LABS = [
          description='Type a sentence and see which words look at which. Follow queries, keys, scaling, and softmax step by step, and compare attention heads side by side.',
          controls='Pick an example on the left, then click a word to see where it looks. Compare the heads on the right, and switch between arcs, the whole matrix, and the steps of the calculation. The sliders below the heads change what a head looks for. Or type a sentence of your own at the top.',
          concepts=['How one word’s query and another word’s key turn into a percentage.', 'Why a transformer runs several heads side by side instead of one that does everything.', 'What dividing by the square root of the key size is good for.', 'Why a model that writes text must not see the words that come next.'],
-         how=dict(title='How attention works', intro='Attention lets every word in a sentence look at the others and decide which ones matter to it. It is the step that lets a language model link “it” to the noun it stands for.',
+         how=dict(title='How does attention work in a transformer?', intro='Attention lets every word in a sentence look at the others and decide how much each one matters to it. It compares the word’s query with every key, turns the scores into shares, and mixes the values by those shares. That is how a language model links “it” to the noun it stands for.',
                   steps=[('Queries and keys', 'Each word gets a query, which says what it is looking for, and a key, which says what it offers. Both are lists of numbers: 36 each here, 64 each in the first transformer.'),
                          ('Scores', 'A query and a key are multiplied number by number, and the results are added up. The better the two fit, the higher the score. This is called the dot product.'),
                          ('Scaling', 'Long lists lead to large scores, so each score is divided by the square root of the list’s length. Here that is √36, which is 6.'),
@@ -239,14 +360,23 @@ LABS = [
                   notes=['Written as one line, that is <code>Attention(Q, K, V) = softmax(QKᵀ / √d) · V</code>. The playground shows everything up to the shares. What is left is a weighted average of the values.',
                          '<strong>The weights are set by hand here.</strong> In a trained model, queries and keys come from tables of numbers that were learned from huge amounts of text. For this playground the tables were written by hand, so that each head does one job you can follow. From there on, the arithmetic is the same as in a real transformer.',
                          'Heads in trained models are rarely this tidy. Some do look at the word before, or at earlier copies of the same word. Many do several things at once, and for some nobody has found a clear job.',
-                         'Without positions, a sentence is just a bag of words. “Dog bites man” and “man bites dog” would look the same, so transformers tell each word where it stands.',
                          'Real models split text into tokens, which are often only pieces of words. The playground uses whole words to keep things readable.']),
+         questions=[('What are queries, keys, and values?',
+                     'Three lists of numbers made from every word. The <strong>query</strong> says what the word is looking for, the <strong>key</strong> says what it has to offer, and the <strong>value</strong> is what it passes on. It works like a search: the query is compared with every key, and the better a key fits, the more of its value comes back.'),
+                    ('Why does attention divide by the square root of d?',
+                     'Because longer lists give larger scores. Multiply two lists of d random numbers, add up the results, and the typical size of the sum grows with √d. Without the division, softmax would hand almost everything to a single word. The slope there is close to zero, so the model would hardly learn.'),
+                    ('Self-attention vs. multi-head attention: what is the difference?',
+                     'Self-attention means that the words of one text look at each other. Multi-head attention means that this happens several times side by side, with queries and keys of its own for each head. A transformer does both at once. In <strong>cross-attention</strong>, the words of one text look at another text, as in translation.'),
+                    ('Why do transformers need to know positions?',
+                     'Because attention on its own sees a sentence as a bag of words. “Dog bites man” and “man bites dog” would look the same. So a transformer also tells each word where it stands.')],
+         topic='attention', published='2026-09-20', updated='2026-12-24',
          note='', height=720),
 ]
 
-# Clustering comparison on the K-Means page, carried over from the table on the original site.
-CLUSTERING = dict(
-    title='Clustering algorithms compared',
+# Tables on the pages of two playgrounds. The first one is carried over from the original site.
+COMPARISONS = {
+  'k-means': dict(
+    title='K-Means vs. DBSCAN, hierarchical clustering, and others',
     intro='No method suits every dataset. This is how eleven common ones differ in the shapes they find, how they cope with outliers, and how far they scale.',
     columns=['Algorithm', 'Family', 'Cluster shape', 'Outliers', 'Scalability', 'Parameters', 'Best for'],
     rows=[
@@ -261,7 +391,18 @@ CLUSTERING = dict(
         ['Mean Shift', 'Density', 'Arbitrary', 'Robust', 'Poor', 'bandwidth', 'Unknown k, computer vision'],
         ['Spectral', 'Graph', 'Arbitrary', 'Sensitive', 'Poor', 'k, σ', 'Non-convex, manifold data'],
         ['Affinity Propagation', 'Graph', 'Arbitrary', 'Robust', 'Poor', 'preference', 'Unknown k, exemplars needed'],
-    ])
+    ]),
+  'manifold-learning-visualizer': dict(
+    title='t-SNE vs. UMAP vs. PCA vs. Isomap',
+    intro='Start with PCA for a quick look. Use UMAP or t-SNE when you want to see groups, and Isomap when the data lies on a single bent sheet.',
+    columns=['Method', 'What it keeps', 'Same map every time', 'New points later', 'Distances between groups', 'Best for'],
+    rows=[
+        ['PCA', 'The widest spread', 'Yes', 'Yes', 'To scale, as far as the flat view shows them', 'A first look, and fewer columns before another method'],
+        ['Isomap', 'Distances along the shape', 'Yes', 'Yes', 'Close to true, unless a link takes a shortcut', 'One bent sheet, like the Swiss roll'],
+        ['t-SNE', 'The nearest neighbors of every point', 'Depends on the start', 'No, not in its usual form', 'Mean very little', 'Seeing groups in small and medium datasets'],
+        ['UMAP', 'Neighbors, and a little more of the whole', 'Depends on the start', 'Yes', 'Mean very little', 'Seeing groups in large datasets, because it is faster'],
+    ]),
+}
 
 # The only playground from another repository. Its card shows the published demo itself; docs/lab-provenance.json tells how.
 EXTERNAL_LAB = dict(short='Object detection', kind='Computer vision', url='https://ghoshsrinjoy.github.io/object-detect-demo/', image='object-detection-card.webp',

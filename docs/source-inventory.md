@@ -62,10 +62,21 @@ Updated on 23 December 2026, from each repository's current README:
 - [hushed](https://github.com/GhoshSrinjoy/Hushed): replaces Logger, and [vegg](https://github.com/GhoshSrinjoy/vegg) replaces Data Conversion. Both repositories were renamed and rewritten.
 - PDF Chat: removed. Its repository isn't public any more, so the link gave visitors a 404. The entry is in the git history if the repository becomes public again.
 
+Updated on 24 December 2026:
+
+- [PDF Chat](https://github.com/GhoshSrinjoy/Pdf_chat): back, because the project is public in a new repository. It has its own page at `projects/pdf-chat/`. The models and their sizes come from the app's own catalog, and the screenshot shows an answer that a local model really gave about a sample report.
+
+## Articles on this site
+
+The texts are in `scripts/articles.py`. Their numbers and charts are read from `research/` when the site is built, so a page can't disagree with its measurement.
+
+- `articles/why-llms-always-pick-7/`: measured with `research/pick-a-number/measure.py`, on seven open models and on four of them without chat training. The counts of the training data come from infini-gram, see `count_training_data.py`.
+- `articles/how-to-spot-a-ghost-job/`: `research/ghost-jobs/vacancy_times.py` reads the German Federal Employment Agency's file on vacancy times for 2025. Surveys and studies are linked where the text uses them, and each was opened and compared with the text.
+
 ## Writing and external demo
 
 - [A comprehensive guide to clustering algorithms](https://medium.com/@srinjoy.ghosh/a-comprehensive-guide-to-clustering-algorithms-mathematical-foundations-and-practical-applications-f3824a4ff62f)
-- [Types of quantization](https://ghoshsrinjoy.github.io/Quantization-with-Playgrounds/)
+- [LLM quantization, explained](https://ghoshsrinjoy.github.io/Quantization-with-Playgrounds/), an interactive guide in its own repository. Its card shows the guide's own robot.
 - [Object detection](https://ghoshsrinjoy.github.io/object-detect-demo/)
 
 ## Design findings
@@ -79,4 +90,4 @@ The original site mixes light page backgrounds with independently styled iframe 
 - The attention embed’s generated patterns and next-token probabilities are simulated. The first version of the new page said so. Since 23 December 2026 the playground works out real attention from weights set by hand, and its page says that they weren’t learned (`docs/verification.md`).
 - The technical guides were condensed into practical controls and key concepts. Unverified production comparisons in the old explanatory copy were omitted.
 - The external object-detection app and both article destinations remain external. The seven internal labs are hosted with the new portfolio.
-- No contact form backend, analytics, cookies, or authentication was added. The only local storage is the animation preference.
+- No contact form backend or authentication was added. Local storage keeps the animation and color preferences. Google Analytics has counted visits since December 2026.

@@ -24,16 +24,21 @@ const PREVIEWS = {
   'spaces/manifold-learning-visualizer': { title: 'left', room: '30px 20px 30px 460px', type: 20 },
   'spaces/attention-visualization': { title: 'top', room: '130px 30px 110px', type: 24 },
   'spaces': { title: 'left', html: `<div class="wall">${['gradient-descent-visualizer', 'k-means', 'neural-network-playground', 'manifold-learning-visualizer', 'decision-tree-builder', 'pca-dimensionality-reduction'].map(slug => `<img src="/assets/labs/${slug}-${THEME}-card.webp">`).join('')}</div>` },
+  'projects/pdf-chat': { title: 'left', html: '<img class="window" style="width:730px" src="/assets/projects/pdf-chat-card.webp">' },
   'projects/overleaf-mcp': { title: 'left', html: '<img class="window" src="/assets/projects/overleaf-mcp.webp">' },
   'projects/ghost-job-radar': { title: 'left', html: '<div class="radar"><img src="/assets/projects/ghost-job-radar.webp"></div>' },
+  // An article shows its first chart. rows is how many bars of a long one there is room for.
+  'articles/why-llms-always-pick-7': { title: 'left', chart: true },
+  'articles/how-to-spot-a-ghost-job': { title: 'left', chart: true, rows: 9 },
 };
 
-function previewPage(address, { title, html = '<iframe></iframe>' }) {
+function previewPage(address, { title, chart, rows = 99, html = '<iframe></iframe>' }) {
   const page = readFileSync(path.join(ROOT, address, 'index.html'), 'utf-8');
+  if (chart) html = `<div class="first-chart"><style>.bars li:nth-child(n+${rows + 1}){display:none}</style>${page.match(/<div class="chart-frame surface">.*?<\/div>(?=<figcaption>)/s)[0]}</div>`;
   const heading = page.match(/<h1[^>]*>(.*?)<\/h1>/s)[1].replace(/<(?!\/?em\b)[^>]+>/g, '');
   // "Overleaf MCP: Connect AI Assistants to Overleaf | Srinjoy Ghosh": a project's name needs the part in the middle.
   const about = address.startsWith('projects/') ? `<p>${page.match(/<title>[^:<]+: ([^|<]+) \|/)[1]}</p>` : '';
-  const invitation = about ? '' : `<span class="pill">Try ${address === 'spaces' ? 'them' : 'it'} in your browser</span>`;
+  const invitation = about || chart ? '' : `<span class="pill">Try ${address === 'spaces' ? 'them' : 'it'} in your browser</span>`;
   return `<!doctype html><html lang="en" data-theme="${THEME}"><head><meta charset="utf-8"><link rel="stylesheet" href="/assets/styles.css"><style>
 html,body{margin:0;width:1200px;height:630px;overflow:hidden;background:#07080e}
 iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
@@ -41,7 +46,7 @@ iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
 .over.left{background:linear-gradient(90deg,rgba(6,7,13,.94),rgba(6,7,13,.82) 26%,rgba(6,7,13,.36) 44%,transparent 58%)}
 .over.top{background:linear-gradient(rgba(6,7,13,.9),rgba(6,7,13,.7) 20%,transparent 36%)}
 h1{margin:0;font:600 86px/.96 var(--sans);letter-spacing:-.055em;color:#f4f3ef;text-wrap:balance}
-h1 em{padding:.08em .14em .28em .04em;margin:-.08em -.14em -.28em -.04em;background:var(--grad);-webkit-background-clip:text;background-clip:text;color:transparent}
+h1 em{white-space:nowrap;padding:.08em .14em .28em .04em;margin:-.08em -.14em -.28em -.04em;background:var(--grad);-webkit-background-clip:text;background-clip:text;color:transparent}
 .left h1{max-width:520px}
 .top h1{font-size:61px;white-space:nowrap}
 p{max-width:330px;margin:30px 0 0;font:400 32px/1.25 var(--sans);letter-spacing:-.02em;color:#c9c8d2}
@@ -58,6 +63,17 @@ footer{display:flex;align-items:center;justify-content:space-between;margin-top:
 .window{position:absolute;top:96px;left:438px;width:860px;height:auto;border:1px solid rgba(255,255,255,.2);border-radius:14px;box-shadow:0 0 120px rgba(74,179,255,.22)}
 .window + .left{background:none}
 .window + .left h1{max-width:400px}
+.first-chart{position:absolute;top:0;right:0;bottom:0;width:690px;display:grid;align-items:center;padding-right:44px;box-sizing:border-box}
+.first-chart .chart-frame{padding:26px 28px;background:#0d0e16}
+.first-chart h3{margin-bottom:18px;font-size:22px}
+.first-chart .heat th:first-child{width:130px}
+.first-chart .heat td{height:52px;font-size:17px}
+.first-chart .heat tbody th{font-size:17px}
+.first-chart .bars{gap:15px}
+.first-chart .bars li{grid-template-columns:200px 1fr 5.4em;font-size:19px}
+.first-chart .bars b{font-size:18px}
+.first-chart + .left{background:none}
+.first-chart + .left h1{max-width:410px;font-size:70px;line-height:1}
 .radar{position:absolute;inset:0;background:#0b1a2b}
 .radar img{position:absolute;top:-189px;left:446px;width:830px;height:auto}
 </style></head><body>${html}<div class="over ${title}"><h1>${heading}</h1>${about}<footer>${invitation}<span class="site"><span class="brand-mark">SG</span>ghoshsrinjoy.github.io</span></footer></div></body></html>`;

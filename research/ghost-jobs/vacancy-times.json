@@ -1,0 +1,114 @@
+{
+ "source": "https://statistik.arbeitsagentur.de/Statistikdaten/Detail/202512/arbeitsmarktberichte/fachkraefte-engpassanalyse/fachkraefte-engpassanalyse-dl-0-202512-zip.zip?__blob=publicationFile&v=1",
+ "year": 2025,
+ "occupations_and_levels": 565,
+ "typical_days": 69.5,
+ "share_over_90_days": 0.29,
+ "rows": [
+  {
+   "name": "Hairdressers",
+   "official_name": "8231 Berufe im Friseurgewerbe",
+   "level": "Fachkräfte",
+   "days": 176,
+   "employees": 93529
+  },
+  {
+   "name": "Physiotherapists",
+   "official_name": "8171 Berufe in der Physiotherapie",
+   "level": "Spezialisten",
+   "days": 168,
+   "employees": 143548
+  },
+  {
+   "name": "Plumbing and heating",
+   "official_name": "3421 Berufe Sanitär-, Heizungs-, Klimatechnik",
+   "level": "Fachkräfte",
+   "days": 120,
+   "employees": 139792
+  },
+  {
+   "name": "Dentists",
+   "official_name": "8147 Zahnärzte/innen, Kieferorthopäden/innen",
+   "level": "Experten",
+   "days": 120,
+   "employees": 28366
+  },
+  {
+   "name": "Truck drivers",
+   "official_name": "5212 Berufskraftfahrer (Güterverkehr/LKW)",
+   "level": "Fachkräfte",
+   "days": 91,
+   "employees": 525100
+  },
+  {
+   "name": "Sales assistants",
+   "official_name": "6210 Berufe im Verkauf (ohne Produktspezial.)",
+   "level": "Fachkräfte",
+   "days": 86,
+   "employees": 850244
+  },
+  {
+   "name": "Nurses",
+   "official_name": "Pflegeberufe",
+   "level": "Fachkräfte",
+   "days": 85,
+   "employees": 931116
+  },
+  {
+   "name": "Cooks",
+   "official_name": "2930 Köche/Köchinnen (o.S.)",
+   "level": "Fachkräfte",
+   "days": 84,
+   "employees": 188178
+  },
+  {
+   "name": "Software developers",
+   "official_name": "4341 Berufe in der Softwareentwicklung",
+   "level": "Experten",
+   "days": 84,
+   "employees": 230257
+  },
+  {
+   "name": "Bank clerks",
+   "official_name": "7211 Bankkaufleute",
+   "level": "Fachkräfte",
+   "days": 78,
+   "employees": 381858
+  },
+  {
+   "name": "Warehouse staff",
+   "official_name": "5131 Berufe in der Lagerwirtschaft",
+   "level": "Fachkräfte",
+   "days": 65,
+   "employees": 436546
+  },
+  {
+   "name": "Childcare workers",
+   "official_name": "Berufe in der Kindererziehung",
+   "level": "Spezialisten",
+   "days": 62,
+   "employees": 878571
+  },
+  {
+   "name": "Marketing",
+   "official_name": "9211 Berufe in Werbung und Marketing",
+   "level": "Spezialisten",
+   "days": 59,
+   "employees": 158063
+  },
+  {
+   "name": "Human resources",
+   "official_name": "7151 Berufe Personalentwickl.,-sachbearbeit.",
+   "level": "Fachkräfte",
+   "days": 56,
+   "employees": 76878
+  },
+  {
+   "name": "Office staff",
+   "official_name": "7140 Büro- und Sekretariatskräfte (o.S.)",
+   "level": "Fachkräfte",
+   "days": 51,
+   "employees": 1615097
+  }
+ ]
+}

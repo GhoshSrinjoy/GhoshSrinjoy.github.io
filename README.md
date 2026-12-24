@@ -39,6 +39,8 @@ python scripts/build.py
 - A project with a `page` key also gets its own page at `projects/<page>/`, written from `PROJECT_PAGES`. Its screenshots live in `assets/projects/`.
 - `LABS` holds the playground pages: search title, heading, quick start, and the "how it works" text. A lab with an `old_slug` keeps a redirect at that address, so old links go on working.
 - Titles for the section pages are `SECTION_TITLES` in `scripts/build.py`.
+- `scripts/articles.py` holds the articles on this site. Their numbers and charts are read from the results in `research/`, next to the scripts that made them.
+- `published` and `updated` are set by hand, and only when a page really changed. The page, its structured data, and the sitemap show the same day. `UPDATED` has the days of the section pages.
 
 The shared visual system lives in `assets/styles.css`; navigation, search, filtering, pointer effects, themes, and lab launch behavior live in `assets/main.js`. The WebGL aurora backdrop and the hero's morphing point cloud live in `assets/fx.js`.
 

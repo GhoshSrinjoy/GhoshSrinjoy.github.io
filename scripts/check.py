@@ -1,4 +1,5 @@
-"""Check HTML links, resources, unique IDs, search metadata, link previews, and JavaScript syntax (Python + Node)."""
+"""Check HTML links, resources, unique IDs, search metadata, dates, link previews, and JavaScript syntax (Python + Node)."""
+from datetime import date
 from html.parser import HTMLParser
 from pathlib import Path
 from urllib.parse import urlsplit, unquote
@@ -90,7 +91,9 @@ for file in (ROOT/'assets').glob('*.css'):
 # What search engines read. Every indexable page needs its own title and description, one H1 and a
 # canonical link, and the sitemap has to list exactly those pages.
 site=re.search(r"^SITE_URL\s*=\s*'([^']+)'",(ROOT/'scripts'/'build.py').read_text(encoding='utf-8'),re.M)[1]
-listed=set(re.findall(r'<loc>([^<]+)</loc>',(ROOT/'sitemap.xml').read_text(encoding='utf-8')))
+entries=re.findall(r'<url>(.*?)</url>',(ROOT/'sitemap.xml').read_text(encoding='utf-8'),re.S)
+changed={re.search('<loc>([^<]+)',entry)[1]:(re.search('<lastmod>([^<]+)',entry) or ('',''))[1] for entry in entries}
+listed=set(changed)
 indexable={};seen={'title':{},'description':{}};previews={}
 for file,doc in documents.items():
     name=file.relative_to(ROOT).as_posix()
@@ -115,7 +118,15 @@ for file,doc in documents.items():
     if '/previews/' in preview and preview in previews:errors.append(name+': same preview image as '+previews[preview])
     previews[preview]=name
     if name.count('/')==2 and '/previews/' not in preview:errors.append(name+': needs a preview image of its own (scripts/capture_previews.mjs)')
-    for url in re.findall(r'"primaryImageOfPage": "([^"]+)"',file.read_text(encoding='utf-8')):
+    # The day of the last change: in the structured data, in the sitemap and, next to the author, on the page. It has to be the same everywhere, and not a day to come.
+    html=file.read_text(encoding='utf-8')
+    published,modified=((re.findall(rf'"{key}": "([^"]+)"',html) or [''])[0] for key in ('datePublished','dateModified'))
+    days=[day for day in (published,modified,changed.get(doc.canonical,'')) if day]
+    if not changed.get(doc.canonical):errors.append(name+': no date in the sitemap')
+    if modified and modified!=changed.get(doc.canonical):errors.append(f'{name}: last changed {modified}, but the sitemap says {changed.get(doc.canonical)}')
+    if published and f'<time datetime="{modified}"' not in html:errors.append(f'{name}: the date {modified} is not visible on the page')
+    if published>modified or any(day>date.today().isoformat() for day in days):errors.append(f'{name}: impossible dates {days}')
+    for url in re.findall(r'"primaryImageOfPage": "([^"]+)"',html):
         if not url.startswith(site) or not (ROOT/url[len(site):]).is_file():errors.append(name+': picture for search results missing: '+url)
 for url in sorted(set(indexable)-listed):errors.append('sitemap.xml: missing '+url)
 # Other repositories publish pages on this host too; only addresses with a folder in this repository are ours.
@@ -123,6 +134,8 @@ for url in sorted(listed-set(indexable)):
     if (ROOT/url[len(site):]).exists():errors.append('sitemap.xml: '+url+' is not an indexable page')
 for file in (ROOT/'assets'/'previews').iterdir():
     if f'{site}assets/previews/{file.name}' not in previews:errors.append(f'assets/previews/{file.name}: no page uses it')
+for url in sorted(listed-set(indexable)):
+    if changed[url]>date.today().isoformat():errors.append(f'sitemap.xml: {url} has a date to come, {changed[url]}')
 if errors:
     print('\n'.join(errors));sys.exit(1)
-print(f'PASS: {len(documents)} HTML documents, {link_count} local links/resources, {len(indexable)} indexable pages with their own title and description, {len(previews)} link previews, page IDs, font files, and all application JavaScript syntax.')
+print(f'PASS: {len(documents)} HTML documents, {link_count} local links/resources, {len(indexable)} indexable pages with their own title, description and date, {len(previews)} link previews, page IDs, font files, and all application JavaScript syntax.')
