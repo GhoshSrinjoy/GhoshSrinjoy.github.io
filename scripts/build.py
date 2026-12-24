@@ -154,10 +154,20 @@ def project_card(p, i, pre='../', compact=False):
 
 def lab_picture(slug, prefix, alt, sizes, card=False):
     """The playground itself, photographed once per color theme by scripts/capture_labs.mjs. CSS shows the one that
-    matches the visitor's theme, and lazy loading leaves the hidden ones unloaded. Cards have photos of their own."""
-    folder,kind=f'{prefix}assets/labs/{slug}','-card' if card else ''
-    small,large,height=(800,1600,1000) if card else (960,1920,1080)
-    return ''.join(f'<img class="for-{theme}" src="{folder}-{theme}{kind}-small.webp" srcset="{folder}-{theme}{kind}-small.webp {small}w, {folder}-{theme}{kind}.webp {large}w" sizes="{sizes}" width="{large}" height="{height}" alt="{E(alt)}" loading="lazy" decoding="async">' for theme,_ in THEMES)
+    matches the visitor's theme, and lazy loading leaves the hidden ones unloaded. The page of a playground has a
+    wide photo; the cards, and phones, get one with larger text."""
+    def files(theme,kind,small,large):
+        name=f'{prefix}assets/labs/{slug}-{theme}{kind}'
+        return f'{name}-small.webp {small}w, {name}.webp {large}w'
+    out=''
+    for theme,_ in THEMES:
+        tail=f'alt="{E(alt)}" loading="lazy" decoding="async">'
+        on_card=files(theme,'-card',800,1600)
+        if card: out+=f'<img class="for-{theme}" src="{on_card.split()[0]}" srcset="{on_card}" sizes="{sizes}" width="1600" height="1000" {tail}'
+        else:
+            wide=files(theme,'',1440,2400)
+            out+=f'<picture class="for-{theme}"><source media="(max-width:860px)" srcset="{on_card}" sizes="{sizes}" width="1600" height="1000"><img src="{wide.split()[0]}" srcset="{wide}" sizes="{sizes}" width="2400" height="1043" {tail}</picture>'
+    return out
 
 def unbroken(text):
     """Names with a hyphen in them stay on one line: K-Means, t-SNE."""
@@ -325,7 +335,7 @@ def lab_page(lab, i):
     notes=''.join(f'<p>{n}</p>' for n in how['notes'])
     keys='<p class="lab-keys">Rest your pointer on any control to see what it does. Press <kbd>H</kbd> to see only the picture, and <kbd>?</kbd> for a list of everything.</p>'
     explainer=f'''<section class="explainer"><div class="explainer-head"><span class="eyebrow">The idea</span><h2>{E(how['title'])}</h2><p>{how['intro']}</p></div>{step_list(how['steps'])}<div class="explainer-notes">{notes}</div></section>'''
-    return f'''<section class="container lab-intro has-action"><div><a class="back-link mono" href="../">{icon('arrow-left',15)}All spaces</a><span class="eyebrow" data-reveal><b>{i+1:02}</b>{lab['kind']}</span><h1 data-split>{split_words(lab['heading'])}</h1><p data-reveal>{E(lab['description'])}</p></div><div class="lab-intro-action" data-reveal>{launch}</div></section><section class="container lab-section"><div class="lab-shell surface"><div class="lab-shell-bar"><span class="lab-shell-name"><span class="status-dot"></span>{E(lab['title'])}</span>{tools}</div><button class="lab-poster" type="button" data-lab-placeholder data-launch-lab="{source}" aria-label="Launch the {E(lab['title'])} playground"><span class="lab-poster-image" style="view-transition-name:lab-{slug}">{poster}</span><span class="lab-poster-play">{icon('play',30)}</span></button><iframe class="lab-frame" title="{lab['title']} interactive playground" data-lab-frame data-height="{lab['height']}" style="height:{lab['height']}px" hidden sandbox="allow-scripts allow-downloads"></iframe><noscript><p><a href="{source}">Open the playground in a new tab.</a></p></noscript></div>{notice}<div class="lab-guide"><div class="surface" data-spotlight data-reveal><h2>Quick start</h2><p>{lab['controls']}</p>{keys}</div><div class="surface" data-spotlight data-reveal><h2>What to look for</h2><ul>{concepts}</ul></div></div>{explainer}{extra}<div class="next-lab"><a class="text-link" href="../">{icon('arrow-left',18)}All experiments</a><a class="text-link" href="../{nextlab['slug']}/">Next: {nextlab['short']}{icon('arrow',18)}</a></div></section>'''
+    return f'''<section class="container is-wide lab-intro has-action"><div><div class="lab-trail"><a class="back-link mono" href="../">{icon('arrow-left',15)}All spaces</a><span class="category-label">{E(lab['kind'])}</span></div><h1 data-split>{split_words(lab['heading'])}</h1><p data-reveal>{E(lab['description'])}</p></div><div class="lab-intro-action" data-reveal>{launch}</div></section><section class="container lab-section"><div class="lab-shell surface"><div class="lab-shell-bar"><span class="lab-shell-name"><span class="status-dot"></span>{E(lab['title'])}</span>{tools}</div><button class="lab-poster" type="button" data-lab-placeholder data-launch-lab="{source}" aria-label="Launch the {E(lab['title'])} playground"><span class="lab-poster-image" style="view-transition-name:lab-{slug}">{poster}</span><span class="lab-poster-play">{icon('play',30)}</span></button><iframe class="lab-frame" title="{lab['title']} interactive playground" data-lab-frame data-height="{lab['height']}" style="height:{lab['height']}px" hidden sandbox="allow-scripts allow-downloads"></iframe><noscript><p><a href="{source}">Open the playground in a new tab.</a></p></noscript></div>{notice}<div class="lab-guide"><div class="surface" data-spotlight><h2>Quick start</h2><p>{lab['controls']}</p>{keys}</div><div class="surface" data-spotlight><h2>What to look for</h2><ul>{concepts}</ul></div></div>{explainer}{extra}<div class="next-lab"><a class="text-link" href="../">{icon('arrow-left',18)}All experiments</a><a class="text-link" href="../{nextlab['slug']}/">Next: {nextlab['short']}{icon('arrow',18)}</a></div></section>'''
 
 def figure(image, eager=False):
     """A screenshot from assets/projects/. Sizes are written out so the page doesn't jump while it loads."""

@@ -364,12 +364,18 @@ h1 em .w,h2 em .w{background:var(--grad);-webkit-background-clip:text;background
 
 /* 10 Labs ----------------------------------------------------------------- */
 .lab-intro{padding:clamp(130px,13vw,180px) 0 44px}
-/* On a playground page the tool matters most, so its heading stays short and the launch button is beside it. */
-.lab-intro.has-action{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:end;gap:28px 48px;padding:clamp(104px,8.4vw,124px) 0 30px}
-.lab-intro.has-action .back-link{margin-bottom:24px}
-.lab-intro.has-action h1{margin:14px 0 16px;font-size:clamp(36px,4.7vw,70px);line-height:1.02}
-.lab-intro.has-action p{max-width:700px;font-size:clamp(16px,1.25vw,18px);color:var(--muted)}
-.lab-intro-action{padding-bottom:4px}
+/* On a playground page the tool matters most. Its heading stays short, and shorter still in a low window, so that a
+   laptop's first screen shows the whole photo. */
+.lab-intro.has-action{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:end;gap:0 48px;padding:clamp(96px,7vw,108px) 0 24px}
+.lab-intro.has-action>div:first-child{display:contents}
+.lab-intro.has-action :is(.lab-trail,h1){grid-column:1/-1}
+.lab-trail{display:flex;align-items:center;gap:14px}
+.lab-trail .back-link{margin:0}
+.lab-trail .category-label{display:flex;align-items:center;gap:14px;font-size:12.5px}
+.lab-trail .category-label::before{content:'';width:4px;height:4px;border-radius:50%;background:var(--faint)}
+.lab-intro.has-action h1{margin:14px 0;font-size:clamp(36px,min(4.7vw,8svh),70px);line-height:1.02}
+.lab-intro.has-action p{max-width:760px;font-size:clamp(16px,1.25vw,18px);color:var(--muted);text-wrap:pretty}
+.lab-intro-action{padding-bottom:2px}
 .lab-intro.is-gallery{padding:clamp(104px,8.4vw,124px) 0 34px}
 .lab-intro.is-gallery h1{margin:14px 0 16px;font-size:clamp(38px,4.4vw,88px);line-height:1.02}
 .lab-intro.is-gallery p{max-width:820px;font-size:clamp(16px,1.25vw,19px);text-wrap:balance}
@@ -381,8 +387,6 @@ h1 em .w,h2 em .w{background:var(--grad);-webkit-background-clip:text;background
 .lab-shell{overflow:hidden}
 /* A playground gets nearly the whole window, however narrow the text around it is. */
 .lab-shell{--rim:20px;--wide:min(2400px,calc(100vw - 2*var(--rim)));width:var(--wide);margin-inline:calc((100% - var(--wide))/2);border-radius:22px}
-/* Its heading starts where the title in the bar starts. */
-@media(min-width:861px){.lab-intro.has-action{width:min(2360px,calc(100vw - 80px))}}
 .lab-shell-bar{position:relative;z-index:3;display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:44px;padding:4px 8px 4px 20px;border-bottom:1px solid var(--line);background:rgba(255,255,255,.03)}
 .lab-shell-name{display:inline-flex;align-items:center;gap:11px;overflow:hidden;font-size:14.5px;font-weight:500;letter-spacing:-.01em;white-space:nowrap}
 .lab-tools,.lab-tools>span{display:flex;align-items:center;gap:2px}
@@ -397,17 +401,23 @@ h1 em .w,h2 em .w{background:var(--grad);-webkit-background-clip:text;background
 /* One picture per color theme. Only the matching one is shown, and only that one loads. */
 .for-ember,.for-acid,html[data-theme=ember] .for-aurora,html[data-theme=acid] .for-aurora{display:none!important}
 html[data-theme=ember] .for-ember,html[data-theme=acid] .for-acid{display:block!important}
-.lab-poster img{display:block;width:100%;height:clamp(360px,calc(100svh - 470px),920px);object-fit:cover;transition:scale 1.2s var(--ease),opacity .5s}
+/* As tall as what the heading leaves of the window, but never so tall that the sides are cut off (43.4vw - 17px is the
+   whole photo), and never so low that much is missing at the top and bottom. */
+.lab-poster img{display:block;width:100%;height:clamp(340px,max(100svh - 356px,31vw),min(43.4vw - 17px,1000px));object-fit:cover;transition:scale 1.2s var(--ease),opacity .5s}
 .lab-poster::after{content:'';position:absolute;inset:0;background:radial-gradient(ellipse 34% 46% at 50% 50%,rgba(5,6,11,.42),rgba(5,6,11,.06));transition:opacity .5s}
 .lab-poster:hover img{scale:1.012}
 .lab-poster:hover::after{opacity:.55}
-.lab-poster-play{position:absolute;z-index:1;top:50%;left:50%;display:grid;place-items:center;width:clamp(72px,8vw,104px);aspect-ratio:1;margin:0;translate:-50% -50%;border-radius:50%;color:#05060b;background:var(--ink);box-shadow:0 0 0 10px rgba(244,243,239,.12),0 24px 60px -10px #000;transition:scale .5s var(--ease),box-shadow .5s}
+.lab-poster-play{position:absolute;z-index:1;top:50%;left:50%;display:grid;place-items:center;width:clamp(64px,5.8vw,96px);aspect-ratio:1;margin:0;translate:-50% -50%;border-radius:50%;color:#05060b;background:var(--ink);box-shadow:0 0 0 10px rgba(244,243,239,.12),0 24px 60px -10px #000;transition:scale .5s var(--ease),box-shadow .5s}
 .lab-poster-play svg{margin-left:5px;fill:currentColor}
 .lab-poster:hover .lab-poster-play{scale:1.08;box-shadow:0 0 0 18px rgba(244,243,239,.1),0 24px 60px -10px #000}
 .lab-frame{display:block;width:100%;border:0;background:transparent}
-/* The picture stays on top until the playground behind it has drawn its first frame. */
+/* The picture stays on top until the playground behind it has drawn its first frame. It keeps its size in the taller
+   frame, so its upper and lower edges (--half its height from the middle) fade out. */
+.lab-shell{--half:21.7vw;--soft:linear-gradient(transparent calc(50% - var(--half)),#000 calc(50% - .65*var(--half)),#000 calc(50% + .65*var(--half)),transparent calc(50% + var(--half)))}
 .lab-shell.is-starting .lab-poster{position:absolute;z-index:2;inset:44px 0 0;pointer-events:none}
-.lab-shell.is-starting .lab-poster-image,.lab-shell.is-starting .lab-poster img{height:100%}
+.lab-shell.is-starting .lab-poster{background:color-mix(in srgb,var(--a1) 6%,#07070c)}
+.lab-shell.is-starting .lab-poster :is(.lab-poster-image,picture){height:100%}
+.lab-shell.is-starting .lab-poster img{height:100%;aspect-ratio:auto;object-fit:contain;opacity:.5;-webkit-mask-image:var(--soft);mask-image:var(--soft)}
 .lab-shell.is-starting .lab-poster-play{color:transparent;background:none;box-shadow:inset 0 0 0 3px rgba(244,243,239,.22);animation:none}
 .lab-shell.is-starting .lab-poster-play::after{content:'';position:absolute;inset:0;border-radius:50%;border:3px solid transparent;border-top-color:var(--ink);animation:lab-turn .9s linear infinite}
 .lab-shell.is-ready .lab-poster{opacity:0;transition:opacity .45s}
@@ -556,6 +566,8 @@ html[data-vt=theme] *,html[data-vt=theme] *::before{view-transition-name:none!im
   .article-art{border-right:0;border-bottom:1px solid var(--line)}
   .contact-grid{grid-template-columns:1fr}
   .lab-guide{grid-template-columns:1fr}
+  .lab-poster img{height:auto;aspect-ratio:16/10}
+  .lab-shell{--half:30vw}
   .project-hero.is-portrait{display:block}
   .bento-signature{margin-left:0}
   .footer-bottom{justify-content:flex-start}
@@ -593,8 +605,8 @@ html[data-vt=theme] *,html[data-vt=theme] *::before{view-transition-name:none!im
   .footer-links{gap:22px}
   .lab-shell{--rim:8px;border-radius:18px}
   .lab-shell-bar{padding:4px 6px 4px 14px}
-  .lab-poster img{height:clamp(300px,100vw,520px)}
   .lab-tools button,.lab-tools a{padding:0 10px}
   .lab-tools button span,.lab-tools a span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
-  .lab-intro.has-action{grid-template-columns:1fr}
+  .lab-intro.has-action{grid-template-columns:1fr;row-gap:0}
+  .lab-intro-action{padding-top:22px}
 }

@@ -134,7 +134,7 @@ What the neural network can do, measured with the code that visitors run:
 
 The version before learned from synthetic digits and read 24 to 34% of real ones.
 
-## Playground cards
+## Playground cards and pictures
 
 24 December 2026
 
@@ -143,6 +143,20 @@ The version before learned from synthetic digits and read 24 to 34% of real ones
 - Scrolled to the end, `spaces/` loads 8 photos, the home page 5, and the home page on a phone 3, all of the current theme only. No photo is stretched.
 - Cards work with mouse and keyboard and without scripts. Read aloud, a card's link is the name of the playground, followed by its description.
 - The card of the object detection demo is a photo of the published demo. Taking it revealed that the demo never drew the names of the objects it found; that is fixed in its own repository. Two of the three models in its menu (YOLOv8n and DETR) still don't load.
+
+- The picture on each playground's page has to fit on the first screen. Share of its height that shows there, before and after the wider photos and the compact heading:
+
+  | Window | Before | After |
+  | --- | --- | --- |
+  | 2039x1343 | 78% | 100% |
+  | 1440x860 | 50% | 83% |
+  | 1920x960 | 46% | 74% |
+  | 1536x730 | 36% | 59% |
+  | 1366x650 | 32% | 56% |
+
+  Phones used to show 54% of its width and now show the whole card photo. The play button is on the first screen at all 13 sizes measured.
+- All seven playgrounds launch from their page and fill the window. The picture stays until the playground has drawn its first frame, and its edges fade instead of ending in a line.
+- Pages that were not part of this change are identical pixel for pixel (articles, contact, projects and two project pages, animations off).
 
 ### Remaining verification
 

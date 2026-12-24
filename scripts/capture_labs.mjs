@@ -22,7 +22,7 @@ const THEMES = ['aurora', 'ember', 'acid'];
 const LABS = {
   'k-means': { wait: 700, type: 24, before: 'lab.still(); lab.finishAll()' },
   'gradient-descent-visualizer': { wait: 900, type: 24, before: 'lab.setPlaying(false); lab.seek(lab.total)', card: 'lab.setPlaying(false); lab.seek(lab.total); lab.pose.zoom = 1.12; lab.redraw()' },
-  'pca-dimensionality-reduction': { state: 's=penguins&z=1', wait: 700, type: 24, before: `${turnPenguins()} lab.zoom = .84`, card: `${turnPenguins()} lab.zoom = 1.08` },
+  'pca-dimensionality-reduction': { state: 's=penguins&z=1', wait: 700, type: 24, before: `${turnPenguins()} lab.zoom = 1.04`, card: `${turnPenguins()} lab.zoom = 1.08` },
   'decision-tree-builder': { wait: 700, type: 25, before: 'lab.still()' },
   'neural-network-playground': { wait: 700, type: 16, before: 'lab.still()' },
   'attention-visualization': { wait: 500, type: 25, before: "lab.openScene(lab.sceneOf('tie')); lab.still()" },
@@ -30,11 +30,12 @@ const LABS = {
 };
 // The flat map, seen from above at an angle, with the cloud still standing on it.
 function turnPenguins() { return 'lab.still(); lab.facing = lab.after(lab.spun(0, 1, 0, .55), lab.after(lab.spun(1, 0, 0, -.62), lab.facingMap("12")));'; }
-// Every file is `<slug>-<theme><suffix>.webp`. scale: its size relative to WIDTH x DENSITY.
-const WIDTH = 1280, DENSITY = 1.5;
+// Every file is `<slug>-<theme><suffix>.webp` and `width * density * scale` pixels wide.
+// The page's photo is so wide because it has to fit on a laptop's first screen, below the heading. A low window still
+// crops it, by up to a quarter of its height, so `air` keeps the subject away from the upper and lower edge.
 const PICTURES = [
-  { height: 720, files: [{ suffix: '', scale: 1, quality: 82 }, { suffix: '-small', scale: .5, quality: 78 }] },
-  { height: 800, files: [{ suffix: '-card', scale: 1600 / 1920, quality: 80 }, { suffix: '-card-small', scale: 800 / 1920, quality: 80 }], isCard: true },
+  { width: 1440, height: 626, density: 5 / 3, air: '3.8em 2.4em', files: [{ suffix: '', scale: 1, quality: 80 }, { suffix: '-small', scale: .6, quality: 80 }] },
+  { width: 1280, height: 800, density: 5 / 4, files: [{ suffix: '-card', scale: 1, quality: 80 }, { suffix: '-card-small', scale: .5, quality: 80 }], isCard: true },
 ];
 
 const sleep = ms => new Promise(resolve => setTimeout(resolve, ms));
@@ -80,18 +81,19 @@ try {
   // One tab per theme, side by side.
   await Promise.all(THEMES.map(async theme => {
     const { send, run, problems } = await openTab();
-    for (const slug of list) for (const { height, files, isCard } of PICTURES) {
+    for (const slug of list) for (const { width, height, density, air, files, isCard } of PICTURES) {
       const lab = LABS[slug], script = isCard && lab.card || lab.before;
-      await send('Emulation.setDeviceMetricsOverride', { width: WIDTH, height, deviceScaleFactor: DENSITY, mobile: false });
+      await send('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: density, mobile: false });
       await send('Page.bringToFront'); await send('Page.navigate', { url: `${base}/__frame` }); await sleep(300); problems.length = 0;
       // In a frame, because that is how visitors see it. motion=off skips the opening animation.
       await run(`new Promise(ok => { const f = document.querySelector('iframe'); f.onload = ok; f.src = '/labs/${slug}.html?motion=off&panels=none&theme=${theme}&room=${height}#${lab.state || ''}'; })`);
       await sleep(600);
-      if (isCard) { await run(`frames[0].document.querySelector('.studio').style.fontSize = '${lab.type}px'; void frames[0].dispatchEvent(new Event('resize'))`); await sleep(500); }
+      const look = isCard ? { fontSize: `${lab.type}px` } : { padding: air };
+      await run(`Object.assign(frames[0].document.querySelector('.studio').style, ${JSON.stringify(look)}); void frames[0].dispatchEvent(new Event('resize'))`); await sleep(500);
       if (script) await run(`void frames[0].eval(${JSON.stringify(script)})`);
       await sleep(lab.wait);
       for (const { suffix, scale, quality } of files) {
-        const { data } = await send('Page.captureScreenshot', { format: 'webp', quality, clip: { x: 0, y: 0, width: WIDTH, height, scale } });
+        const { data } = await send('Page.captureScreenshot', { format: 'webp', quality, clip: { x: 0, y: 0, width, height, scale } });
         const file = path.join(OUT, `${slug}-${theme}${suffix}.webp`); writeFileSync(file, Buffer.from(data, 'base64')); notes.push(`${path.relative(ROOT, file)}  ${Math.round(statSync(file).size / 1024)} KB`);
       }
       if (problems.length) failed.push(`${slug} (${theme}): ${problems[0]}`);
