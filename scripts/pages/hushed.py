@@ -18,7 +18,7 @@ PAGE = dict(
     preview='The report of hushed: a script finished normally, but three errors were swallowed. Each is listed with the lines where it was raised and caught.',
     walk=dict(steps=[
         dict(name='A script that looks fine', show='window', title='Terminal', file='hushed/plain.txt', pace=420, time=7, note=RAN,
-             text='A small data job. It prints a warning, says “done”, and exits with 0, the code for success. Nothing suggests that three things went wrong.'),
+             text='A small data job. It prints one warning, says “done”, and exits with 0, the code for success. In fact, three things went wrong on the way.'),
         dict(name='What the code hides', show='window', code=True, title='examples/pipeline.py, lines 15 to 35', body=excerpt(CODE, 15, 35), pace=60, time=10, marks=['except Exception:', 'except Exception as e:', 'return {"currency": "USD"}', 'return None', 'return 0.0'],
              text='<code>except Exception</code> catches whatever happens. One block replaces a missing file with defaults, one drops rows that can’t be read, and one prints a message without saying which row it means.'),
         dict(name='Run it with hushed', show='window', title='Terminal', file='hushed/run.txt', lines=(1, 17), pace=170, time=12, note=RAN, marks=['3 errors were swallowed', 'FileNotFoundError', 'JSONDecodeError', 'ValueError'],
