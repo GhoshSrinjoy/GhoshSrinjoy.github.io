@@ -24,8 +24,8 @@ from pathlib import Path
 
 LLAMA = Path(os.environ.get('LLAMA_CPP', ''))
 PLAIN = ['Q8_0', 'Q6_K', 'Q5_K_M', 'Q4_K_M', 'Q4_K_S', 'Q4_0', 'Q3_K_M', 'Q2_K']
-# The importance matrix changes how the K and I levels round. Q8_0 ignores it.
-WEIGHTED = ['Q5_K_M', 'Q4_K_M', 'Q4_K_S', 'IQ4_XS', 'Q3_K_M', 'Q2_K']
+# The importance matrix changes how all levels round except Q8_0, which ignores it.
+WEIGHTED = ['Q5_K_M', 'Q4_K_M', 'Q4_K_S', 'Q4_0', 'IQ4_XS', 'Q3_K_M', 'Q2_K']
 PORT = 8198
 
 

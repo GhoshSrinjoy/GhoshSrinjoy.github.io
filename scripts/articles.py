@@ -228,13 +228,9 @@ def same_size():
 
 
 def four_bit_levels():
-    """The levels people compare with Q4_K_M. The published UD file only comes with an importance matrix."""
-    rows = []
-    for level in ('UD-Q4_K_XL', 'Q4_K_M', 'Q4_K_S', 'Q4_0', 'IQ4_XS'):
-        plain, weighted = (None, level) if level.startswith('UD-') else (level, level + '+imatrix')
-        shown = [percent(changed(name), 1) if name in BIG['levels'] else '–' for name in (plain, weighted)]
-        rows.append([level, f"{gigabytes(plain if plain in BIG['levels'] else weighted):.2f} GB", *shown])
-    return rows
+    """The levels people compare with Q4_K_M, all made with an importance matrix."""
+    levels = ('UD-Q4_K_XL', 'Q4_K_M+imatrix', 'Q4_K_S+imatrix', 'Q4_0+imatrix', 'IQ4_XS+imatrix')
+    return [[level.split('+')[0], f'{gigabytes(level):.2f} GB', percent(changed(level), 1), f'{solved(level):,}'] for level in levels]
 
 
 def costs_quantization():
@@ -243,15 +239,16 @@ def costs_quantization():
     drop = lambda level: solved('Q8_0') - solved(level)
     share = lambda level, kind: percent(BIG['levels'][level]['formats'][kind])
     one_in = lambda level, model=BIG: number_word(round(1 / changed(level, model)))
-    faster = lambda device: percent(per_second('Q4_K_M', device) / per_second('Q8_0', device) - 1)
+    faster, = {round(per_second('Q4_K_M', device) / per_second('Q8_0', device) * 10 - 10) * 10 for device in ('gpu', 'cpu')}
     on_card = lambda context: f'{BIG["levels"]["Q4_K_M"]["memory"][str(context)] * 2**20 / 1e9:.1f} GB'
     cut = {level: BIG['levels'][level]['cut_off'] for level in STEPS}
     # What the text says about the numbers, so that it can't go stale unnoticed.
     assert max(best) - min(best) <= 3 and all(swaps('BF16', level)[2] > .1 for level in STEPS[:3]), 'Q8_0, Q6_K and Q5_K_M are no longer equal to the original'
     assert 0 < drop('Q4_K_M') < drop('Q3_K_M') < drop('Q2_K') and luck < .05 and swaps('BF16', 'Q4_K_M')[2] < .01, 'the order of the levels has changed'
     assert all(swaps(level, level + '+imatrix')[2] < .01 and solved(level) < solved(level + '+imatrix') for level in ('Q3_K_M', 'Q2_K')), 'what the importance matrix does for the small levels'
-    assert all(swaps('Q4_K_M+imatrix', level)[2] > .1 for level in ('IQ4_XS+imatrix', 'UD-Q4_K_XL')) and abs(changed('UD-Q4_K_XL') - changed('Q4_K_M+imatrix')) < .005, 'the 4-bit levels with an importance matrix are no longer about equal'
-    assert changed('Q4_K_M') < changed('Q4_K_S') < changed('Q4_0') and smaller('Q4_K_S', 'Q4_K_M') == smaller('Q4_0', 'Q4_K_M'), 'the 4-bit levels without a matrix'
+    four = ('UD-Q4_K_XL', 'Q4_K_M+imatrix', 'Q4_K_S+imatrix', 'Q4_0+imatrix', 'IQ4_XS+imatrix')
+    assert all(swaps(one, other)[2] > .05 for one in four for other in four if one != other), 'the 4-bit levels with an importance matrix are no longer about equal in the math test'
+    assert changed('Q4_K_M') < changed('Q4_K_S') < changed('Q4_0'), 'the 4-bit levels without a matrix'
     assert all(per_second('Q8_0', device) < per_second('Q4_K_M', device) < per_second('IQ4_XS+imatrix', device) for device in ('gpu', 'cpu')) and per_second('Q3_K_M', 'gpu') < per_second('Q4_K_M', 'gpu'), 'the order of the speeds'
     assert solved('Q2_K') < solved('Q8_0', MIDDLE) < solved('Q2_K+imatrix') and solved('Q8_0', MIDDLE) < solved('Q3_K_M'), 'which of the files of the same size wins'
     assert cut['Q8_0'] < cut['Q3_K_M'] < cut['Q2_K'], 'the weaker files no longer run on for longer'
@@ -312,10 +309,10 @@ def costs_quantization():
             ('text', f'The fewer bits there are, the more it helps. In the math test, Q3_K_M went from {solved("Q3_K_M"):,} solved problems to {solved("Q3_K_M+imatrix"):,}, and Q2_K from {solved("Q2_K"):,} to {solved("Q2_K+imatrix"):,}.'),
             ('text', f'So if two files have the same level, take the one with an importance matrix. Many publishers on Hugging Face use one and say so in the description. In the names of the files by mradermacher, {link("https://huggingface.co/mradermacher/model_requests", "“i1” stands for it")}. Some also list the matrix itself, for example as <code>imatrix_unsloth.gguf_file</code>. You only need that file to make new levels, not to run the model.'),
             ('heading', 'Q4_K_M, Q4_K_S, or Q4_K_XL?'),
-            ('text', 'They all store most weights with 4 bits. What they do with the rest makes the difference:'),
-            ('table', 'The 4-bit levels compared', ['Level', 'Size', 'Next word changed', 'With an importance matrix'], four_bit_levels(), 'Qwen3 4B Instruct. A dash means that this combination wasn’t measured.'),
-            ('text', f'With an importance matrix, the choice between them hardly matters. UD-Q4_K_XL is {percent(gigabytes("UD-Q4_K_XL") / gigabytes("Q4_K_M") - 1)} larger than Q4_K_M and changes about as many words. In the math test, it solved {solved("UD-Q4_K_XL"):,} problems, IQ4_XS {solved("IQ4_XS+imatrix"):,}, and Q4_K_M {solved("Q4_K_M+imatrix"):,}. Differences that small can be luck.'),
-            ('text', f'Without a matrix, Q4_K_M is the best of them. Q4_K_S and Q4_0 save only {smaller("Q4_K_S", "Q4_K_M")} of the space and change more words.'),
+            ('text', 'They all store most weights with 4 bits and differ in what they do with the rest:'),
+            ('table', 'The 4-bit levels compared', ['Level', 'Size', 'Next word changed', 'Math problems solved'], four_bit_levels(), f'Qwen3 4B Instruct, all with an importance matrix, out of {PROBLEMS:,} problems.'),
+            ('text', f'With an importance matrix, the choice between them hardly matters. The results of the math test are so close that the differences can be luck, although Q4_K_S and IQ4_XS are {smaller("Q4_K_S", "Q4_K_M")} and {smaller("IQ4_XS+imatrix", "Q4_K_M")} smaller than Q4_K_M.'),
+            ('text', f'Without a matrix, Q4_K_M stays closest to the original. It changes {percent(changed("Q4_K_M"), 1)} of the next words, Q4_K_S {percent(changed("Q4_K_S"), 1)}, and Q4_0 {percent(changed("Q4_0"), 1)}.'),
             ('heading', 'Do small models lose more?'),
             ('text', f'Yes. At every level, Qwen3 0.6B changes about twice as many next words as Qwen3 4B. At Q4_K_M, it is one in {one_in("Q4_K_M", SMALL)}, compared with one in {one_in("Q4_K_M")}.'),
             ('chart', 'How often the next word changes, by model size', small_and_large(), 'Without an importance matrix. The 4B model is a newer version, which may play a part.'),
@@ -323,16 +320,16 @@ def costs_quantization():
             ('text', f'Among larger models, the size hardly matters. When the K levels came out in 2023, {link(k_levels, "their developer tested models")} with 7 to 65 billion weights. In relation to the original, the largest lost about as much as the smallest.'),
             ('heading', 'Is a big model at Q2 better than a small one at Q8?'),
             ('text', 'It depends on how the file was made. These four are of about the same size:'),
-            ('chart', 'Few bits or a small model', same_size(), f'Out of {PROBLEMS:,} problems. The 4B model is also the newer version, so not all of its lead comes from its size.'),
+            ('chart', 'Few bits or a small model', same_size(), f'Out of {PROBLEMS:,} problems. The 4B model is also the newer version, so not all of its lead comes from its size. The 1.7B model has a thinking mode, which was switched off.'),
             ('text', f'Without an importance matrix, Q2_K ruined the big model so much that the small one won. With a matrix, the big one won, although its file is {percent(1 - gigabytes("Q2_K+imatrix") / gigabytes("Q8_0", MIDDLE))} smaller. At Q3_K_M, it won even without one.'),
             ('text', f'Q2 remains a gamble, though. Even with a matrix, {BIG["levels"]["Q2_K+imatrix"]["cut_off"]} answers of the big model were still going at the limit. With the small model, it was {MIDDLE["levels"]["Q8_0"]["cut_off"]}. So take the larger model if you can run it at Q3 or higher.'),
             ('heading', 'Does a smaller file run faster?'),
             ('text', 'Mostly. To write a word, the computer has to fetch every weight from memory, so a smaller file means less to fetch. But the weights also have to be unpacked, and that takes longer in some formats than in others.'),
             ('chart', 'Tokens written per second', speed_meters(), 'Qwen3 4B Instruct, one answer at a time, on an Nvidia RTX 3090 and an Intel Core i7-13700K. Each column has its own scale.'),
-            ('text', f'Q4_K_M was {faster("gpu")} faster than Q8_0 on the graphics card and {faster("cpu")} faster on the processor. Q3_K_M shows the limits: on the graphics card, it was slower than Q4_K_M, although its file is smaller. {link(speeds, "The table in llama.cpp’s documentation")} shows no gain either. For Llama 3.1 8B, it lists 72 tokens per second for both.'),
-            ('text', f'Where the model runs matters more than the level, though. With Q4_K_M, the graphics card wrote {per_second("Q4_K_M", "gpu") / per_second("Q4_K_M", "cpu"):.0f} times as many tokens per second as the processor. So a smaller file helps most when it lets the whole model fit onto the card.'),
+            ('text', f'Q4_K_M was about {faster}% faster than Q8_0, both on the graphics card and on the processor. Q3_K_M shows the limits: on the graphics card, it was slower than Q4_K_M, although its file is smaller. {link(speeds, "The table in llama.cpp’s documentation")} shows no gain either. For Llama 3.1 8B, it lists 72 tokens per second for both.'),
+            ('text', f'Where the model runs matters more than the level, though. With Q4_K_M, the graphics card wrote about {per_second("Q4_K_M", "gpu") / per_second("Q4_K_M", "cpu"):.0f} times as many tokens per second as the processor. So a smaller file helps most when it lets the whole model fit onto the card.'),
             ('heading', 'How this was measured'),
-            ('text', f'Everything ran on one PC with an Nvidia RTX 3090 and {link(llama, "llama.cpp")} from October 2026. All files were made from the same original with 16 bits per weight, except UD-Q4_K_XL, which was downloaded. The {BIG["positions"]:,} places come from the test part of WikiText-2, a collection of Wikipedia articles. “Word” is a simplification there: the model predicts tokens.'),
+            ('text', f'Everything ran on one PC with an Nvidia RTX 3090 and {link(llama, "llama.cpp")} from October 2026. The files were made from each model’s original with 16 bits per weight. Only UD-Q4_K_XL and Qwen3 1.7B were downloaded ready-made. The {BIG["positions"]:,} places come from the test part of WikiText-2, a collection of Wikipedia articles. “Word” is a simplification there: the model predicts tokens.'),
             ('text', f'The math problems are the test part of GSM8K. The model was told to think step by step, and it always wrote its most likely word instead of drawing one at random. The last number in each answer counts. Each speed is the middle value of three rounds. The importance matrix was made from {link("https://gist.github.com/bartowski1182/82ae9b520227f57d79ba04add13d0d0d", "a public collection of sample texts")}.'),
             ('text', f'The {link(ON_GITHUB + "gguf-levels", "script and every number")} are on GitHub. You can run it on other models.'),
             ('heading', 'Sources'),
