@@ -134,6 +134,16 @@ What the neural network can do, measured with the code that visitors run:
 
 The version before learned from synthetic digits and read 24 to 34% of real ones.
 
+## Playground cards
+
+24 December 2026
+
+- The home page and `spaces/` show photos of the playgrounds instead of line drawings, in the visitor's color theme. They were looked at in all three themes and at the size they have on a card.
+- Checked in Chrome at 2039x1343, 1440x860, 1366x650 and 900x1180 and in phone emulation at 390x844: two large pictures in the first screen of `spaces/`, no gap in the last row, no sideways scrolling.
+- Scrolled to the end, `spaces/` loads 8 photos, the home page 5, and the home page on a phone 3, all of the current theme only. No photo is stretched.
+- Cards work with mouse and keyboard and without scripts. Read aloud, a card's link is the name of the playground, followed by its description.
+- The card of the object detection demo is a photo of the published demo. Taking it revealed that the demo never drew the names of the objects it found; that is fixed in its own repository. Two of the three models in its menu (YOLOv8n and DETR) still don't load.
+
 ### Remaining verification
 
 - Safari, Firefox and real phones were not tested. Touch was emulated.

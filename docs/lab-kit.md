@@ -113,7 +113,12 @@ const k = clamp(Number(SGLab.saved.get('k')) || 3, 2, 8);          // on load; u
 
 ### Pictures
 
-`node scripts/capture_labs.mjs <slug>` photographs a lab once per color theme for the page of the lab and for the cards, and saves the results in `assets/labs/`. The lab opens with `?panels=none`, which leaves only the stage; anything that makes no sense in a still picture gets the class `handle`. Run the script again after changing how a lab looks when it opens. Add new labs to `LABS` in the script and write their `picture` description in `scripts/content.py`.
+`node scripts/capture_labs.mjs <slug>` photographs a lab once per color theme and saves the results in `assets/labs/`. The lab opens with `?panels=none`, which leaves only the stage; anything that makes no sense in a still picture gets the class `handle`. There are two kinds of photos, each in two sizes:
+
+- `<slug>-<theme>.webp` (16:9) stands on the page of the lab until it is launched. It looks like the lab when it opens.
+- `<slug>-<theme>-card.webp` (16:10) stands on the cards. A card is only about 420 pixels wide on a laptop, so this one is taken with larger text: `type` in the script sets the text size, and everything on the stage grows with it. `card` runs a different script before the photo, for example to move the camera closer.
+
+Run the script again after changing how a lab looks when it opens. It reports script errors in the labs. Add new labs to `LABS` in the script, and write their `picture` description and the line for the `card` in `scripts/content.py`.
 
 `window.lab` exposes a lab's state and main functions, for the picture script and for the checks in `docs/verification.md`.
 

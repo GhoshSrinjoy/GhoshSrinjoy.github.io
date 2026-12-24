@@ -38,5 +38,10 @@
     "source": "https://sites.google.com/view/srinjoy-ghosh/spaces/attention-vizualization",
     "file": "labs/attention-visualization.html",
     "kind": "playground written anew on the lab kit in December 2026; it shares only its topic with the original embedded application"
+  },
+  {
+    "source": "https://ghoshsrinjoy.github.io/object-detect-demo/",
+    "file": "assets/labs/object-detection-card.webp",
+    "kind": "photo of the published demo with its default model (COCO-SSD), taken on 24 December 2026. The boxes, names and percentages are the demo's own. A still photo stood in for the camera: https://stocksnap.io/photo/laptop-macbook-SSGTHB82F6 by Leeroy, public domain (CC0)"
   }
 ]

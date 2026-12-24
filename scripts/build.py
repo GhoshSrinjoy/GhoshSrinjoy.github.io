@@ -47,6 +47,8 @@ SECTION_TITLES = {
 SITE_URL = 'https://ghoshsrinjoy.github.io/'
 # Google Analytics web stream for SITE_URL (a G- measurement ID, not the numeric property ID).
 GA_MEASUREMENT_ID = 'G-VJ1ZCYY7J7'
+# How wide the photo on a card gets, large and small, so that browsers load the right file (see "Cards" in styles.css).
+CARD_SIZES = ['(max-width:620px) calc(100vw - 40px), 48vw', '(max-width:620px) calc(100vw - 40px), (max-width:1100px) 48vw, 32vw']
 # Link preview image (1200x630) shown when a page is shared; social sites need an absolute URL.
 OG_IMAGE = SITE_URL+'assets/og-image.png'
 GA_TAG = (
@@ -104,38 +106,15 @@ def split_chars(text, start=0):
     return ''.join(f'<span class="ch" style="--i:{start+i}">{E(c)}</span>' for i, c in enumerate(text))
 
 def diagram(kind):
+    """The drawings on the articles page: 'clusters' or 'quantization'."""
     rng = random.Random(11)
     shapes = ['<path d="M20 180H460M20 120H460M20 60H460M80 20V220M160 20V220M240 20V220M320 20V220M400 20V220" class="diagram-grid"/>']
-    if kind in ('clusters','pca'):
+    if kind=='clusters':
         for cx,cy,color in [(125,88,'cyan'),(270,163,'pink'),(355,66,'yellow')]:
             for _ in range(23):
                 x,y=rng.gauss(cx,25),rng.gauss(cy,19)
-                if kind=='pca': x,y=x*.8+40,y*.36+x*.26
                 shapes.append(f'<circle cx="{x:.1f}" cy="{y:.1f}" r="2.6" class="dot {color}"/>')
-            if kind=='clusters': shapes.append(f'<circle cx="{cx}" cy="{cy}" r="38" class="cluster-ring {color}"/>')
-        if kind=='pca': shapes.append('<path d="M58 198 423 42" class="chart-line"/>')
-    elif kind in ('network','tree'):
-        nodes=[(240,42),(135,105),(345,105),(80,184),(188,184),(298,184),(409,184)]
-        for a,b in [(0,1),(0,2),(1,3),(1,4),(2,5),(2,6)]:
-            x,y=nodes[a];u,v=nodes[b]
-            shapes.append(f'<path d="M{x} {y}L{u} {v}" class="chart-line"/>')
-        for x,y in nodes: shapes.append(f'<rect x="{x-16}" y="{y-10}" width="32" height="20" rx="6" class="chart-node"/>')
-    elif kind=='contour':
-        for i in range(8):
-            shapes.append(f'<ellipse cx="240" cy="125" rx="{35+i*22}" ry="{14+i*10}" transform="rotate(-18 240 125)" class="cluster-ring cyan"/>')
-        shapes.append('<path d="m80 55 90 130 125-90-88 53 49-17-16-6" class="trajectory"/><circle cx="240" cy="125" r="5" class="dot pink"/>')
-    elif kind=='manifold':
-        for i in range(34):
-            t=i/5
-            for j in range(9):
-                x=240+(18+t*13)*math.cos(t)+j*5
-                y=110+(12+t*7)*math.sin(t)-j*3
-                shapes.append(f'<circle cx="{x:.2f}" cy="{y:.2f}" r="2" class="dot {"pink" if i>18 else "cyan"}"/>')
-    elif kind=='attention':
-        for i in range(7):
-            for j in range(7):
-                opacity= .15+.8/(1+abs(i-j))
-                shapes.append(f'<rect x="{128+i*30}" y="{20+j*30}" width="25" height="25" rx="5" class="heat" opacity="{opacity:.3f}"/>')
+            shapes.append(f'<circle cx="{cx}" cy="{cy}" r="38" class="cluster-ring {color}"/>')
     elif kind=='quantization':
         points=' '.join(f'{40+i*4},{120-math.sin(i/12)*60}' for i in range(100))
         shapes.append(f'<polyline points="{points}" class="cluster-ring pink"/>')
@@ -144,8 +123,7 @@ def diagram(kind):
             y=round((120-math.sin(i*10/12)*60)/25)*25
             pts.extend([(40+i*38,y),(78+i*38,y)])
         shapes.append('<polyline points="'+' '.join(f'{x},{y}' for x,y in pts)+'" class="chart-line"/>')
-    else:
-        shapes.append('<path d="M120 75V40h40M320 40h40v35M360 165v35h-40M160 200h-40v-35" class="chart-line"/><rect x="179" y="76" width="100" height="109" rx="8" class="cluster-ring pink"/><path d="M130 120h220" class="trajectory"/>')
+    else: raise ValueError(f'No drawing for {kind}')
     return '<svg viewBox="0 0 480 240" fill="none" aria-hidden="true">'+''.join(shapes)+'</svg>'
 
 def external(url, label, cls='text-link'):
@@ -174,20 +152,27 @@ def project_card(p, i, pre='../', compact=False):
       {more}{demo}<a class="card-link" href="{E(repo)}" target="_blank" rel="noopener noreferrer"><span>View repository</span><span class="arrow-circle">{icon('arrow',17)}</span></a>
     </article>'''
 
-def lab_picture(slug, prefix, alt, sizes):
+def lab_picture(slug, prefix, alt, sizes, card=False):
     """The playground itself, photographed once per color theme by scripts/capture_labs.mjs. CSS shows the one that
-    matches the visitor's theme, and lazy loading leaves the hidden ones unloaded."""
-    folder=f'{prefix}assets/labs/{slug}'
-    return ''.join(f'<img class="for-{theme}" src="{folder}-{theme}-small.webp" srcset="{folder}-{theme}-small.webp 960w, {folder}-{theme}.webp 1920w" sizes="{sizes}" width="1920" height="1080" alt="{E(alt)}" loading="lazy" decoding="async">' for theme,_ in THEMES)
+    matches the visitor's theme, and lazy loading leaves the hidden ones unloaded. Cards have photos of their own."""
+    folder,kind=f'{prefix}assets/labs/{slug}','-card' if card else ''
+    small,large,height=(800,1600,1000) if card else (960,1920,1080)
+    return ''.join(f'<img class="for-{theme}" src="{folder}-{theme}{kind}-small.webp" srcset="{folder}-{theme}{kind}-small.webp {small}w, {folder}-{theme}{kind}.webp {large}w" sizes="{sizes}" width="{large}" height="{height}" alt="{E(alt)}" loading="lazy" decoding="async">' for theme,_ in THEMES)
 
-def has_pictures(slug): return all((ROOT/'assets'/'labs'/f'{slug}-{theme}{size}.webp').exists() for theme,_ in THEMES for size in ('','-small'))
+def unbroken(text):
+    """Names with a hyphen in them stay on one line: K-Means, t-SNE."""
+    return re.sub(r'\b(?:K-Means|t-SNE)\b',r'<span class="unbroken">\g<0></span>',E(text))
 
-def lab_card(lab, i, prefix, ext=False):
-    href=lab['url'] if ext else prefix+'spaces/'+lab['slug']+'/'
-    attrs=' target="_blank" rel="noopener noreferrer"' if ext else ''
-    name='lab-external' if ext else 'lab-'+lab['slug']
-    action='Open external demo' if ext else 'Launch playground'
-    return f'''<a class="lab-card surface" href="{E(href)}"{attrs} data-spotlight data-tilt data-reveal data-cursor="Open"><div class="lab-visual" style="view-transition-name:{name}">{diagram(lab['visual'])}<span class="lab-number mono">Experiment {i:02}</span></div><div class="lab-copy"><span class="category-label">{E(lab['kind'])}</span><h3>{E(lab.get('short',lab['title']))}</h3><p>{E(lab['description'])}</p><span class="lab-action"><span>{action}</span><span class="arrow-circle">{icon('arrow',17)}</span></span></div></a>'''
+def lab_card(lab, prefix, sizes, large=False, heading='h2'):
+    """A photo of the playground and what it does. The external demo has one photo for all themes."""
+    slug=lab.get('slug') or slugify(lab['short'])
+    if 'url' in lab:
+        link,ico,verb=f'href="{E(lab["url"])}" target="_blank" rel="noopener noreferrer"','arrow','Open'
+        photo=f'<img src="{prefix}assets/labs/{lab["image"]}" width="960" height="600" alt="{E(lab["picture"])}" loading="lazy" decoding="async">'
+    else:
+        link,ico,verb=f'href="{prefix}spaces/{slug}/"','arrow-right','Play'
+        photo=lab_picture(slug,prefix,lab['picture'],sizes,True)
+    return f'''<a class="lab-card surface{' is-large' if large else ''}" {link} aria-labelledby="{slug}-name" aria-describedby="{slug}-text" data-spotlight data-tilt data-reveal data-cursor="{verb}"><div class="lab-visual" style="view-transition-name:lab-{slug}">{photo}</div><div class="lab-copy"><div><span class="category-label">{E(lab['kind'])}</span><{heading} id="{slug}-name">{unbroken(lab['short'])}</{heading}><p id="{slug}-text">{unbroken(lab['card'])}</p></div><span class="arrow-circle">{icon(ico,18)}</span></div></a>'''
 
 def section_head(number, label, title, link=''):
     return f'<div class="section-head"><div><span class="eyebrow" data-reveal><b>{number}</b>{label}</span><h2 data-split>{split_words(title)}</h2></div>{link}</div>'
@@ -263,7 +248,7 @@ def write(path, html):
 def home():
     by_repo={p['repo']:p for p in PROJECTS}
     selected=''.join(project_card(by_repo[repo],i+1,'',True) for i,repo in enumerate(FEATURED))
-    labcards=''.join(lab_card(LABS[i],i+1,'') for i in [0,3,6])
+    labcards=''.join(lab_card(lab,'',CARD_SIZES[i>1],i<2,'h3') for i,lab in enumerate(LABS[:5]))
     stack=[]
     for p in PROJECTS:
         for t in p['tags']:
@@ -287,7 +272,7 @@ def home():
       <div class="bento-item bento-place surface" data-spotlight data-reveal>{icon('location',22)}<span class="category-label">Based in</span><strong>Nuremberg, Germany</strong><span class="local-time mono" data-local-time></span></div>
       <div class="bento-item bento-focus surface" data-spotlight data-reveal><span class="category-label">Focus areas</span><div class="expertise-tags"><span>Agent systems</span><span>Multimodal RAG</span><span>Model optimization</span><span>Applied ML</span></div><p class="bento-signature">Agents. Models. <em>Real-world systems.</em></p></div>
     </div></section>
-    <section class="section container">{section_head('03','Experimental spaces','Less theory. <em>More tinkering.</em>', '<a class="text-link" href="spaces/" data-reveal>Explore all spaces'+icon('arrow',18)+'</a>')}<p class="section-intro" data-reveal>Draw, adjust, run, repeat. Get a feel for the algorithms behind intelligent systems.</p><div class="lab-grid">{labcards}</div></section>
+    <section class="section container is-wide">{section_head('03','Experimental spaces','Less theory. <em>More tinkering.</em>', '<a class="text-link" href="spaces/" data-reveal>Explore all spaces'+icon('arrow',18)+'</a>')}<p class="section-intro" data-reveal>Draw, adjust, run, repeat. Get a feel for the algorithms behind intelligent systems.</p><div class="lab-gallery is-short">{labcards}</div></section>
     <section class="section container">{section_head('04','Field notes','Making complex things <em>click.</em>')}<div class="article-list">{article_rows}</div></section>
     <section class="container"><div class="contact-cta surface" data-spotlight data-reveal><div class="cta-orb" aria-hidden="true"></div><span class="eyebrow">Have something in mind?</span><h2 data-split>{split_words('Let’s build <em>what’s next.</em>')}</h2>{button('Get in touch','contact/')}</div></section>'''
 
@@ -301,9 +286,9 @@ def projects():
     return f'''{intro}<section class="container archive-section"><div class="project-toolbar" data-reveal><div class="filters" role="group" aria-label="Filter projects by category">{filters}</div><label class="search-field">{icon('search',18)}<input id="project-search" type="search" placeholder="Search projects…" aria-label="Search projects"></label></div><div class="results-line mono"><span id="result-count" role="status" aria-live="polite">{len(PROJECTS)} projects</span><span>Code / Experiments / Tools</span></div><div class="project-grid">{cards}</div><div class="empty-state surface" id="empty-state" hidden><h2>No matching projects.</h2><p>Try another keyword or clear the filters.</p>{button('Clear filters','','secondary','arrow-right',' id="clear-filters"')}</div></section>'''
 
 def spaces():
-    cards=''.join(lab_card(l,i+1,'../') for i,l in enumerate(LABS))+lab_card(EXTERNAL_LAB,len(LABS)+1,'../',True)
-    intro=page_intro('02','Learn by doing','Interactive machine learning <em>visualizations.</em>',INTRO_TEXT['Spaces'],True)
-    return f'''{intro}<section class="container archive-section"><div class="results-line mono"><span>{len(LABS):02} local labs + 01 external demo</span><span>No setup. Just explore.</span></div><div class="lab-grid">{cards}</div></section>'''
+    # Two large cards, then rows of three: eight playgrounds leave no gap.
+    cards=''.join(lab_card(lab,'../',CARD_SIZES[i>1],i<2) for i,lab in enumerate(LABS+[EXTERNAL_LAB]))
+    return f'''<section class="container is-wide lab-intro is-gallery"><span class="eyebrow" data-reveal><b>02</b>Learn by doing</span><h1 data-split>{split_words('Interactive machine learning <em>visualizations.</em>')}</h1><p data-reveal>{INTRO_TEXT['Spaces']}</p></section><section class="container is-wide archive-section"><div class="lab-gallery">{cards}</div></section>'''
 
 def articles():
     cards=''.join(f'''<article class="article-feature surface" data-spotlight data-reveal><div class="article-art">{diagram(a['visual'])}<span class="mono">Field notes / {i+1:02}</span></div><div class="article-feature-copy"><span class="category-label">{a['category']} / {a['format']}</span><h2>{a['title']}</h2><p class="article-subtitle">{a['subtitle']}</p><p>{a['description']}</p>{button('Read '+('on Medium' if i==0 else 'and explore'),a['url'],'secondary','arrow',' target="_blank" rel="noopener noreferrer"')}</div></article>''' for i,a in enumerate(ARTICLES))
@@ -335,11 +320,10 @@ def lab_page(lab, i):
     concepts=''.join('<li>'+E(c)+'</li>' for c in lab['concepts'])
     source=f'../../labs/{slug}.html'
     launch=button('Launch playground','','primary','play',f' data-launch-lab="{source}"')
-    # The picture is the playground itself (scripts/capture_labs.mjs). Until one exists, the diagram stands in.
-    poster=lab_picture(slug,'../../',lab['picture'],'100vw') if has_pictures(slug) else diagram(lab['visual'])
+    poster=lab_picture(slug,'../../',lab['picture'],'100vw')
     tools=f'''<div class="lab-tools"><span data-lab-tools hidden><button type="button" data-lab-link>{icon('link',16)}<span aria-live="polite">Copy link</span></button><button type="button" data-lab-full>{icon('expand',16)}<span>Full screen</span></button></span><a href="{source}" target="_blank" rel="noopener">{icon('arrow',16)}<span>New tab</span></a></div>'''
     notes=''.join(f'<p>{n}</p>' for n in how['notes'])
-    keys='<p class="lab-keys">Rest your pointer on any control to see what it does. Press <kbd>H</kbd> to see only the picture, and <kbd>?</kbd> for a list of everything.</p>' if has_pictures(slug) else ''
+    keys='<p class="lab-keys">Rest your pointer on any control to see what it does. Press <kbd>H</kbd> to see only the picture, and <kbd>?</kbd> for a list of everything.</p>'
     explainer=f'''<section class="explainer"><div class="explainer-head"><span class="eyebrow">The idea</span><h2>{E(how['title'])}</h2><p>{how['intro']}</p></div>{step_list(how['steps'])}<div class="explainer-notes">{notes}</div></section>'''
     return f'''<section class="container lab-intro has-action"><div><a class="back-link mono" href="../">{icon('arrow-left',15)}All spaces</a><span class="eyebrow" data-reveal><b>{i+1:02}</b>{lab['kind']}</span><h1 data-split>{split_words(lab['heading'])}</h1><p data-reveal>{E(lab['description'])}</p></div><div class="lab-intro-action" data-reveal>{launch}</div></section><section class="container lab-section"><div class="lab-shell surface"><div class="lab-shell-bar"><span class="lab-shell-name"><span class="status-dot"></span>{E(lab['title'])}</span>{tools}</div><button class="lab-poster" type="button" data-lab-placeholder data-launch-lab="{source}" aria-label="Launch the {E(lab['title'])} playground"><span class="lab-poster-image" style="view-transition-name:lab-{slug}">{poster}</span><span class="lab-poster-play">{icon('play',30)}</span></button><iframe class="lab-frame" title="{lab['title']} interactive playground" data-lab-frame data-height="{lab['height']}" style="height:{lab['height']}px" hidden sandbox="allow-scripts allow-downloads"></iframe><noscript><p><a href="{source}">Open the playground in a new tab.</a></p></noscript></div>{notice}<div class="lab-guide"><div class="surface" data-spotlight data-reveal><h2>Quick start</h2><p>{lab['controls']}</p>{keys}</div><div class="surface" data-spotlight data-reveal><h2>What to look for</h2><ul>{concepts}</ul></div></div>{explainer}{extra}<div class="next-lab"><a class="text-link" href="../">{icon('arrow-left',18)}All experiments</a><a class="text-link" href="../{nextlab['slug']}/">Next: {nextlab['short']}{icon('arrow',18)}</a></div></section>'''
 
