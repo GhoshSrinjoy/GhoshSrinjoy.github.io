@@ -343,7 +343,7 @@ def costs_quantization():
                 f'{link("https://ollama.com/library/qwen3/tags", "Ollama’s model library")}, for the levels it downloads, checked on December 24, 2026',
             ]),
         ],
-        related=[('https://ghoshsrinjoy.github.io/Quantization-with-Playgrounds/', 'Quantize a few numbers yourself')],
+        related=[('https://ghoshsrinjoy.github.io/Quantization-with-Playgrounds/', 'Turn down the bits of a small model yourself'), ('https://ghoshsrinjoy.github.io/Quantization-with-Playgrounds/which-method/', 'GPTQ, AWQ, or GGUF: which one to use')],
     )
 
 

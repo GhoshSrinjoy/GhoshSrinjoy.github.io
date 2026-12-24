@@ -427,7 +427,8 @@ def other_repo_pages():
     # lab). This repo does not build them, but the sitemap at the host root may list them, and the
     # portfolio links to them, so Google should get them in the same list.
     urls=[p['demo'] for p in PROJECTS if p.get('demo')]+[a['url'] for a in ARTICLES]+[EXTERNAL_LAB['url']]
-    return [u[len(SITE_URL):] for u in urls if u.startswith(SITE_URL)]
+    pages=[u[len(SITE_URL):] for u in urls if u.startswith(SITE_URL)]
+    return pages+[p for p in ELSEWHERE_UPDATED if p not in pages]
 
 def sitemap(paths):
     """paths maps each address to the day its content last changed, or None if that isn't known."""

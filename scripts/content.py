@@ -22,8 +22,9 @@ PROFILE = {
 # only trusts it as long as it is true: set it by hand, and leave it alone for design changes. Playgrounds, project pages,
 # and articles carry their own `published` and `updated`.
 UPDATED = {'': '2026-12-24', 'projects/': '2026-12-24', 'spaces/': '2026-12-24', 'articles/': '2026-12-24', 'contact/': '2026-12-24'}
-# The same for the pages on this host that other repositories publish.
-ELSEWHERE_UPDATED = {'Quantization-with-Playgrounds/': '2026-12-24', 'object-detect-demo/': '2026-12-24', 'Image-Editing/': '2026-12-24'}
+# The same for the pages on this host that other repositories publish. The sitemap lists every page named here.
+ELSEWHERE_UPDATED = {**{f'Quantization-with-Playgrounds/{page}': '2026-12-24' for page in ('', 'gptq/', 'awq/', 'smoothquant/', 'llm-int8/', 'qlora/', 'kv-cache/', 'number-formats/', 'which-method/')},
+                     'object-detect-demo/': '2026-12-24', 'Image-Editing/': '2026-12-24'}
 
 # Content is grounded in the original portfolio and the linked project READMEs.
 # Newest work goes first. The home page features projects by repo name (FEATURED in build.py), not by position.
@@ -75,7 +76,7 @@ PROJECT_PAGES = {
                 ('Ask', 'Open a PDF and type a question. You can also select a sentence and ask about just that.'),
                 ('Check the page', 'Follow the links in the answer. A small model can get a detail wrong, and this is the quickest way to notice.'),
             ]),
-            dict(kind='table', heading='Which local model fits your computer?', text='Four models are built in. Each is a compressed file, and <a href="../../articles/gguf-quantization-levels/">this article measures what the compression costs</a>.', columns=['Model', 'Download', 'Computer memory', 'Or graphics memory', 'Good for'], rows=[
+            dict(kind='table', heading='Which local model fits your computer?', text='Four models are built in. Each is a compressed file, and <a href="../../articles/gguf-quantization-levels/">this article measures what the compression costs</a>. A long chat takes extra memory, and <a href="https://ghoshsrinjoy.github.io/Quantization-with-Playgrounds/kv-cache/">this calculator shows how much</a>.', columns=['Model', 'Download', 'Computer memory', 'Or graphics memory', 'Good for'], rows=[
                 ['Qwen3.5 2B', '1.3 GB', '4 GB', '3 GB', 'Older computers. Quick, but simple answers'],
                 ['Qwen3.5 4B', '2.7 GB', '8 GB', '4 GB', 'Most computers, and about 200 languages'],
                 ['Gemma 4 12B', '7.0 GB', '16 GB, on Macs with Apple silicon', '10 GB', 'More thorough answers about long documents'],
@@ -187,8 +188,8 @@ PROJECT_PAGES = {
 # Articles published elsewhere. The ones on this site are in articles.py.
 ARTICLES = [
     dict(title='LLM quantization, explained with playgrounds', category='Language models', action='Open the guide', url='https://ghoshsrinjoy.github.io/Quantization-with-Playgrounds/',
-         photo=dict(file='labs/quantization-guide-card.webp', width=960, height=600, alt='A friendly retro computer with glowing green eyes. A label says that the weights of a 7B model take 3.5 GB.'),
-         card='Quantization stores a model’s numbers with fewer bits, so it needs less memory. See how GPTQ, AWQ, SmoothQuant, and other methods do it, and turn down the bits yourself.'),
+         photo=dict(lab='quantization-guide', alt='A friendly retro computer stands on the 259,328 weights of a small language model. They are glowing dots in flat layers, because each one is rounded to 4 bits.'),
+         card='Quantization stores a model’s numbers with fewer bits, so it needs less memory. Eight playgrounds show how GPTQ, AWQ, SmoothQuant, and other methods do it with the weights of a real model.'),
     dict(title='A comprehensive guide to clustering algorithms', category='Machine learning', action='Read on Medium', url='https://medium.com/@srinjoy.ghosh/a-comprehensive-guide-to-clustering-algorithms-mathematical-foundations-and-practical-applications-f3824a4ff62f',
          photo=dict(lab='k-means', alt='Five groups of points in five colors, separated by K-Means clustering.'),
          card='From centroid and density methods to graph-based ones: the mathematics behind them, their trade-offs, and how to choose one for your data.'),

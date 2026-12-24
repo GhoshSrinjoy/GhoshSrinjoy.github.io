@@ -86,7 +86,7 @@ The texts are in `scripts/articles.py`. Their numbers and charts are read from `
 ## Writing and external demo
 
 - [A comprehensive guide to clustering algorithms](https://medium.com/@srinjoy.ghosh/a-comprehensive-guide-to-clustering-algorithms-mathematical-foundations-and-practical-applications-f3824a4ff62f)
-- [LLM quantization, explained](https://ghoshsrinjoy.github.io/Quantization-with-Playgrounds/), an interactive guide in its own repository. Its card shows the guide's own robot.
+- [LLM quantization, explained](https://ghoshsrinjoy.github.io/Quantization-with-Playgrounds/), an interactive guide with nine pages in its own repository, rebuilt on 24 December 2026. Its card shows the guide's own start page, once per color theme: the robot on the weights of a small model.
 - [Object detection](https://ghoshsrinjoy.github.io/object-detect-demo/), rebuilt in its own repository on 24 December 2026. Its card is a photo of the demo's own sample picture "Traffic" with what the model found in it.
 
 ## Design findings
