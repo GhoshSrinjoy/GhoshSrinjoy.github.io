@@ -5,7 +5,7 @@ A portfolio for Srinjoy Ghosh, AI/ML engineer and researcher. A living aurora ba
 ## Included
 
 - Home and engineering profile, with selected work and writing.
-- The full project archive, with category filters, text search, technology tags, and repository links, plus pages of their own for PDF Chat, Overleaf MCP, and Ghost Job Radar.
+- The full project archive, with category filters, text search, technology tags, and repository links, plus a page for each project. Most of them show step by step how the project works, with real outputs and pictures.
 - Three articles built on measurements in `research/`, plus links to an interactive guide on quantization and an article on clustering.
 - Seven locally hosted interactive ML labs, each with a short explanation of the idea behind it, plus a card for the object detection demo in its own repository.
 - Contact page with email, phone, LinkedIn, and the author's GitHub profile.
@@ -36,7 +36,8 @@ python scripts/build.py
 ```
 
 - `PROJECTS` holds the project cards, in display order. `FEATURED` in `scripts/build.py` picks the three on the home page.
-- A project with a `page` key also gets its own page at `projects/<page>/`, written from `PROJECT_PAGES`. Its screenshots live in `assets/projects/`.
+- A project with a `page` key also gets its own page at `projects/<page>/`. A page with steps is a file in `scripts/pages/`, listed in `SLUGS` there; the older ones are in `PROJECT_PAGES`. `scripts/walk.py` explains the screens a step can show. Pictures live in `assets/projects/`, recorded outputs in `research/projects/`.
+- `node scripts/capture_previews.mjs <page>` makes the picture that appears when someone shares a link. A new page needs an entry in the `PREVIEWS` list of that script.
 - `LABS` holds the playground pages: search title, heading, quick start, and the "how it works" text. A lab with an `old_slug` keeps a redirect at that address, so old links go on working.
 - Titles for the section pages are `SECTION_TITLES` in `scripts/build.py`.
 - `scripts/articles.py` holds the articles on this site. Their numbers and charts are read from the results in `research/`, next to the scripts that made them.

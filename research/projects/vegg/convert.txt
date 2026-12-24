@@ -1,0 +1,7 @@
+#: vegg 1.0.0, the native program, built from github.com/GhoshSrinjoy/vegg at 30bd20c, December 24, 2026
+#: Intel Core i7-13700K with 24 threads, Windows 11
+$ vegg convert export.csv export.parquet
+export.csv -> export.parquet: 2000000 rows, 183.2 MB -> 9.2 MB (19.9x smaller) in 0.09 s [24 threads]
+  note: column 'zip' kept as text: leading zeros or '+' signs would be lost (e.g. '00000')
+  note: column 'phone' kept as text: leading zeros or '+' signs would be lost (e.g. '+4915100000000')
+  note: column 'account': integers exceed int64, stored exactly as decimal(20,0)

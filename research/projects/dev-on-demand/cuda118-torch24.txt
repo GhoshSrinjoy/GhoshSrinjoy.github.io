@@ -1,0 +1,12 @@
+#: The lines of the Dockerfile that depend on the profile, from: dod new demo -p cuda118-torch24
+#: Left out: what is printed if an installation fails.
+#: dod 0.1.0 from github.com/GhoshSrinjoy/Dev-on-Demand at db011e1, December 24, 2026
+# Python: 3.10 | PyTorch: 2.4.1 | CUDA: 11.8
+FROM nvidia/cuda:11.8.0-devel-ubuntu22.04
+
+# Install PyTorch with CUDA support
+RUN uv pip install torch==2.4.1 --index-url https://download.pytorch.org/whl/cu118
+
+# Install GPU kernels
+RUN uv pip install flash-attn==2.6.3 --no-build-isolation
+RUN uv pip install triton==2.3.1

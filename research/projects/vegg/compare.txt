@@ -1,0 +1,31 @@
+#: python benchmarks/compare.py --runs 1, December 24, 2026, Python 3.13, i7-13700K, Windows 11
+#: vegg was installed with pip from its code here, without the native engine, so it used pyarrow. convert.txt has the native program.
+duckdb            2.0.1
+pandas            3.1.2
+polars            2.2.0
+polars-runtime-32 2.2.0
+pyarrow           27.0.0
+vegg              1.0.0
+input: export-2000000.csv, 183.2 MiB, 2,000,000 rows
+
+| | vegg | DuckDB | Polars | pyarrow | pandas |
+|---|---:|---:|---:|---:|---:|
+| time (best of 1) | 8.50 s | 0.60 s | 0.11 s | 0.43 s | 0.50 s |
+| Parquet size | 24.0 MiB | 50.9 MiB | 12.5 MiB | 32.8 MiB | 40.1 MiB |
+| zip codes (leading zeros) changed | 0 | 0 | 200,000 | 200,000 | 200,000 |
+| country codes (`NA` is Namibia) changed | 0 | 0 | 0 | 0 | 285,714 |
+| phone numbers (`+49...`) changed | 0 | 0 | 0 | 2,000,000 | 2,000,000 |
+| 20-digit account numbers changed | 0 | 2,000,000 | 0 | 2,000,000 | 0 |
+| `+05:30` offsets kept | yes | no | yes | no | yes |
+
+Polars: pyarrow cannot read the file (Integers with more than 64 bits not implemented); read back with Polars
+
+messy.csv: 1,000,000 rows, one with a field too many and one with a quote never closed
+
+| tool | result |
+|---|---|
+| vegg | 999,998 rows written, 2 malformed rows set aside in messy-vegg.parquet.rejected.csv |
+| DuckDB | error: Invalid Input Error: CSV Error on Line: 300002 Original Line: 300000,user300000, |
+| Polars | error: found more fields than defined in 'Schema' Consider setting 'truncate_ragged_lin; left a broken file of 0 bytes |
+| pyarrow | error: CSV parse error: Expected 4 columns, got 5: 300000,user300000,Paris,1.50,EXTRA |
+| pandas | error: Error tokenizing data. C error: Expected 4 fields in line 300002, saw 5 |

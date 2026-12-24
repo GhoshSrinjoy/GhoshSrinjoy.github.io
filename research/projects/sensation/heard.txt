@@ -1,0 +1,16 @@
+#: How the speech model of SENSATION-Voice-assistant (785cdbc) hears spoken commands, December 24, 2026.
+#: The sentences were spoken into files by the two voices of Windows 11 through pyttsx3 2.99 and transcribed by Vosk 0.3.45
+#: with vosk-model-small-en-in-0.4, at 16 kHz in blocks of 8000 samples as in Sensation1.py. No microphone was used, and the assistant
+#: itself was not started. The last column follows from command_pattern and commands in Sensation1.py.
+David  Sensation, what's the time?        sensation was the time             get_time
+Zira   Sensation, what's the time?        the sensation watch the time       get_time
+David  Sensation, take a picture.         sensation take a picture           take_picture
+Zira   Sensation, take a picture.         the sensation take a picture       take_picture
+David  Sensation, shut down the system.   sensation shut down the system     shutdown_system
+Zira   Sensation, shut down the system.   the sensation shut down a system   shutdown_system
+David  Sensation, what's the date?        sensation was for day              get_day
+Zira   Sensation, what's the date?        sensation what's the date          get_date
+David  Sensation, what's my location?     sensation watch my location        get_location
+Zira   Sensation, what's my location?     sensation what's my location       get_location
+David  Stop sensation                     stop sensation                     ends the program
+Zira   Stop sensation                     stop sensation                     ends the program

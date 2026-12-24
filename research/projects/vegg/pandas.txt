@@ -1,0 +1,14 @@
+#: pandas 3.1.2 and Python 3.13 with the same file, December 24, 2026
+$ cat read.py
+import pandas as pd
+
+rows = pd.read_csv('export.csv', nrows=5)
+print(rows[['zip', 'phone', 'country']])
+
+$ python read.py
+     zip          phone country
+0      0  4915100000000      DE
+1   7919  4915101234567      FR
+2  15838  4915102469134      IN
+3  23757  4915103703701      US
+4  31676  4915104938268     NaN

@@ -75,6 +75,33 @@ Updated on 24 December 2026. All 19 cards were compared with the current README,
 - News Bot: the README names Hindi as a language. The app offers English, Spanish, French, German, and Italian (`main.py`).
 - SENSATION: the README calls it fully offline and warns that it shuts the computer down without asking. In the code, the location comes from ipapi.co, and the shutdown waits for a "yes" (`Sensation1.py`, `navigation.py`).
 
+## Project pages
+
+Since 24 December 2026, 16 of the 19 projects have a page that shows step by step how they work (`scripts/pages/`). The other three have an older page without steps (`PROJECT_PAGES` in `scripts/content.py`).
+
+Everything in the steps is real. Outputs, code, and files are in `research/projects/`, one text file each, and are read when the site is built. The lines at the top that start with `#:` name the command, the version, and the commit; they don't appear on the page. `scripts/check.py` makes sure that no private folder is in them. Pictures are in `assets/projects/`:
+
+| Page | Pictures |
+| --- | --- |
+| Kala | Screenshots from its repository. The calendar and the accounts in them are made up. |
+| Chatroom, StructLens | Screenshots from their repositories, cropped. |
+| YouTube Downloader | Screenshots from its repository, cropped. The path of a private folder was painted over. |
+| imgedit | The project's sample photo (CC0, from Wikimedia Commons), edited with the program itself, and a screenshot of its web app. |
+| Tadpole | Three of the project's test pictures. The answers and boxes come from a run of the published model. |
+| Universal Report Generator | Two reports that the project's own examples wrote. |
+| News Bot, SummarizeFlow | Screenshots of the window, taken for this site before anything was typed in. |
+| Sat-Seg | Aerial photos of spring 2025 from Geoportal Berlin (Datenlizenz Deutschland Zero 2.0). Route and squares were planned with the project's code, without running the model. Route: © OpenStreetMap contributors. |
+
+Not started for this site: SENSATION (it uses the camera and can shut the computer down), DeepSeek OCR Docker, Web Search MCP, and the containers of Dev on Demand. Their pages show code, files, and commands from the repositories. For SENSATION, only its speech model was tested, with sound files from the voices of Windows; `research/projects/sensation/heard.txt` says how.
+
+Where a page differs from the repository's own instructions, because those didn't work on 24 December 2026:
+
+- vegg: neither the package from `pip install vegg` nor the one from `cargo install vegg` exists. The page builds it from the code. Installed with pip, it has no fast engine and needs pyarrow for Parquet.
+- SummarizeFlow: doesn't start with the current versions of LangChain, so the page names older ones.
+- SENSATION: the newest NLTK for Python 3.9 (3.9.2) needs `punkt_tab`, not `punkt`.
+- DeepSeek OCR Docker: `.env` has to be created from `.env.example` first, and `/ocr` expects `image_path`, not an address.
+- Web Search MCP: the value of `SEARXNG_SECRET` has to be changed in `docker-compose.yml`; one in `.env` isn't used.
+
 ## Articles on this site
 
 The texts are in `scripts/articles.py`. Their numbers and charts are read from `research/` when the site is built, so a page can't disagree with its measurement.

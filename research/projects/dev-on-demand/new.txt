@@ -1,0 +1,20 @@
+#: dod new my-ml-project -t train
+#: dod 0.1.0 from github.com/GhoshSrinjoy/Dev-on-Demand at db011e1, December 24, 2026
+#: The folder was shortened to D:\demo.
+$ dod new my-ml-project -t train
+Project created. D:\demo\my-ml-project
+Profile: cuda124-torch25
+Next: cd my-ml-project && dod up
+$ cd my-ml-project
+$ find . -type f
+./.devcontainer/.env
+./.devcontainer/Dockerfile
+./.devcontainer/compose.yml
+./.devcontainer/devcontainer.json
+./.gitignore
+./configs/train.yaml
+./data/.gitkeep
+./dod.lock
+./pyproject.toml
+./src/my_ml_project/__init__.py
+./src/my_ml_project/train.py

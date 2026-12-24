@@ -98,7 +98,8 @@ html:not(.js) .walk-spot:not(.is-box){display:none}
 .walk-table .is-marked{color:var(--a3);font-weight:550}
 .walk-chart{padding:clamp(18px,2vw,34px);overflow:auto}
 .walk-chart .bars{gap:clamp(9px,.9vw,17px)}
-.walk-chart .bars li{grid-template-columns:minmax(0,19em) 1fr 3em}
+.walk-chart .bars li{grid-template-columns:minmax(0,19em) 1fr calc(var(--vals,5)*.6em)}
+.walk-chart .bars b{white-space:nowrap}
 .walk-chart .bar-name small{display:inline;margin-left:.6em}
 .walk-chart h4{margin:0 0 18px;font-size:clamp(17px,1.4vw,21px);font-weight:550;letter-spacing:-.02em}
 
@@ -131,6 +132,12 @@ html:not(.js) :is(.walk-pick,.walk-choices){display:grid;grid-template-columns:m
 html:not(.js) .walk-choice{grid-area:auto}
 html:not(.js) .walk-options,.js .walk-chosen{display:none}
 .walk-chosen{margin:0;font-weight:550;color:var(--ink)}
+/* With the list on top, long lines of code have the full width. */
+.walk-pick.is-top{display:flex;flex-direction:column;gap:clamp(12px,1.3vw,22px)}
+.is-top>.walk-options{flex:none}
+.is-top>.walk-options>p{margin:0 0 9px 4px}
+.is-top>.walk-options>div{display:flex;flex-wrap:wrap;gap:6px;padding:0}
+.is-top>.walk-choices{flex:1}
 
 /* Parts and the lines between them ------------------------------------------ */
 .walk-flow{position:relative;width:100%;flex:1 1 auto;min-height:0;display:flex}
@@ -143,9 +150,11 @@ html:not(.js) .walk-options,.js .walk-chosen{display:none}
 .walk-node b{display:block;font-size:clamp(15px,1.18vw,21px);font-weight:550;line-height:1.25;letter-spacing:-.01em}
 .walk-node small{display:block;margin-top:2px;font-size:clamp(13px,.86vw,15.5px);line-height:1.35;color:var(--muted)}
 .walk-node.is-quiet{opacity:.34}
+.walk-choice .walk-flow ol{column-gap:clamp(20px,3.4vw,72px)}
+.walk-choice .walk-node button{gap:clamp(9px,.85vw,16px);padding-inline:clamp(10px,.85vw,18px)}
 .walk-flow>svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible;pointer-events:none}
-.walk-flow path{fill:none;stroke:color-mix(in srgb,var(--a2) 62%,transparent);stroke-width:2}
-.walk-flow path.is-light{stroke:var(--a3);stroke-width:5;stroke-linecap:round;stroke-dasharray:9 var(--gap);filter:drop-shadow(0 0 6px var(--a3))}
+.walk-flow>svg path{fill:none;stroke:color-mix(in srgb,var(--a2) 62%,transparent);stroke-width:2}
+.walk-flow>svg path.is-light{stroke:var(--a3);stroke-width:5;stroke-linecap:round;stroke-dasharray:9 var(--gap);filter:drop-shadow(0 0 6px var(--a3))}
 .is-on>.walk-screen .walk-flow path.is-light{animation:walk-light var(--beat,2.6s) linear infinite;animation-delay:var(--late,0s)}
 @keyframes walk-light{from{stroke-dashoffset:var(--gap)}to{stroke-dashoffset:0}}
 
@@ -183,6 +192,7 @@ html:not(.js) .walk-options,.js .walk-chosen{display:none}
   .js .walk-text>p{overflow:visible}
   .js .walk-text>p::before{content:attr(data-name);display:block;margin-bottom:4px;font-size:19px;font-weight:550;letter-spacing:-.02em;color:var(--ink)}
   .js .walk-shot{width:100%;height:calc(var(--sh) - 2*var(--pad) - var(--under,0px));aspect-ratio:auto;--z:var(--zoom)}
+  .js .walk-shot.is-wide{height:calc(var(--zoom)*(100cqw - 2*var(--pad))*var(--h)/var(--w))}
   .walk-screen:has(.walk-note){--under:54px}
   .js .walk-choice .walk-shot{width:100%;height:calc(100cqh - var(--under,0px))}
   .walk-note{font-size:12.5px}
@@ -194,17 +204,19 @@ html:not(.js) .walk-options,.js .walk-chosen{display:none}
   .walk-pick{display:flex;flex-direction:column}
   .walk-options{flex:none}
   .walk-options>p{margin:2px 4px 8px}
-  .walk-options>div{display:flex;gap:6px;padding:0 0 6px;overflow-x:auto;scrollbar-width:none}
+  .walk-options>div,.is-top>.walk-options>div{display:flex;flex-wrap:nowrap;gap:6px;padding:0 0 6px;overflow-x:auto;scrollbar-width:none}
   .walk-options button{flex:none;max-width:210px;padding:8px 13px;border-radius:99px;font-size:14px;background:rgba(255,255,255,.07)}
   .walk-options small{display:none}
   .walk-choices{flex:1}
   .walk-flow ol{gap:14px 20px}
-  .walk-node button{flex-direction:column;gap:8px;padding:11px 5px 10px;border-radius:15px;text-align:center}
+  .walk-node button,.walk-choice .walk-node button{flex-direction:column;gap:8px;padding:11px 5px 10px;border-radius:15px;text-align:center}
+  .walk-choice .walk-flow ol{column-gap:20px}
   .walk-node small{display:none}
   .walk-node b{font-size:12.5px;line-height:1.2;overflow-wrap:break-word}
   .walk-icon{width:38px}
+  .walk-table :is(th,td){padding:9px 10px;white-space:normal}
   .walk-chart .bars{gap:10px}
-  .walk-chart .bars li{grid-template-columns:1fr 3.4em;gap:5px 10px}
+  .walk-chart .bars li{grid-template-columns:1fr calc(var(--vals,5)*.6em);gap:5px 10px}
   .walk-chart .bar-name{grid-column:1/-1}
   .walk-chart .bar-name small{display:none}
 }

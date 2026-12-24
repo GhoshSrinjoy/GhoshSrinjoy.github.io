@@ -1,0 +1,14 @@
+#: The lines of the Dockerfile that depend on the profile, from: dod new demo -p cuda124-torch25-mamba
+#: Left out: what is printed if an installation fails.
+#: dod 0.1.0 from github.com/GhoshSrinjoy/Dev-on-Demand at db011e1, December 24, 2026
+# Python: 3.11 | PyTorch: 2.5.1 | CUDA: 12.4
+FROM nvidia/cuda:12.4.1-devel-ubuntu22.04
+
+# Install PyTorch with CUDA support
+RUN uv pip install torch==2.5.1 --index-url https://download.pytorch.org/whl/cu124
+
+# Install GPU kernels
+RUN uv pip install flash-attn==2.7.3 --no-build-isolation
+RUN uv pip install triton==3.1.0
+RUN uv pip install causal-conv1d==1.5.0.post8 --no-build-isolation
+RUN uv pip install mamba-ssm==2.2.4 --no-build-isolation

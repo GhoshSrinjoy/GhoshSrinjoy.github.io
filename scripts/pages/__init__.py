@@ -6,5 +6,5 @@ Output on these pages was really printed: research/projects/ holds it, with the 
 """
 from importlib import import_module
 
-SLUGS = ['kala', 'hushed', 'news-bot', 'structlens', 'chatroom', 'youtube-downloader', 'tadpole', 'imgedit', 'universal-report-generator']
+SLUGS = ['kala', 'hushed', 'news-bot', 'structlens', 'chatroom', 'youtube-downloader', 'tadpole', 'imgedit', 'universal-report-generator', 'vegg', 'web-search-mcp', 'dev-on-demand', 'summarizeflow', 'sensation', 'deepseek-ocr-docker', 'sat-seg']
 PAGES = {slug: import_module('pages.' + slug.replace('-', '_')).PAGE for slug in SLUGS}

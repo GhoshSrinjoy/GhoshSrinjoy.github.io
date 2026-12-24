@@ -1,0 +1,13 @@
+#: A part of output.json of github.com/GhoshSrinjoy/SummarizeFlow at 94f9eac: 6 of the 118 files. The summaries are cut after a few words.
+{
+  "README.md": "Here's a summary of the content: **Xilinx Intermediate …",
+  "cmake.sh": "This is a Bash script that sets up and builds a project …",
+  "test": {
+    "test_deserialize.cpp": "Here is a summary of the content: This is a C++ code …"
+  },
+  "tools": {
+    "cmd_graph.hpp": "This is a C++ header file that defines a class called …",
+    "cmd_png.cpp": "Here is a summary of the content: This is a C++ code …",
+    "cmd_svg.cpp": "Here is a summary of the content: This is a C++ code …"
+  }
+}

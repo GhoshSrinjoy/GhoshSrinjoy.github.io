@@ -1,0 +1,5 @@
+#: The summary of tools/cmd_svg.cpp in output.json of github.com/GhoshSrinjoy/SummarizeFlow at 94f9eac, made by the app with Llama 3.1.
+#: The folder it summarized is XIR, a part of AMD’s Vitis AI. The folder names above it are left out.
+Here is a summary of the content:
+
+This is a C++ code snippet that defines a command-line interface (CLI) tool called `CmdSvg`. The tool takes two arguments: an XIR model file (`xmodel`) and an output SVG file path (`svg`). It deserializes the XIR model, checks for errors, and then uses the `visualize` method to generate an SVG representation of the graph. If the user provides fewer than three command-line arguments, it prints a help message and exits with a non-zero status code. The tool is licensed under the Apache License 2.0.

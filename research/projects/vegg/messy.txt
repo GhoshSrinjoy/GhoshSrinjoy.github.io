@@ -1,0 +1,11 @@
+#: vegg 1.0.0, the native program, built from github.com/GhoshSrinjoy/vegg at 30bd20c, December 24, 2026
+#: Intel Core i7-13700K with 24 threads, Windows 11
+#: messy.csv was made by make_messy(1,000,000 rows) in benchmarks/compare.py of the project
+$ vegg convert messy.csv messy.parquet
+messy.csv -> messy.parquet: 999998 rows, 28.3 MB -> 1.4 MB (20.0x smaller) in 0.07 s [24 threads]
+  note: 2 malformed rows moved to messy.parquet.rejected.csv
+
+$ cat messy.parquet.rejected.csv
+id,name,city,amount
+300000,user300000,Paris,1.50,EXTRA
+600000,"user600000,Pune,2.25

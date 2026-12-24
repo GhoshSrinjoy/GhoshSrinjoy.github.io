@@ -1,0 +1,23 @@
+#: .devcontainer/devcontainer.json as written by dod new my-ml-project -t train
+#: dod 0.1.0 from github.com/GhoshSrinjoy/Dev-on-Demand at db011e1, December 24, 2026
+{
+  "name": "DoD GPU Environment",
+  "dockerComposeFile": "compose.yml",
+  "service": "dev",
+  "workspaceFolder": "/workspace",
+  "shutdownAction": "stopCompose",
+  "customizations": {
+    "vscode": {
+      "extensions": [
+        "ms-python.python",
+        "ms-python.vscode-pylance",
+        "charliermarsh.ruff"
+      ],
+      "settings": {
+        "python.defaultInterpreterPath": "/usr/bin/python",
+        "python.terminal.activateEnvironment": false
+      }
+    }
+  },
+  "postCreateCommand": "uv sync --frozen 2>/dev/null || true && uv sync"
+}

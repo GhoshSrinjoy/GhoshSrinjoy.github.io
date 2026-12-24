@@ -1,0 +1,12 @@
+#: The walk from the README of github.com/GhoshSrinjoy/Sat-Seg (8137a46), "I am walking from Alexanderplatz to Brandenburg Gate",
+#: planned with the project's own code (routing.route_endpoints and route_classification.plan_route) on December 24, 2026. No model ran.
+#: Places: Photon. Route: OSRM. Both (c) OpenStreetMap contributors. Imagery: Geoportal Berlin, orthophotos of spring 2025, DL-DE-Zero 2.0.
+distance: 2770.7 m on foot
+resolution: 0.6 m per pixel, windows of 1008 pixels
+concepts: road, building, tree, water, grass
+windows: 5, passes of SAM 3: 25
+window 1: 0 to 690 m, west south east north [13.4056343, 52.5188889, 13.4141006, 52.5240532], in percent of sat-seg-walk.webp: 75.8, 13.7, 96.7, 49.8
+window 2: 690 to 1315 m, west south east north [13.3980668, 52.5163958, 13.4065317, 52.5215596], in percent of sat-seg-walk.webp: 57.0, 31.1, 78.0, 67.3
+window 3: 1315 to 1840 m, west south east north [13.390518, 52.5146179, 13.3989824, 52.5197813], in percent of sat-seg-walk.webp: 38.3, 43.6, 59.3, 79.7
+window 4: 1840 to 2355 m, west south east north [13.3830006, 52.5140778, 13.3914655, 52.5192417], in percent of sat-seg-walk.webp: 19.7, 47.4, 40.7, 83.5
+window 5: 2355 to 2771 m, west south east north [13.376356, 52.5136746, 13.3848215, 52.5188391], in percent of sat-seg-walk.webp: 3.3, 50.2, 24.2, 86.3

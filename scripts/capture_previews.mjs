@@ -37,6 +37,14 @@ const PREVIEWS = {
   'projects/tadpole': { title: 'left', step: 3 },
   'projects/imgedit': { title: 'left', html: '<img class="window" src="/assets/projects/imgedit-color.webp">' },
   'projects/universal-report-generator': { title: 'left', html: '<iframe class="window" style="inset:96px auto auto 438px;width:980px;height:700px" src="/assets/projects/report-training.html"></iframe>' },
+  'projects/vegg': { title: 'left', step: 1 },
+  'projects/web-search-mcp': { title: 'left', heading: 76, step: 3 },
+  'projects/dev-on-demand': { title: 'left', heading: 76, step: 4 },
+  'projects/summarizeflow': { title: 'left', heading: 62, step: 2 },
+  'projects/sensation': { title: 'left', heading: 76, step: 1 },
+  'projects/deepseek-ocr-docker': { title: 'left', heading: 76, step: 1 },
+  // credit: whose map or picture it is, if that has to be said.
+  'projects/sat-seg': { title: 'left', html: '<img class="window" src="/assets/projects/sat-seg-walk.webp">', credit: 'Route © OpenStreetMap contributors' },
   // An article shows its first chart. rows is how many bars of a long one there is room for.
   'articles/gguf-quantization-levels': { title: 'left', chart: true },
   'articles/why-llms-always-pick-7': { title: 'left', chart: true },
@@ -54,7 +62,7 @@ function walkStep(page, step, lines) {
   return `<link rel="stylesheet" href="/assets/walk.css"><script src="/assets/walk.js" defer></script><div class="one-step">${html}</div>`;
 }
 
-function previewPage(address, { title, heading: size, chart, step, lines, rows = 99, html = '<iframe></iframe>' }) {
+function previewPage(address, { title, heading: size, chart, step, lines, credit, rows = 99, html = '<iframe></iframe>' }) {
   const page = readFileSync(path.join(ROOT, address, 'index.html'), 'utf-8');
   if (step) html = walkStep(page, step, lines);
   if (chart) html = `<div class="first-chart"><style>.bars li:nth-child(n+${rows + 1}){display:none}</style>${page.match(/<div class="chart-frame surface">.*?<\/div>(?=<figcaption>)/s)[0]}</div>`;
@@ -104,9 +112,10 @@ footer{display:flex;align-items:center;justify-content:space-between;margin-top:
 .one-step :is(.walk-head,.walk-name,.walk-text,.walk-note,.walk-tips,.walk-spot:not(.is-box)){display:none!important}
 .one-step + .left{background:none}
 .one-step + .left h1{max-width:380px}
+.credit{position:absolute;right:16px;bottom:16px;padding:7px 12px;border-radius:8px;background:rgba(6,7,13,.8);font:400 17px/1 var(--sans);color:#e8e6ee}
 .radar{position:absolute;inset:0;background:#0b1a2b}
 .radar img{position:absolute;top:-189px;left:446px;width:830px;height:auto}
-</style></head><body>${html}<div class="over ${title}"><h1${size ? ` style="font-size:${size}px"` : ''}>${heading}</h1>${about}<footer>${invitation}<span class="site"><span class="brand-mark">SG</span>ghoshsrinjoy.github.io</span></footer></div></body></html>`;
+</style></head><body>${html}<div class="over ${title}"><h1${size ? ` style="font-size:${size}px"` : ''}>${heading}</h1>${about}<footer>${invitation}<span class="site"><span class="brand-mark">SG</span>ghoshsrinjoy.github.io</span></footer></div>${credit ? `<small class="credit">${credit}</small>` : ''}</body></html>`;
 }
 
 const name = address => path.posix.basename(address), wanted = process.argv.slice(2), all = Object.keys(PREVIEWS);
