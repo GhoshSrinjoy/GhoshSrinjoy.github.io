@@ -23,7 +23,7 @@ PAGE = dict(
         dict(name='What is usual?', show='chart', title='Usual number of days online', time=14,
              html=bars([(name, german, days, str(days)) for name, german, days in USUAL], max(days for *_, days in USUAL)),
              note='Worked out by the project. Data: Statistik der Bundesagentur für Arbeit, 2025, plus 30 days because ads go up earlier.',
-             text='Some jobs simply take longer to fill. After 120 days, an ad for a bricklayer is still normal, and one for an office clerk isn’t. So each job is compared with its own occupation.'),
+             text='Some jobs simply take longer to fill. After 130 days, an ad for a bricklayer is still normal, and one for an office clerk isn’t. So each job is compared with its own occupation.'),
         dict(name='From the ad to the grade', show='flow', time=15,
              text='The age is only one sign of several. Each fact adds points or takes some away.',
              nodes=[dict(id='ads', at=(1, 1), icon='search', name='Job ads', about='from several sites', text='LinkedIn, the federal job board, and employers’ own sites.'),
