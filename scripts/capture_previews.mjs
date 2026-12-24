@@ -27,10 +27,16 @@ const PREVIEWS = {
   'projects/pdf-chat': { title: 'left', html: '<img class="window" style="width:730px" src="/assets/projects/pdf-chat-card.webp">' },
   'projects/overleaf-mcp': { title: 'left', html: '<img class="window" src="/assets/projects/overleaf-mcp.webp">' },
   'projects/ghost-job-radar': { title: 'left', html: '<div class="radar"><img src="/assets/projects/ghost-job-radar.webp"></div>' },
-  // step: a step of the page's walkthrough, without its explanations. lines keeps a part of a terminal or file.
+  // heading: a smaller size in pixels for a long name. step: a step of the page's walkthrough, without its explanations. lines keeps a part of a terminal or file.
   'projects/kala': { title: 'left', html: '<img class="window" src="/assets/projects/kala-week.webp">' },
   'projects/hushed': { title: 'left', step: 3, lines: [5, 14] },
   'projects/news-bot': { title: 'left', html: '<img class="window" style="width:730px" src="/assets/projects/news-bot.webp">' },
+  'projects/structlens': { title: 'left', html: '<img class="window" src="/assets/projects/structlens-graph.webp">' },
+  'projects/chatroom': { title: 'left', html: '<img class="window" src="/assets/projects/chatroom-plan.webp">' },
+  'projects/youtube-downloader': { title: 'left', heading: 76, html: '<img class="window" style="width:730px" src="/assets/projects/ytdl-queue.webp">' },
+  'projects/tadpole': { title: 'left', step: 3 },
+  'projects/imgedit': { title: 'left', html: '<img class="window" src="/assets/projects/imgedit-color.webp">' },
+  'projects/universal-report-generator': { title: 'left', html: '<iframe class="window" style="inset:96px auto auto 438px;width:980px;height:700px" src="/assets/projects/report-training.html"></iframe>' },
   // An article shows its first chart. rows is how many bars of a long one there is room for.
   'articles/gguf-quantization-levels': { title: 'left', chart: true },
   'articles/why-llms-always-pick-7': { title: 'left', chart: true },
@@ -48,7 +54,7 @@ function walkStep(page, step, lines) {
   return `<link rel="stylesheet" href="/assets/walk.css"><script src="/assets/walk.js" defer></script><div class="one-step">${html}</div>`;
 }
 
-function previewPage(address, { title, chart, step, lines, rows = 99, html = '<iframe></iframe>' }) {
+function previewPage(address, { title, heading: size, chart, step, lines, rows = 99, html = '<iframe></iframe>' }) {
   const page = readFileSync(path.join(ROOT, address, 'index.html'), 'utf-8');
   if (step) html = walkStep(page, step, lines);
   if (chart) html = `<div class="first-chart"><style>.bars li:nth-child(n+${rows + 1}){display:none}</style>${page.match(/<div class="chart-frame surface">.*?<\/div>(?=<figcaption>)/s)[0]}</div>`;
@@ -93,14 +99,14 @@ footer{display:flex;align-items:center;justify-content:space-between;margin-top:
 .first-chart + .left h1{max-width:410px;font-size:70px;line-height:1}
 .one-step{position:absolute;inset:0 0 0 420px}
 .one-step section.walk{width:auto;max-width:none;margin:0;padding:0}
-.one-step .walk .walk-box{display:block;--sh:630px;--pad:34px;padding:0;border:0;border-radius:0;background:none;box-shadow:none;backdrop-filter:none}
+.one-step .walk .walk-box{display:block;height:630px;--sh:630px;--pad:34px;padding:0;border:0;border-radius:0;background:none;box-shadow:none;backdrop-filter:none}
 .one-step .walk .walk-screen{position:absolute;inset:0;border-radius:0;box-shadow:none;background:none}
-.one-step :is(.walk-head,.walk-name,.walk-text,.walk-note,.walk-tips,.walk-spot){display:none!important}
+.one-step :is(.walk-head,.walk-name,.walk-text,.walk-note,.walk-tips,.walk-spot:not(.is-box)){display:none!important}
 .one-step + .left{background:none}
 .one-step + .left h1{max-width:380px}
 .radar{position:absolute;inset:0;background:#0b1a2b}
 .radar img{position:absolute;top:-189px;left:446px;width:830px;height:auto}
-</style></head><body>${html}<div class="over ${title}"><h1>${heading}</h1>${about}<footer>${invitation}<span class="site"><span class="brand-mark">SG</span>ghoshsrinjoy.github.io</span></footer></div></body></html>`;
+</style></head><body>${html}<div class="over ${title}"><h1${size ? ` style="font-size:${size}px"` : ''}>${heading}</h1>${about}<footer>${invitation}<span class="site"><span class="brand-mark">SG</span>ghoshsrinjoy.github.io</span></footer></div></body></html>`;
 }
 
 const name = address => path.posix.basename(address), wanted = process.argv.slice(2), all = Object.keys(PREVIEWS);

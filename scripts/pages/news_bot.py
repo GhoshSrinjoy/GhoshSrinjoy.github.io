@@ -16,7 +16,7 @@ PAGE = dict(
     links=[('View on GitHub', REPO)],
     preview='The window of News Bot with fields for the topic, the time frame, the order, and the language, and a Fetch News button.',
     walk=dict(steps=[
-        dict(name='Fill in the window', show='picture', file='news-bot.webp', width=1200, height=800, focus=(30, 30), zoom=1.7, time=12, note='The real window before a search, on Windows.',
+        dict(name='Fill in the window', show='picture', file='news-bot.webp', width=1200, height=800, focus=(0, 30), zoom=1.7, time=12, note='The real window before a search, on Windows.',
              alt='A plain window with four fields, filled in with AI regulation, Weekly, relevancy, and en, a Fetch News button, and an empty area for the results.',
              text='One text field, three lists, and a button. The large white area is for the results.',
              spots=[(30, 10.2, 'Topic', 'Anything you would type into a search engine.'),

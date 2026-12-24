@@ -1,0 +1,24 @@
+#: StructLens 2.1.0 (commit 8a033ae), run in a copy of its repository on December 24, 2026.
+#: The second output is cut after the most imported folders.
+$ structlens query test/fixtures/data/users.json '$.users[?(@.active && @.id > 50)].email'
+7 matches
+$.users[50].email (L869): "user50@example.com"
+$.users[52].email (L903): "user52@example.com"
+$.users[53].email (L919): "user53@example.com"
+$.users[55].email (L953): "user55@example.com"
+$.users[56].email (L971): "user56@example.com"
+$.users[58].email (L1005): "user58@example.com"
+$.users[59].email (L1021): "user59@example.com"
+
+$ structlens deps src --level folder
+dependency graph: 124 files with imports, 569 edges, 18 external packages, 0 unresolved (scanned 124 files in 24 ms)
+
+import cycles (1):
+  webview/scenes ⇄ webview/views ⇄ webview ⇄ webview/components
+
+most imported (fan-in):
+    12  core/data
+     9  shared
+     8  core/code
+     8  core/repo
+     6  core/util

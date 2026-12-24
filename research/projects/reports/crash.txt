@@ -1,0 +1,15 @@
+#: python examples/crash_report.py
+#: html_report 2.0.0 from github.com/GhoshSrinjoy/Universal-Report-Generator at fbcf0a2, Python 3.13 on Windows, December 24, 2026
+#: The folder in the traceback was shortened to D:\demo.
+$ python examples/crash_report.py
+matching INV-1 (120.00)
+  matched, expected 120.00
+matching INV-2 (75.50)
+  matched, expected 75.50
+matching INV-3 (18.00)
+Traceback (most recent call last):
+  File "D:\demo\examples\crash_report.py", line 15, in <module>
+    expected = invoices[invoice]  # INV-3 has no invoice, so this raises and ends the run
+               ~~~~~~~~^^^^^^^^^
+KeyError: 'INV-3'
+Report saved to reports/crash_report.html

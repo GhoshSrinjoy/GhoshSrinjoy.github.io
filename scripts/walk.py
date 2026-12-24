@@ -4,9 +4,10 @@ A page describes it as data (see scripts/pages/): walk=dict(title, steps=[dict(n
 one of the screens below, and the other keys belong to that screen. Everything is in the HTML: without assets/walk.js
 the steps simply stand below each other.
 
-    picture   file, width, height, alt, spots=[(x, y, name, text)], note
-              A screenshot from assets/projects/. x and y are percent of it. On phones the picture is enlarged and moves
-              to the spot being explained; zoom says how much, and focus=(x, y) where it starts.
+    picture   file, width, height, alt, spots=[(x, y, name, text), (left, top, right, bottom, name, text)], clear, note
+              A picture from assets/projects/ with points or areas that explain themselves, in percent of its size. On
+              phones the picture is enlarged and moves to the spot being explained; zoom says how much, and focus=(x, y)
+              where it starts. clear puts a checkered pattern behind a transparent picture.
     window    title, body or file, lines=(first, last), marks=[...], code, pace, note
               A terminal, or a file if code is True. file is a recorded output in research/projects/, of which lines picks a
               part. Lines that start with $ are commands. pace is the time between two lines in milliseconds.
@@ -48,12 +49,14 @@ def excerpt(name, first, last):
 
 def picture(s, key, icon):
     spots = tips = ''
-    for i, (x, y, name, text) in enumerate(s.get('spots', [])):
-        spots += f'<button class="walk-spot" type="button" style="--x:{x};--y:{y}" aria-describedby="{key}-{i}" aria-label="{E(name)}"></button>'
+    for i, (*at, name, text) in enumerate(s.get('spots', [])):
+        x, y, size = *at[:2], ''
+        if len(at) == 4: x, y, size = (at[0] + at[2]) / 2, (at[1] + at[3]) / 2, f';--bw:{at[2] - at[0]:g};--bh:{at[3] - at[1]:g}'
+        spots += f'<button class="walk-spot{" is-box" if size else ""}" type="button" style="--x:{x:g};--y:{y:g}{size}" aria-describedby="{key}-{i}" aria-label="{E(name)}"></button>'
         tips += f'<li class="walk-tip" id="{key}-{i}"><b>{E(name)}</b> {E(text)}</li>'
     fx, fy = s.get('focus', (50, 50))
     size = f'--w:{s["width"]};--h:{s["height"]};--zoom:{s.get("zoom", 2.2)};--fx:{fx};--fy:{fy}'
-    return (f'<div class="walk-shot" style="{size}"><div class="walk-inner"><img src="../../assets/projects/{s["file"]}" width="{s["width"]}" height="{s["height"]}" alt="{E(s["alt"])}" loading="lazy" decoding="async">{spots}</div></div>'
+    return (f'<div class="walk-shot{" is-clear" if s.get("clear") else ""}" style="{size}"><div class="walk-inner"><img src="../../assets/projects/{s["file"]}" width="{s["width"]}" height="{s["height"]}" alt="{E(s["alt"])}" loading="lazy" decoding="async">{spots}</div></div>'
             + (f'<ul class="walk-tips">{tips}</ul>' if tips else '') + note(s))
 
 

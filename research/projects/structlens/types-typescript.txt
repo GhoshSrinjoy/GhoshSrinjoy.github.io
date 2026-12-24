@@ -1,0 +1,41 @@
+#: StructLens 2.1.0 (commit 8a033ae), run in a copy of its repository on December 24, 2026.
+#: structlens types test/fixtures/data/users.json --language typescript
+export interface Users {
+  service: string;
+  version: string;
+  generated: string;
+  settings: Settings;
+  users: User[];
+}
+
+export interface Settings {
+  pagination: Pagination;
+  features: Features;
+}
+
+export interface Pagination {
+  size: number;
+  total: number;
+}
+
+export interface Features {
+  search: boolean;
+  export: boolean;
+  beta: unknown;
+}
+
+export interface User {
+  id: number;
+  name: string;
+  email: string | null;
+  active: boolean;
+  roles: Array<"admin" | "editor" | "viewer">;
+  profile: Profile;
+  tags: string[];
+}
+
+export interface Profile {
+  city: "London" | "Paris" | "Tokyo" | "Berlin";
+  joined: string;
+  score: number;
+}

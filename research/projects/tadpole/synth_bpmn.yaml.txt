@@ -1,0 +1,103 @@
+#: python -m diagram_ir convert synth_bpmn-boxes.dgm --to yaml
+#: from github.com/GhoshSrinjoy/Diagram-OCR at 890d756, December 24, 2026
+format: diagram-ir
+version: '1.0'
+type: activity
+nodes:
+- id: n1
+  kind: initial
+  text: |-
+    Travel request
+    received
+  bbox: [250, 572, 302, 678]
+- id: n2
+  kind: fork
+  text: ''
+  bbox: [333, 565, 383, 676]
+- id: n3
+  kind: action
+  text: Cancel booking
+  bbox: [413, 315, 562, 410]
+- id: n4
+  kind: action
+  text: |-
+    Receive
+    travel
+    request
+  bbox: [436, 513, 533, 721]
+- id: n5
+  kind: note
+  text: |-
+    Only if amount >
+    500 EUR
+  bbox: [567, 164, 638, 260]
+- id: n6
+  kind: action
+  text: |-
+    Check
+    availability
+  bbox: [589, 291, 698, 423]
+- id: n7
+  kind: note
+  text: 'SLA: 4 hours'
+  bbox: [572, 459, 638, 526]
+- id: n8
+  kind: join
+  text: ''
+  bbox: [736, 557, 796, 668]
+- id: n9
+  kind: final
+  text: ''
+  bbox: [823, 552, 879, 678]
+edges:
+- id: e1
+  source: n1
+  target: n2
+  kind: flow
+  directed: true
+- id: e2
+  source: n2
+  target: n3
+  kind: flow
+  directed: true
+- id: e3
+  source: n2
+  target: n4
+  kind: flow
+  directed: true
+- id: e4
+  source: n3
+  target: n5
+  kind: anchor
+  directed: false
+- id: e5
+  source: n3
+  target: n6
+  kind: flow
+  directed: true
+- id: e6
+  source: n3
+  target: n7
+  kind: anchor
+  directed: false
+- id: e7
+  source: n4
+  target: n8
+  kind: flow
+  directed: true
+- id: e8
+  source: n6
+  target: n8
+  kind: flow
+  directed: true
+- id: e9
+  source: n8
+  target: n9
+  kind: flow
+  directed: true
+groups:
+- id: g1
+  kind: lane
+  text: Travel Office
+  members: [n1, n2, n3, n4, n5, n6, n7, n8, n9]
+  bbox: [78, 72, 927, 821]

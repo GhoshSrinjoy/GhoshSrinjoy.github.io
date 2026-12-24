@@ -1,0 +1,22 @@
+#: llama-mtmd-cli -m tadpole-0.8b-Q4_K_M.gguf --mmproj mmproj-tadpole-0.8b-f16.gguf --jinja --image docs/images/synth_bpmn.jpg -p "Convert this diagram to DGM with boxes." --temp 0 -n 1536 --image-min-tokens 64 --image-max-tokens 1225 -ngl 99
+#: Tadpole 0.8B (Q4_K_M) from github.com/GhoshSrinjoy/Diagram-OCR at 890d756, llama.cpp b11577 on an RTX 3090, December 24, 2026
+diagram activity
+node n1 initial "Travel request\nreceived" @250,572,302,678
+node n2 fork @333,565,383,676
+node n3 action "Cancel booking" @413,315,562,410
+node n4 action "Receive\ntravel\nrequest" @436,513,533,721
+node n5 note "Only if amount >\n500 EUR" @567,164,638,260
+node n6 action "Check\navailability" @589,291,698,423
+node n7 note "SLA: 4 hours" @572,459,638,526
+node n8 join @736,557,796,668
+node n9 final @823,552,879,678
+edge n1 n2
+edge n2 n3
+edge n2 n4
+edge n3 n5 anchor
+edge n3 n6
+edge n3 n7 anchor
+edge n4 n8
+edge n6 n8
+edge n8 n9
+group g1 lane "Travel Office" @78,72,927,821 : n1 n2 n3 n4 n5 n6 n7 n8 n9

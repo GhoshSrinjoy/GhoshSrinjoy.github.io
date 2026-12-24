@@ -1,0 +1,12 @@
+#: python -m html_report -o reports/plain_script.html examples/plain_script.py --rows 5
+#: html_report 2.0.0 from github.com/GhoshSrinjoy/Universal-Report-Generator at fbcf0a2, Python 3.13 on Windows, December 24, 2026
+$ python -m html_report -o reports/plain_script.html examples/plain_script.py --rows 5
+INFO:root:generating 5 rows
+row 1: 1
+row 2: 4
+row 3: 9
+row 4: 16
+row 5: 25
+mean=11.00 median=9
+WARNING:root:fewer than 10 rows; the statistics may not mean much
+html_report: report saved to reports/plain_script.html

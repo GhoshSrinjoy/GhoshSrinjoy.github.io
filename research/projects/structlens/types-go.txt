@@ -1,0 +1,43 @@
+#: StructLens 2.1.0 (commit 8a033ae), run in a copy of its repository on December 24, 2026.
+#: structlens types test/fixtures/data/users.json --language go
+package model
+
+type Users struct {
+	Service   string   `json:"service"`
+	Version   string   `json:"version"`
+	Generated string   `json:"generated"`
+	Settings  Settings `json:"settings"`
+	Users     []User   `json:"users"`
+}
+
+type Settings struct {
+	Pagination Pagination `json:"pagination"`
+	Features   Features   `json:"features"`
+}
+
+type Pagination struct {
+	Size  int64 `json:"size"`
+	Total int64 `json:"total"`
+}
+
+type Features struct {
+	Search bool `json:"search"`
+	Export bool `json:"export"`
+	Beta   any  `json:"beta"`
+}
+
+type User struct {
+	ID      int64    `json:"id"`
+	Name    string   `json:"name"`
+	Email   *string  `json:"email"`
+	Active  bool     `json:"active"`
+	Roles   []string `json:"roles"`
+	Profile Profile  `json:"profile"`
+	Tags    []string `json:"tags"`
+}
+
+type Profile struct {
+	City   string  `json:"city"`
+	Joined string  `json:"joined"`
+	Score  float64 `json:"score"`
+}

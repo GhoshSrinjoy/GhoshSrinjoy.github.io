@@ -1,0 +1,49 @@
+#: StructLens 2.1.0 (commit 8a033ae), run in a copy of its repository on December 24, 2026.
+#: structlens types test/fixtures/data/users.json --language rust
+use serde::{Deserialize, Serialize};
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct Users {
+    pub service: String,
+    pub version: String,
+    pub generated: String,
+    pub settings: Settings,
+    pub users: Vec<User>,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct Settings {
+    pub pagination: Pagination,
+    pub features: Features,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct Pagination {
+    pub size: i64,
+    pub total: i64,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct Features {
+    pub search: bool,
+    pub export: bool,
+    pub beta: serde_json::Value,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct User {
+    pub id: i64,
+    pub name: String,
+    pub email: Option<String>,
+    pub active: bool,
+    pub roles: Vec<String>,
+    pub profile: Profile,
+    pub tags: Vec<String>,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct Profile {
+    pub city: String,
+    pub joined: String,
+    pub score: f64,
+}

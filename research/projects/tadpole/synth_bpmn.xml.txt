@@ -1,0 +1,58 @@
+#: python -m diagram_ir convert synth_bpmn-boxes.dgm --to xml
+#: from github.com/GhoshSrinjoy/Diagram-OCR at 890d756, December 24, 2026
+<?xml version="1.0" encoding="UTF-8"?>
+<diagram format="diagram-ir" version="1.0" type="activity">
+  <nodes>
+    <node id="n1" kind="initial" bbox="250,572,302,678">
+      <text>Travel request
+received</text>
+    </node>
+    <node id="n2" kind="fork" bbox="333,565,383,676" />
+    <node id="n3" kind="action" bbox="413,315,562,410">
+      <text>Cancel booking</text>
+    </node>
+    <node id="n4" kind="action" bbox="436,513,533,721">
+      <text>Receive
+travel
+request</text>
+    </node>
+    <node id="n5" kind="note" bbox="567,164,638,260">
+      <text>Only if amount &gt;
+500 EUR</text>
+    </node>
+    <node id="n6" kind="action" bbox="589,291,698,423">
+      <text>Check
+availability</text>
+    </node>
+    <node id="n7" kind="note" bbox="572,459,638,526">
+      <text>SLA: 4 hours</text>
+    </node>
+    <node id="n8" kind="join" bbox="736,557,796,668" />
+    <node id="n9" kind="final" bbox="823,552,879,678" />
+  </nodes>
+  <edges>
+    <edge id="e1" source="n1" target="n2" kind="flow" directed="true" />
+    <edge id="e2" source="n2" target="n3" kind="flow" directed="true" />
+    <edge id="e3" source="n2" target="n4" kind="flow" directed="true" />
+    <edge id="e4" source="n3" target="n5" kind="anchor" directed="false" />
+    <edge id="e5" source="n3" target="n6" kind="flow" directed="true" />
+    <edge id="e6" source="n3" target="n7" kind="anchor" directed="false" />
+    <edge id="e7" source="n4" target="n8" kind="flow" directed="true" />
+    <edge id="e8" source="n6" target="n8" kind="flow" directed="true" />
+    <edge id="e9" source="n8" target="n9" kind="flow" directed="true" />
+  </edges>
+  <groups>
+    <group id="g1" kind="lane" bbox="78,72,927,821">
+      <text>Travel Office</text>
+      <ref id="n1" />
+      <ref id="n2" />
+      <ref id="n3" />
+      <ref id="n4" />
+      <ref id="n5" />
+      <ref id="n6" />
+      <ref id="n7" />
+      <ref id="n8" />
+      <ref id="n9" />
+    </group>
+  </groups>
+</diagram>

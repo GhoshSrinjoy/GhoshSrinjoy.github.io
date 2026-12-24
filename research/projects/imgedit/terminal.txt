@@ -1,0 +1,9 @@
+#: imgedit 1.0.0 built from github.com/GhoshSrinjoy/Image-Editing (code of fb8ab25), with its own sample photo, on an Intel i7-13700K, December 24, 2026
+$ imgedit sample.jpg -r -m u2net --device cpu -o cutout.png -v
+ONNX Runtime 1.17.1 (onnxruntime.dll)
+model u2net on cpu, loaded in 400 ms
+sample.jpg -> cutout.png  1600x1067  188 ms (load 5 ms, remove-bg 164 ms [model 147, edges 7, finish 11], save 19 ms)
+$ imgedit sample.jpg --invert lightness --contrast 0.2 --resize 800 -o edited.jpg
+sample.jpg -> edited.jpg  800x534  0.01 s
+$ imgedit sample.jpg -f png --rotate 90 -o turned.png
+sample.jpg -> turned.png  1067x1600  0.03 s

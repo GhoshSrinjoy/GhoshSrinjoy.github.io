@@ -1,0 +1,45 @@
+#: StructLens 2.1.0 (commit 8a033ae), run in a copy of its repository on December 24, 2026.
+#: structlens types test/fixtures/data/users.json --language python
+from typing import Any, Literal, Optional
+
+from pydantic import BaseModel
+
+
+class Pagination(BaseModel):
+    size: int
+    total: int
+
+
+class Features(BaseModel):
+    search: bool
+    export: bool
+    beta: Any
+
+
+class Settings(BaseModel):
+    pagination: Pagination
+    features: Features
+
+
+class Profile(BaseModel):
+    city: Literal["London", "Paris", "Tokyo", "Berlin"]
+    joined: str
+    score: float
+
+
+class User(BaseModel):
+    id: int
+    name: str
+    email: Optional[str]
+    active: bool
+    roles: list[Literal["admin", "editor", "viewer"]]
+    profile: Profile
+    tags: list[str]
+
+
+class Users(BaseModel):
+    service: str
+    version: str
+    generated: str
+    settings: Settings
+    users: list[User]

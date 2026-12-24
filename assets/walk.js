@@ -36,7 +36,7 @@
     walk.addEventListener('animationend', event => { if (event.animationName === 'walk-time' && event.target.classList.contains('walk-no') && playing) show(now + 1); });
     play.hidden = false; play.addEventListener('click', () => { playing = !playing; if (playing && still()) { root.dataset.motion = 'on'; dispatchEvent(new Event('sg-motion')); } update(); if (playing) show(now); });
     // Whoever points at the screen is reading: time stands still until the pointer leaves.
-    for (const screen of screens) { screen.addEventListener('pointerenter', event => { if (event.pointerType === 'mouse') { held = true; update(); } }); screen.addEventListener('pointerleave', () => { held = false; update(); }); }
+    for (const screen of screens) { screen.addEventListener('pointerenter', event => { if (event.pointerType === 'mouse') { held = true; explain(null); update(); } }); screen.addEventListener('pointerleave', () => { held = false; update(); }); }
     new IntersectionObserver(entries => { seen = entries[0].isIntersecting; update(); }, { threshold: .35 }).observe(box);
     document.addEventListener('visibilitychange', update); addEventListener('sg-motion', update);
 
@@ -47,29 +47,37 @@
       const options = screen.querySelectorAll('.walk-pick [role=tab]');
       if (options.length) { const i = Math.min(options.length - 1, Math.floor(share * options.length)); if (options[i].getAttribute('aria-selected') !== 'true') choose(options[i]); return; }
       const points = [...screen.querySelectorAll('.walk-spot,.walk-node button')]; if (!points.length) return;
-      const i = Math.floor(share * (points.length + .6) - .6); explain(i >= 0 && i < points.length ? points[i] : null);
+      const i = Math.floor(share * (points.length + .6) - .6); explain(i >= 0 && i < points.length ? points[i] : null, true);
     }, 200);
 
     /* Explanations next to points and parts --------------------------------- */
-    function explain(button) {
+    // guided: the walkthrough plays, so the picture moves closer to the point. It keeps its size for someone with a mouse.
+    let near = null;
+    function frame(shot, zoom, x, y) { for (const [name, value] of [['--z', zoom], ['--fx', x], ['--fy', y]]) value === null ? shot.style.removeProperty(name) : shot.style.setProperty(name, value); }
+    function explain(button, guided = false) {
+      if (near && !phone.matches && !(guided && button)) { frame(near, null, 50, 50); near = null; }
       if (open === button) return;
       if (open) { open.classList.remove('is-open'); document.getElementById(open.getAttribute('aria-describedby')).classList.remove('is-open'); }
       open = button; if (!button) return;
       const tip = document.getElementById(button.getAttribute('aria-describedby')), screen = button.closest('.walk-screen'), inner = button.closest('.walk-inner');
       button.classList.add('is-open'); tip.classList.add('is-open');
-      if (phone.matches) {
-        // The picture moves until the point is in view. The explanation stays at the bottom, or at the top if the point is down there.
-        let y = button.getBoundingClientRect().top - screen.getBoundingClientRect().top + button.offsetHeight / 2;
-        if (inner) {
-          const shot = inner.parentElement, at = Number(button.style.getPropertyValue('--y')), focus = at + 8, high = inner.offsetHeight;
-          shot.style.setProperty('--fx', button.style.getPropertyValue('--x')); shot.style.setProperty('--fy', focus);
-          y = shot.offsetTop + clamp(shot.clientHeight / 2 - focus * high / 100, Math.min(0, shot.clientHeight - high), 0) + at * high / 100;
-        }
-        tip.classList.toggle('is-top', y > screen.clientHeight - tip.offsetHeight - 44); return;
+      // The explanation belongs to the whole screen, or to the chosen entry of a list.
+      const area = (button.closest('.walk-choice') || screen).getBoundingClientRect(), at = button.getBoundingClientRect(), w = tip.offsetWidth, h = tip.offsetHeight;
+      let half = at.height / 2, x = at.left - area.left + at.width / 2, y = at.top - area.top + half;
+      if (inner) {
+        // Where the point will be once the picture has arrived.
+        const shot = inner.parentElement, on = shot.getBoundingClientRect(), wide = shot.clientWidth, high = shot.clientHeight, value = name => Number(getComputedStyle(shot).getPropertyValue(name)), px = Number(button.style.getPropertyValue('--x')), py = Number(button.style.getPropertyValue('--y'));
+        if (phone.matches) frame(shot, null, px, py + 8);
+        else if (guided) { near = shot; frame(shot, clamp(value('--w') / wide, 1, 1.9).toFixed(2), px, py); }
+        const full = Math.max(value('--z') * wide, high * value('--w') / value('--h')), tall = full * value('--h') / value('--w');
+        x = on.left - area.left + clamp(wide / 2 - value('--fx') * full / 100, Math.min(0, wide - full), 0) + px * full / 100;
+        y = on.top - area.top + clamp(high / 2 - value('--fy') * tall / 100, Math.min(0, high - tall), 0) + py * tall / 100;
+        if (button.classList.contains('is-box')) half = Number(button.style.getPropertyValue('--bh')) * tall / 200;
       }
-      const area = screen.getBoundingClientRect(), at = button.getBoundingClientRect(), w = tip.offsetWidth, h = tip.offsetHeight, x = at.left - area.left + at.width / 2, y = at.top - area.top;
-      const below = y + at.height + h + 14 < area.height;
-      tip.style.setProperty('--tx', `${clamp(x - w / 2, 12, area.width - w - 12)}px`); tip.style.setProperty('--ty', `${below ? y + at.height + 6 : Math.max(10, y - h - 6)}px`);
+      // On phones, the explanation stays at the bottom, or at the top if the point is down there.
+      if (phone.matches) { tip.classList.toggle('is-top', y + half > area.height - h - 26); return; }
+      const below = y + half + h + 14 < area.height;
+      tip.style.setProperty('--tx', `${clamp(x - w / 2, 12, area.width - w - 12)}px`); tip.style.setProperty('--ty', `${below ? y + half + 6 : Math.max(10, y - half - h - 6)}px`);
     }
     for (const button of walk.querySelectorAll('.walk-spot,.walk-node button')) {
       button.addEventListener('pointerenter', event => { if (event.pointerType === 'mouse') explain(button); });

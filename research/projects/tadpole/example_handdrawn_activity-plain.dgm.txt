@@ -1,0 +1,22 @@
+#: llama-mtmd-cli -m tadpole-0.8b-Q4_K_M.gguf --mmproj mmproj-tadpole-0.8b-f16.gguf --jinja --image docs/images/example_handdrawn_activity.jpg -p "Convert this diagram to DGM." --temp 0 -n 1536 --image-min-tokens 64 --image-max-tokens 1225 -ngl 99
+#: Tadpole 0.8B (Q4_K_M) from github.com/GhoshSrinjoy/Diagram-OCR at 890d756, llama.cpp b11577 on an RTX 3090, December 24, 2026
+diagram activity dir=TB
+node n1 initial
+node n2 action "Sign Contract"
+node n3 fork
+node n4 action "IT: Provision Laptop"
+node n5 action "HR: Setup Benefits"
+node n6 action "Legal: NDA Signature"
+node n7 join
+node n8 action "First Day Orientation"
+node n9 final
+edge n1 n2
+edge n2 n3
+edge n3 n4
+edge n3 n5
+edge n3 n6
+edge n4 n7
+edge n5 n7
+edge n6 n7
+edge n7 n8
+edge n8 n9
