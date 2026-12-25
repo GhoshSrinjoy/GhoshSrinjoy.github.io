@@ -130,7 +130,7 @@ def chart(s, key, icon):
 
 
 def frame(s, key, icon):
-    return f'<div class="walk-frame"><p class="walk-bar"><i></i><i></i><i></i><span>{E(s["title"])}</span><a href="{s["src"]}" target="_blank" rel="noopener">Open it in a tab</a></p><iframe src="{s["src"]}" title="{E(s["title"])}" loading="lazy" sandbox="allow-scripts"></iframe></div>' + note(s)
+    return f'<div class="walk-frame"><p class="walk-bar"><i></i><i></i><i></i><span>{E(s["title"])}</span><a href="{s["src"]}" target="_blank" rel="noopener">Open it in a tab</a></p><iframe src="{s["src"]}" title="{E(s["title"])}" loading="lazy" sandbox="allow-scripts" allow="clipboard-write"></iframe></div>' + note(s)
 
 
 SCREENS = dict(picture=picture, window=window, compare=compare, pick=pick, flow=flow, table=table, chart=chart, frame=frame)

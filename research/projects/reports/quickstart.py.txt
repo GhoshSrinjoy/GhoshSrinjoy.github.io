@@ -1,4 +1,4 @@
-#: examples/quickstart.py from github.com/GhoshSrinjoy/Universal-Report-Generator at fbcf0a2
+#: examples/quickstart.py from github.com/GhoshSrinjoy/Universal-Report-Generator at v2.1.0
 """Quick start: two lines turn a script's output into an HTML report.
 
 Run:   python examples/quickstart.py

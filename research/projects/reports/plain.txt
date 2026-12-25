@@ -1,5 +1,5 @@
 #: python -m html_report -o reports/plain_script.html examples/plain_script.py --rows 5
-#: html_report 2.0.0 from github.com/GhoshSrinjoy/Universal-Report-Generator at fbcf0a2, Python 3.13 on Windows, December 24, 2026
+#: universal-html-report 2.1.0 from PyPI, Python 3.13 on Windows, December 25, 2026
 $ python -m html_report -o reports/plain_script.html examples/plain_script.py --rows 5
 INFO:root:generating 5 rows
 row 1: 1

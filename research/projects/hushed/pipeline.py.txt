@@ -1,4 +1,4 @@
-#: examples/pipeline.py from github.com/GhoshSrinjoy/Hushed at 1c0b600
+#: examples/pipeline.py from github.com/GhoshSrinjoy/Hushed at v0.3.0
 """A small data job. It prints "done", but part of the work quietly failed.
 
     hushed run examples/pipeline.py

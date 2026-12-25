@@ -1,5 +1,5 @@
 #: hushed run examples/pipeline.py
-#: hushed 0.3.0 built from github.com/GhoshSrinjoy/Hushed at 1c0b600, Python 3.13 on Windows, December 24, 2026
+#: hushed 0.3.0 from PyPI, Python 3.13 on Windows, December 25, 2026
 $ hushed run examples/pipeline.py
 warning: could not convert string to float: 'N/A'
 done: 3 records, total 14.49 USD
@@ -23,4 +23,3 @@ Time per function  (includes the calls it makes)
       0.000s  load_settings  1 call
       0.000s  parse          4 calls
       0.000s  price          3 calls
-

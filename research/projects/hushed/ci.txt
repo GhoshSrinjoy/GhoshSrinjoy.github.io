@@ -1,5 +1,8 @@
-#: hushed run --fail-on-swallowed examples/pipeline.py
-#: hushed 0.3.0 built from github.com/GhoshSrinjoy/Hushed at 1c0b600, Python 3.13 on Windows, December 24, 2026
+#: hushed run --fail-on-swallowed examples/pipeline.py and pytest -q --hushed-fail examples/shop
+#: hushed 0.3.0 from PyPI, Python 3.13 on Windows, December 25, 2026, pytest 9.2.0
 $ hushed run --fail-on-swallowed examples/pipeline.py > report.txt 2>&1
 $ echo $?
 3
+$ pytest -q --hushed-fail examples/shop > report.txt 2>&1
+$ echo $?
+1

@@ -1,5 +1,5 @@
 #: hushed analyze examples/pipeline.py
-#: hushed 0.3.0 built from github.com/GhoshSrinjoy/Hushed at 1c0b600, Python 3.13 on Windows, December 24, 2026
+#: hushed 0.3.0 from PyPI, Python 3.13 on Windows, December 25, 2026
 $ hushed analyze examples/pipeline.py
 
 ── examples/pipeline.py · 4 functions · 3 except blocks (3 can hide errors) · 2 print() calls ───
@@ -14,4 +14,3 @@ $ hushed analyze examples/pipeline.py
      19  load_settings  `except Exception` took a fallback path
      26  parse          `except Exception` silently ignored
      33  price          `except Exception` only printed the message; traceback lost
-

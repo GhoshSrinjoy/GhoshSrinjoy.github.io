@@ -1,4 +1,4 @@
-#: examples/plain_script.py from github.com/GhoshSrinjoy/Universal-Report-Generator at fbcf0a2
+#: examples/plain_script.py from github.com/GhoshSrinjoy/Universal-Report-Generator at v2.1.0
 """A plain script with no html_report code in it.
 
 Run it through the command-line runner to get a report anyway:

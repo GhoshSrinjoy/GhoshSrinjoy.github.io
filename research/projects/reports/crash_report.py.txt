@@ -1,4 +1,4 @@
-#: examples/crash_report.py from github.com/GhoshSrinjoy/Universal-Report-Generator at fbcf0a2
+#: examples/crash_report.py from github.com/GhoshSrinjoy/Universal-Report-Generator at v2.1.0
 """What a crash looks like: the report is still written, marked Failed.
 
 Run:   python examples/crash_report.py     (it stops with a KeyError on purpose)

@@ -1,0 +1,12 @@
+#: pytest -q --hushed examples/shop
+#: hushed 0.3.0 from PyPI, Python 3.13 on Windows, December 25, 2026, pytest 9.2.0
+$ pytest -q --hushed examples/shop
+...                                                                      [100%]
+=================================== hushed ====================================
+✗ 1 error was swallowed (the tests passed)
+  TypeError: can only concatenate str (not "float") to str
+      raised  send_receipt  shop.py:12
+      caught  checkout      shop.py:21  ← `except Exception` silently ignored
+      in      test_shop.py::test_checkout
+  + 1 error was caught on purpose; show them with --hushed-all
+3 passed in 0.01s
