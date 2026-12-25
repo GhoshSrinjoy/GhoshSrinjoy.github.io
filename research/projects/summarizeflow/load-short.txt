@@ -1,0 +1,16 @@
+#: What the model got of lines 128 to 150 of src/panel.ts (panel.ts.txt), shortened by src-tauri/src/code.rs.
+#: SummarizeFlow at 59f073a, recorded on December 25, 2026
+  async function load(get: () => Promise<Folder | null>) {
+    if (choosing) showModels(false);
+    let next: Folder | null;
+    try { /* … 4 lines, calling say, asFail */ }
+    if (!next) return;
+    folder = next;
+    session++;
+    // Work on the previous folder was stopped, and its results will be dropped.
+    busy = false;
+    hooks.progress(null);
+    /* … 5 lines, calling drawTop, drawControls */
+    // Nothing new to read, so there is nothing to confirm.
+    if (next.remaining === 0) await summarize();
+  }

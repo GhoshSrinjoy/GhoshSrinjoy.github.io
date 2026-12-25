@@ -11,9 +11,10 @@ the steps simply stand below each other.
               windows that float. wide is for a flat picture: on phones it gets only as high as zoom asks for instead of
               filling the screen.
     window    title, body or file, lines=(first, last), marks=[...], cells=(...), code, pace, note
-              A terminal, or a file if code is True. file is a recorded output in research/projects/, of which lines picks a
-              part. marks highlights pieces of text, and cells the columns of a CSV file, counted from 0. Lines that
-              start with $ are commands. pace is the time between two lines in milliseconds.
+              A terminal, or a file if code is True. Only text wraps, not code. file is a recorded output in
+              research/projects/, of which lines picks a part. marks highlights pieces of text, and cells the columns of
+              a CSV file, counted from 0. Lines that start with $ are commands. pace is the time between two lines in
+              milliseconds.
     compare   before, after (files), width, height, alt, names=(left, right), note
     pick      items=[dict(name, about, screen=dict(show, ...))], ask, top
               A list to choose from, and what belongs to the choice. top puts the list above it, for wide code.
@@ -27,7 +28,7 @@ the steps simply stand below each other.
 """
 from html import escape as E
 from pathlib import Path
-from textwrap import dedent
+from textwrap import dedent, wrap
 import re
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -80,7 +81,10 @@ def window(s, key, icon):
         kind = ' is-command' if line.startswith('$ ') else ' is-quiet' if line.lstrip().startswith('#') and not s.get('code') else ''
         lines += f'<span class="ln{kind}" style="--i:{i}">{mark(line, s.get("marks"), s.get("cells")) or " "}</span>'
     rows = text.split('\n')
-    style = f'--rows:{len(rows)};--cols:{max(map(len, rows))}' + (f';--pace:{s["pace"]}ms' if 'pace' in s else '')
+    count, longest = len(rows), max(map(len, rows))
+    if longest > 120 and not s.get('code'):  # These lines wrap. The letters get as large as lines of 76 characters allow.
+        count, longest = sum(len(wrap(row, 74)) or 1 for row in rows), 76
+    style = f'--rows:{count};--cols:{longest}' + (f';--pace:{s["pace"]}ms' if 'pace' in s else '')
     return f'<div class="walk-window{" is-code" if s.get("code") else ""}" style="{style}"><p class="walk-bar"><i></i><i></i><i></i><span>{E(s["title"])}</span></p><pre tabindex="0"><code>{lines}</code></pre></div>' + note(s)
 
 

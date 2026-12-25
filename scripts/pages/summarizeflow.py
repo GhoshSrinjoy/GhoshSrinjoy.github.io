@@ -1,3 +1,4 @@
+from re import split
 from textwrap import shorten
 
 from walk import excerpt, recorded
@@ -8,12 +9,14 @@ PANEL = dict(show='picture', width=848, height=1288, zoom=1.06, bare=True)
 SOURCES = (5.2, 80.2, 31, 84, 'Its sources', 'Every answer names the files it is based on. Click one to see it in its folder.')
 
 
-def part(number, about):
-    """What the model was reminded of before a part of the novel, cut to a line each, and what it wrote down about it."""
+def part(number, about, first, last):
+    """What the model was reminded of before a part of the novel, cut to a line each, and which sentences it wrote down about it."""
     parts = recorded('summarizeflow/novel.txt').split('\n\n== ')
-    body = next(p for p in parts if p.lstrip('= ').startswith(f'Part {number} of ')).split('\n', 1)[1]
-    body = '\n'.join(shorten(line, 72, placeholder=' …') if line[:2].strip('.').isdigit() else line for line in body.split('\n'))
-    return dict(name=f'Part {number}', about=about, screen=dict(show='window', title=f'The Time Machine, part {number} of {len(parts)}', body=body, marks=['It remembers', 'It writes down']))
+    before, after = next(p for p in parts if p.lstrip('= ').startswith(f'Part {number} of ')).split('\n', 1)[1].split('\n\nIt writes down\n')
+    before = '\n'.join(shorten(line, 72, placeholder=' …') for line in before.split('\n'))
+    sentences = split(r'(?<=\.) ', after)
+    after = '… ' * (first > 1) + ' '.join(sentences[first - 1:last]) + ' …' * (last < len(sentences))
+    return dict(name=f'Part {number}', about=about, screen=dict(show='window', title=f'The Time Machine, part {number} of {len(parts)}', body=f'{before}\n\nIt writes down\n{after}', marks=['It remembers', 'It writes down']))
 
 
 def answer(question, about, file):
@@ -38,11 +41,11 @@ PAGE = dict(
                     (54.4, 32.8, 78.2, 36.6, 'Where your files go', 'The window says so before it starts.')]),
         dict(name='Long functions get shorter', show='pick', top=True, ask='Compare', time=16,
              text='A model can only read so much at once. So the app cuts long functions down to how each step begins, and notes what is missing. For its own code, that saves 37 percent.',
-             items=[dict(name='The real function', about='53 lines', screen=dict(show='window', code=True, title='src-tauri/src/scan.rs, lines 74 to 126', body=excerpt('summarizeflow/scan.rs.txt', 74, 126))),
-                    dict(name='What the model gets', about='26 lines', screen=dict(show='window', code=True, title='The same function, shortened', file='summarizeflow/scan-short.txt', marks=['/* … 7 lines, calling by_name */', '/* … 13 lines */', '/* … 6 lines, calling link, dependency_order, display_path */']))]),
-        dict(name='Long files are read to the end', show='pick', ask='Choose a part', time=20, note='Each reminder is cut to one line here.',
+             items=[dict(name='The real function', about='23 lines', screen=dict(show='window', code=True, title='src/panel.ts, lines 128 to 150', body=excerpt('summarizeflow/panel.ts.txt', 128, 150))),
+                    dict(name='What the model gets', about='14 lines', screen=dict(show='window', code=True, title='The same function, shortened', file='summarizeflow/load-short.txt', lines=(1, 14), marks=['/* … 4 lines, calling say, asFail */', '/* … 5 lines, calling drawTop, drawControls */']))]),
+        dict(name='Long files are read to the end', show='pick', ask='Choose a part', time=20, note='Where you see …, the text is shortened here.',
              text='What is still too long gets read in parts that overlap a little. Before each part, the model is reminded of what came before. Here, it reads a whole novel by H. G. Wells.',
-             items=[part(1, 'The dinner party'), part(6, 'Weena and the Morlocks'), part(10, 'The forest fire'), part(12, 'The end of the story')]),
+             items=[part(1, 'The dinner party', 1, 4), part(6, 'Weena and the Morlocks', 2, 3), part(10, 'The forest fire', 1, 1), part(12, 'The end of the story', 3, 3)]),
         dict(PANELS, name='Read the overview', file='summarizeflow.webp', focus=(76, 40), time=16,
              alt='On the left, SummarizeFlow reads the files of a project and describes one after the other. On the right, it shows an overview of the project.',
              text='While it reads, you see what each file does. At the end, it writes an overview: what the project is, how its parts work together, and which files to open first.',
