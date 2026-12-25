@@ -222,3 +222,32 @@ Everything before this section was tested in Chrome only. This is what ran in ot
 
 - Safari itself and real phones were not tested.
 - In Firefox 162, the controls of the playgrounds and the walkthroughs at phone width were not tested.
+
+## SummarizeFlow 2.0
+
+25 December 2026
+
+- The page of SummarizeFlow and its card are new, because the project is a new program. The walkthrough can show pictures without a frame (`bare` in `scripts/walk.py`), for windows that float.
+- Looked at every step of the page in Chrome at 2039x1343 (ember), 1440x900 (aurora), and in phone emulation at 390x844 (acid), two steps also while they play by themselves, and the whole page at 1440x900. No script errors.
+- Played, held, stopped, and used with the keyboard in Chrome at 1440x900 and 390x844, also without motion and without scripts, together with the page of PDF Chat.
+- Measured in Chrome at seven sizes from 360 to 2039 pixels, together with PDF Chat and Kala: no line of code or text is cut off at the side.
+- Every step, entry, and point opened in WebKit and Firefox 118 (1440x900 and 390x844) and in Firefox 162 (1440x900), together with Kala.
+- Looked at the pictures without a frame in WebKit (1440x900, 390x844) and Firefox 162 (1440x900). WebKit on Windows draws every weight of the site’s font as the thinnest one. Safari has supported fonts with several weights in one file since version 11, so this only concerns the tests.
+- All 34 pages opened and scrolled to the end in WebKit (1440x900, 390x844), Firefox 162 (1440x900), and Firefox 118 (390x844).
+- The app itself was not started on a desktop for this page. Its interface ran in a browser, and its own code did the reading and answering.
+
+### Remaining verification
+
+- Safari itself and real phones were not tested.
+- The app's ChatGPT and Claude connections were not used. The page only says what its code and its README say about them.
+
+## Diagrams that explain themselves
+
+25 December 2026
+
+- In large windows, the diagrams of the walkthroughs were small boxes far apart, up to 461 pixels at 2039x1343. Now `assets/walk.js` puts the explanations into the boxes, in the largest text that fits. Where there isn't enough room, the boxes stay small, and the explanations show up next to them as before. The lists of steps and choices grow with the window.
+- In windows between about 900 and 1,300 pixels wide, some names stuck out of their boxes. Earlier tests had missed that. Names that don't fit beside their icons now go below them.
+- All 32 diagrams measured in Chrome at 2039x1343, 1920x1080, 1440x900, 1280x720, 1024x768, 901x800, and in phone emulation at 390x844: no box leaves the picture or touches another one, and no text is cut off. Looked at all of them at 2039x1343 and at some at the other sizes.
+- All 19 walkthroughs with every step, entry, and box opened: in Chrome (1440x900 and 390x844, also with the keyboard, without motion, and without scripts), WebKit (2039x1343, 1024x768, 390x844), Firefox 118 (2039x1343), and Firefox 162 (1440x900).
+- Fitting the text costs a few milliseconds when the window changes, measured on the pages of ChatRoom and Kala, also with the processor four times slower.
+- The link previews of SENSATION and Web Search MCP were taken again, because they show a diagram.

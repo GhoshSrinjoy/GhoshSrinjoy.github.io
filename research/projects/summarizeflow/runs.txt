@@ -1,0 +1,15 @@
+#: How long two models took to read files with SummarizeFlow, and how much text went back and forth. Questions aren't in here, answers.txt has their times.
+#: SummarizeFlow at 59f073a, Ollama 0.40.25 on Windows, NVIDIA RTX 3090, December 25, 2026
+Model                 Files                         Seconds  Requests  Tokens read  Tokens written  Longest request
+gemma3:4b             The app’s own 31 files           33.2        16       59,082           3,773              6.4
+muse-glimmer-1.5:30b  The app’s own 31 files          137.4        16       56,026           8,466             25.0
+gemma3:4b             A novel and a C file, 367 KB     42.1        22       95,697           4,158              4.6
+muse-glimmer-1.5:30b  A novel and a C file, 367 KB    165.9        22       99,474           7,869             16.8
+
+The app's own files are those of feb717b. Shortening left 124,001 of their 198,059 characters, which is 63 percent.
+The novel is The Time Machine (204 KB) and the C file is dict.c of Redis (163 KB). They were read at the same time. The
+novel took 13 parts and a summary, and was done after 161 seconds.
+The longest request includes waiting: SummarizeFlow sends two at a time, and Ollama works on one after the other. Without
+the waiting, the longest took 4.8, 16.7, 3.0 and 9.9 seconds, in the order of the table.
+Graphics memory in use with 32,768 tokens of context, without what the desktop needs: gemma3:4b about 4.6 GB,
+muse-glimmer-1.5:30b about 19 GB.

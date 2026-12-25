@@ -40,7 +40,7 @@ const PREVIEWS = {
   'projects/vegg': { title: 'left', step: 1 },
   'projects/web-search-mcp': { title: 'left', heading: 76, step: 3 },
   'projects/dev-on-demand': { title: 'left', heading: 76, step: 4 },
-  'projects/summarizeflow': { title: 'left', heading: 62, step: 2 },
+  'projects/summarizeflow': { title: 'left', heading: 66, html: '<div class="bubble"><i></i><i></i></div>' },
   'projects/sensation': { title: 'left', heading: 76, step: 1 },
   'projects/deepseek-ocr-docker': { title: 'left', heading: 76, step: 1 },
   // credit: whose map or picture it is, if that has to be said.
@@ -102,6 +102,13 @@ footer{display:flex;align-items:center;justify-content:space-between;margin-top:
 .one-step + .left{background:none}
 .one-step + .left h1{max-width:380px}
 .credit{position:absolute;right:16px;bottom:16px;padding:7px 12px;border-radius:8px;background:rgba(6,7,13,.8);font:400 17px/1 var(--sans);color:#e8e6ee}
+.bubble{position:absolute;inset:0;background:radial-gradient(70% 90% at 100% 0,#231c4d,transparent 70%),radial-gradient(60% 80% at 40% 110%,#0b3145,transparent 70%),#07080e}
+.bubble i{position:absolute;background:url(/assets/projects/summarizeflow.webp) right top/auto 100% no-repeat}
+.bubble i:first-child{left:566px;top:26px;width:620px;height:942px}
+.bubble i + i{left:396px;top:372px;width:200px;height:200px;background:url(/assets/projects/summarizeflow-folder.webp) -484px -780px/1760px auto no-repeat}
+.bubble + .left{background:none}
+.bubble + .left h1{max-width:440px}
+.bubble + .left p{max-width:400px}
 .radar{position:absolute;inset:0;background:#0b1a2b}
 .radar img{position:absolute;top:-189px;left:446px;width:830px;height:auto}
 </style></head><body>${html}<div class="over ${title}"><h1${size ? ` style="font-size:${size}px"` : ''}>${heading}</h1>${about}<footer>${invitation}<span class="site"><span class="brand-mark">SG</span>ghoshsrinjoy.github.io</span></footer></div>${credit ? `<small class="credit">${credit}</small>` : ''}</body></html>`;

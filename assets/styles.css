@@ -482,8 +482,8 @@ html[data-theme=ember] .for-ember,html[data-theme=acid] .for-acid{display:block!
 .is-questions>div{padding:clamp(24px,2.4vw,34px)}
 .is-questions h3{font-size:clamp(20px,1.6vw,23px);line-height:1.2}
 .is-questions p{font-size:16px;line-height:1.7}
-.is-questions a,.article-body :is(p,li,figcaption) a,.article-short a,.explainer-head p:not(.byline) a{color:var(--ink);text-decoration:underline;text-decoration-color:var(--a3);text-decoration-thickness:1px;text-underline-offset:4px}
-.is-questions a:hover,.article-body :is(p,li,figcaption) a:hover,.explainer-head p:not(.byline) a:hover{color:var(--a3)}
+.is-questions a,.after-code a,.article-body :is(p,li,figcaption) a,.article-short a,.explainer-head p:not(.byline) a{color:var(--ink);text-decoration:underline;text-decoration-color:var(--a3);text-decoration-thickness:1px;text-underline-offset:4px}
+.is-questions a:hover,.after-code a:hover,.article-body :is(p,li,figcaption) a:hover,.explainer-head p:not(.byline) a:hover{color:var(--a3)}
 
 .more-labs{display:flex;flex-wrap:wrap;align-items:center;gap:14px 28px;margin-top:34px;font-size:15px}
 

@@ -1,0 +1,10 @@
+#: The overview of the app’s own code (feb717b, 31 files), written by muse-glimmer-1.5:30b. SummarizeFlow at 59f073a, Ollama 0.40.25 on Windows, NVIDIA RTX 3090, December 25, 2026
+SummarizeFlow is a small floating desktop bubble for Windows, macOS, and Linux that explains a dropped folder file by file and answers follow-up questions about it. It uses local Ollama or LM Studio models, ChatGPT, or Claude, respecting `.gitignore`, excluding files over 2 MB and credentials, and caching unchanged files.
+
+**How it fits together**
+
+The framework-free TypeScript frontend in `src/main.ts`, `src/panel.ts`, and `src/api.ts` renders the bubble and chat panel and streams progress and answers through Tauri IPC. The Rust backend in `src-tauri/src/lib.rs` wires the commands together: `src-tauri/src/scan.rs` walks and links imports, `src-tauri/src/summarize.rs` summarizes dependencies first in parallel batches and builds an overview, `src-tauri/src/ask.rs` ranks relevant files with BM25-style scoring, and `src-tauri/src/providers/mod.rs` unifies local, ChatGPT, and Claude engines. `src-tauri/src/store.rs` persists settings, sign-ins, and cached summaries, while `src-tauri/src/window.rs` handles the bubble-to-panel resizing.
+
+**Where to start**
+
+Read `README.md` first for setup, model choice, and the intended workflow. Then read `src-tauri/src/lib.rs` to see how the frontend commands map to scanning, summarizing, asking, and exporting. Finally, read `src/panel.ts` to see how the panel presents folders, summaries, streamed replies, and model selection.

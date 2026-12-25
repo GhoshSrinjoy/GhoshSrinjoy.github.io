@@ -78,7 +78,8 @@ Updated on 24 December 2026. All 19 cards were compared with the current README,
 Updated on 25 December 2026:
 
 - hushed 0.3.0 and Universal Report Generator 2.1.0 are on PyPI, the second one as `universal-html-report`. Both packages were installed from there into new environments with Python 3.13.1, and every output on their pages was recorded again. Their pages and cards are rewritten, link to PyPI, and stand first, because these two projects changed last.
-- The READMEs of vegg, SummarizeFlow, SENSATION, and DeepSeek OCR Docker got correct instructions, and those of Kala, vegg, StructLens, and Dev on Demand link to this site. The steps for SummarizeFlow were run from start to finish in a new environment, with another model in Ollama instead of Llama 3.1. DeepSeek OCR Docker and SENSATION weren't started; their instructions follow from the code.
+- SummarizeFlow 2.0 is a new program, a desktop app instead of a Python script. Its page and card are rewritten and stand first. Everything on them comes from the version at commit 59f073a, except the pictures: they show the next commit, which only numbers lists correctly.
+- The READMEs of vegg, SENSATION, and DeepSeek OCR Docker got correct instructions, and those of Kala, vegg, StructLens, and Dev on Demand link to this site. DeepSeek OCR Docker and SENSATION weren't started; their instructions follow from the code.
 
 ## Project pages
 
@@ -96,17 +97,17 @@ Everything in the steps is real. Outputs, code, and files are in `research/proje
 | imgedit | The project's sample photo (CC0, from Wikimedia Commons), edited with the program itself, and a screenshot of its web app. |
 | Tadpole | Three of the project's test pictures. The answers and boxes come from a run of the published model. |
 | Universal Report Generator | Three reports that the project's own examples wrote with version 2.1.0 from PyPI. For the unfinished one, the example was stopped by force. The names of the folder and the computer in them were replaced. |
-| News Bot, SummarizeFlow | Screenshots of the window, taken for this site before anything was typed in. |
+| News Bot | Screenshots of the window, taken for this site before anything was typed in. |
+| SummarizeFlow | The app's own interface, opened in a browser and fed with what its code recorded while it read its own files and answered questions (`research/projects/summarizeflow/`). Text and times are the recorded ones. The bubble is enlarged. |
 | Sat-Seg | Aerial photos of spring 2025 from Geoportal Berlin (Datenlizenz Deutschland Zero 2.0). The route, the squares, and the colored outlines come from the project's own code and SAM 3, run once for this page (`research/projects/sat-seg/`). Only the names in the outlines were added by hand. Route: © OpenStreetMap contributors. |
 
-The usual times in the chart for Ghost Job Radar were worked out with the project's own function from the statistics that come with it (`research/projects/ghost-job-radar/usual.py`). The numbers on the Sat-Seg page come from `research/projects/sat-seg/measure.py`, which adds up the raw results in the folder `raw/` next to it.
+The usual times in the chart for Ghost Job Radar were worked out with the project's own function from the statistics that come with it (`research/projects/ghost-job-radar/usual.py`). The numbers on the Sat-Seg page come from `research/projects/sat-seg/measure.py`, which adds up the raw results in the folder `raw/` next to it. Those on the SummarizeFlow page are in `runs.txt` and `answers.txt` in `research/projects/summarizeflow/`: 18 questions about its code, what is true according to the code, both answers, and how they were judged.
 
 Not started for this site: SENSATION (it uses the camera and can shut the computer down), DeepSeek OCR Docker, Web Search MCP, and the containers of Dev on Demand. Their pages show code, files, and commands from the repositories. For SENSATION, only its speech model was tested, with sound files from the voices of Windows; `research/projects/sensation/heard.txt` says how.
 
-Instructions in the repositories that didn't work on 24 December 2026, and what the pages say instead. The first four READMEs were corrected on 25 December 2026:
+Instructions in the repositories that didn't work on 24 December 2026, and what the pages say instead. The first three READMEs were corrected on 25 December 2026:
 
 - vegg: neither the package from `pip install vegg` nor the one from `cargo install vegg` exists. The page builds it from the code. Installed with pip, it has no fast engine and needs pyarrow for Parquet.
-- SummarizeFlow: doesn't start with the current versions of LangChain, so the page names older ones.
 - SENSATION: the newest NLTK for Python 3.9 (3.9.2) needs `punkt_tab`, not `punkt`.
 - DeepSeek OCR Docker: `.env` has to be created from `.env.example` first, and `/ocr` expects `image_path`, not an address.
 - Web Search MCP: the value of `SEARXNG_SECRET` has to be changed in `docker-compose.yml`; one in `.env` isn't used.

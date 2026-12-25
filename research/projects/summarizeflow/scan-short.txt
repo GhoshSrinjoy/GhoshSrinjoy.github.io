@@ -1,0 +1,28 @@
+#: What the model got of lines 74 to 126 of src-tauri/src/scan.rs (scan.rs.txt), shortened by src-tauri/src/code.rs.
+#: SummarizeFlow at 59f073a, recorded on December 25, 2026
+pub fn scan(root: &Path) -> Result<Project, String> {
+    let root = root
+        .canonicalize()
+        .map_err(|_| format!("Can't open {}", root.display()))?;
+    if !root.is_dir() {
+        return Err(format!("{} is a file. Choose a folder.", display_path(&root)));
+    }
+
+    // A folder that is itself ignored by a parent repository would come back empty, so in that
+    // case look again without the parent's rules.
+    let mut paths = walk(&root, true);
+    if paths.is_empty() {
+        paths = walk(&root, false);
+    }
+    paths.sort_by(|a, b| a.1.cmp(&b.1));
+
+    let mut skipped = Skipped::default();
+    let mut to_read = Vec::with_capacity(paths.len());
+    for (path, rel, size) in paths { /* … 7 lines, calling by_name */ }
+
+    let mut files = Vec::with_capacity(to_read.len());
+    for (rel, read) in read_all(to_read) { /* … 13 lines */ }
+
+    /* … 6 lines, calling link, dependency_order, display_path */
+    Ok(Project { root, name, files, order, links, skipped })
+}

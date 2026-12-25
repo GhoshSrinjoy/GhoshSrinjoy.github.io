@@ -30,7 +30,7 @@ const CARDS = {
   'dev-on-demand': { step: 1 },
   'deepseek-ocr-docker': { step: 3, line: 2.2 },
   'web-search-mcp': { step: 3 },
-  'summarizeflow': { file: 'summarizeflow.webp', from: [0, 0, 648] },
+  'summarizeflow': { html: '<div style="position:absolute;inset:0;background:radial-gradient(70% 90% at 100% 0,#2a2259,transparent 70%),radial-gradient(70% 90% at 0 100%,#0d3a52,transparent 70%),#07080e"></div><i style="position:absolute;left:96px;top:6px;width:380px;height:577px;background:url(/assets/projects/summarizeflow.webp) right top/auto 100% no-repeat"></i><i style="position:absolute;left:2px;top:164px;width:114px;height:114px;background:url(/assets/projects/summarizeflow-folder.webp) -276px -445px/1005px auto no-repeat"></i>' },
   'news-bot': { file: 'news-bot.webp', from: [0, 0, 1200] },
   'sensation': { step: 1 },
 };

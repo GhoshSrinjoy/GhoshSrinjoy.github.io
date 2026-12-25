@@ -1,9 +1,0 @@
-#: The summary of .gitignore in output.json of github.com/GhoshSrinjoy/SummarizeFlow at 94f9eac, made by the app with Llama 3.1.
-#: The folder it summarized is XIR, a part of AMD’s Vitis AI. The folder names above it are left out.
-This is a list of file patterns that are being ignored by a version control system (likely Git). The list includes:
-
-1. Common object files and libraries from various operating systems.
-2. Various types of temporary or generated files, such as XML, dot, png, dep, bak, swo, swp, bin, pb, out, files, pdf, and pyc.
-3. Self-defined patterns for:
-	* Files with names starting with "_demo" or "_test".
-	* Files named "bak", "tags", "lib", "log", "backup", ".vscode", "build", "checkpoint.ipynb", and "GPATH", "GRTAGS", "GTAGS".

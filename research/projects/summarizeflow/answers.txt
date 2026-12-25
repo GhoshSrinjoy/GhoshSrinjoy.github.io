@@ -1,0 +1,889 @@
+#: 18 questions about the app’s own code (feb717b, 31 files), with the answers of two models. “What is true” was written down from the code before the answers were read.
+#: right: the main point is right, even if a detail isn’t. partly: the direction is right, but following it wouldn’t work. wrong: the main point is wrong or made up.
+#: SummarizeFlow at 59f073a, Ollama 0.40.25 on Windows, NVIDIA RTX 3090, December 25, 2026
+## What happens to files like .env?
+
+What is true: Never sent to a model. They are skipped and listed as private. Samples such as .env.example are read.
+
+### gemma3:4b, 4.1 seconds, right. It says .env.example is left out, too. That one is read.
+
+From the `src-tauri/src/scan.rs` file, the code handles `.env` files (and similar files like `.env.example`) in the following way:
+
+1.  **Identifies Secret Files:** It checks if the filename is `.env` or `.env.example`.
+2.  **Marks as Secret:** If it is, it immediately classifies the file as containing "secrets" and does *not* read its contents.
+3.  **Lists the File:** It adds the name of the `.env` file to the list of files that are considered "secrets" and are not read.
+
+In essence, the application recognizes these files as containing sensitive information (like API keys or passwords) and deliberately avoids processing them to prevent accidental exposure of this data. The code explicitly states that these files are listed so the user can see that they are not read.
+
+Based on: .gitignore, src-tauri/src/providers/claude.rs, package.json, src-tauri/src/scan.rs, src/api.ts, .github/workflows/build.yml, README.md, src-tauri/src/providers/mod.rs, src-tauri/src/providers/local.rs, src-tauri/src/lib.rs, src-tauri/src/ask.rs
+
+### muse-glimmer-1.5:30b, 18.1 seconds, right
+
+Files like `.env` are treated as **secrets** and excluded from scanning, summarization, and Q&A.
+
+In `src-tauri/src/scan.rs`, `by_name()` classifies `.env` (and `.env.*`, except sample variants such as `.env.example`, `.env.sample`, `.env.template`, or `.env.dist`) as `Read::Secret`. Such files are not added to `Project.files`, so their contents never reach a model prompt. Instead, their relative paths are recorded in `Project.skipped.secret` so they can be shown to the user.
+
+The same treatment applies to private-key files (`.pem`, `.key`, `.p12`, etc.), credential files such as `credentials.json` and `id_rsa`, and any text file containing a `-----BEGIN ... PRIVATE KEY-----` block under 16 KB.
+
+Based on: src-tauri/src/scan.rs, src-tauri/src/providers/claude.rs, src-tauri/src/summarize.rs, src-tauri/src/ask.rs
+
+## How does it choose the files for an answer?
+
+What is true: A word search over text, path and summary (BM25), then files linked to the best ones get a bonus.
+
+### gemma3:4b, 4.6 seconds, right. Long files don't get a boost.
+
+The `src-tauri/src/ask.rs` file handles the file selection process. Here's a breakdown of how it works:
+
+1.  **Terms Extraction:** It starts by extracting keywords from the user's question using the `terms` function. This function splits the question into individual words, converts them to lowercase, removes common "stopwords," and identifies potential stems (e.g., "loading" from "loading_layer").
+
+2.  **Ranking Files:** It then uses these extracted terms to rank the project's files based on relevance. The `rank` function calculates a score for each file based on:
+    *   **Term Frequency:** How many of the extracted terms appear in the file's content.
+    *   **File Length:** Longer files get a slight boost.
+    *   **Importance of the file:** If the file is a dependency of another file, it gets a boost.
+    *   **Similarity to the question:** The more the file's content matches the question, the higher the score.
+
+3.  **Selecting Top Files:** The `rank` function returns a vector of file indices, sorted by their scores. The code then selects the top `12` files from this list.
+
+4.  **Gathering Context:** Finally, the `gather` function combines the selected files' content and summaries into a single string, which is then passed to the AI model for generating the answer.
+
+In essence, it's a weighted scoring system that prioritizes files containing the most relevant terms from the user's question.
+
+Based on: src-tauri/src/ask.rs, README.md, src-tauri/src/providers/chatgpt.rs, src/models.ts, src-tauri/src/providers/claude.rs
+
+### muse-glimmer-1.5:30b, 19.1 seconds, right
+
+In `src-tauri/src/ask.rs`, `ask()` ranks every scanned file against the latest question, then `gather()` sends only a bounded selection to the model.
+
+**1. Extract search terms — `terms()`**
+
+- Lowercases words, drops stopwords (`what`, `the`, `file`, …) and words ≤ 2 chars.
+- Splits compound names: `loadUserConfig` → `load`, `user`, `config`; `caching_layer` → `caching`, `layer`.
+- Strips one suffix (`ing`/`ed`/`es`/`s`) so `caching` finds `cache`, `imports` finds `import`.
+- Terms from the previous user turn get weight `0.35`, so follow-ups like “and where is it called?” keep the earlier subject.
+
+**2. Score files — `rank()`**
+
+- Counts term occurrences in each file’s text in parallel with `AhoCorasick` (case-insensitive).
+- BM25-style score: term frequency normalized by file length, multiplied by rarity (IDF-like) across the project.
+- Bonuses: `+2.0` if a term appears in the file’s path, `+0.8` if in its cached summary, `+50.0` if the question names the file or its basename.
+- The top 3 files pull in their neighbours — files they import and files that import them — each gaining 20% of the top file’s score.
+
+**3. Build the prompt material — `gather()`**
+
+- Budget is `engine.limits().context / 2`.
+- Includes a clipped project overview (`room / 8`) and a one-line-per-file map ordered by importance (`by_importance()` in `src-tauri/src/summarize.rs`), so the model can name files it wasn’t shown.
+- Takes up to **12** ranked files. Whole files are included when they fit in half the remaining room; longer ones are reduced to `EXCERPT` (6,000 chars) via `excerpt()`, which picks the 24-line windows with the most term hits, with line numbers.
+- If no terms match, it falls back to the 3 most-imported files.
+
+The caller is `ask_question` in `src-tauri/src/lib.rs`, which passes the current `Project`, cached summaries, and overview from `App.folder`.
+
+Based on: src-tauri/src/ask.rs, src/panel.ts, src-tauri/src/scan.rs, src-tauri/src/lib.rs, src/api.ts
+
+## And how many files can one answer use?
+
+What is true: At most 12.
+
+### gemma3:4b, 4.8 seconds, right
+
+The `src-tauri/src/ask.rs` file limits the number of files used in an answer to a maximum of **12**.
+
+This limit is enforced within the `gather` function, specifically by the line:
+
+```rust
+let ranked = if ranked.is_empty() {
+    fallback = by_importance(&project.files).into_iter().take(3).collect::<Vec<_>>();
+    &fallback[..]
+} else {
+    ranked
+};
+```
+
+This code snippet takes the top 12 files from the ranked list (if any) and uses them to construct the context for the AI model. If there are fewer than 12 files, it uses all of them.
+
+The reasoning behind this limit is likely to manage the context length of the AI model, as longer contexts can lead to slower response times and potentially less accurate answers.
+
+Based on: src-tauri/src/summarize.rs, README.md, src-tauri/src/ask.rs
+
+### muse-glimmer-1.5:30b, 15.7 seconds, right
+
+**Up to 12 files** per answer.
+
+In `src-tauri/src/ask.rs`, `gather()` iterates the ranked list with:
+
+```rust
+for &i in ranked.iter().take(12)
+```
+
+Each included file is sent whole or as excerpts, and its path is added to the returned `sources`. The actual count can be lower if the `context / 2` budget runs out (`left < 500` or the file/excerpt doesn't fit).
+
+Two exceptions:
+
+- **No searchable terms:** falls back to the 3 most-imported files via `by_importance()`.
+- **Always included separately:** a clipped project overview and a one-line-per-file map (bounded to `room / 4`), so the model can see all file names even when only ≤12 file bodies are sent.
+
+Based on: src-tauri/src/ask.rs, src-tauri/src/summarize.rs, README.md, src-tauri/src/providers/mod.rs, src-tauri/src/lib.rs, src-tauri/src/scan.rs
+
+## What happens if Ollama isn't running?
+
+What is true: It says that no local model server is running, and the model page offers to start Ollama if it is installed.
+
+### gemma3:4b, 3.3 seconds, right
+
+If Ollama isn't running, the `src-tauri/src/providers/local.rs` file will detect this. Specifically, the `Servers::models()` function will attempt to connect to the Ollama API at `http://127.0.0.1:11434`. If this connection fails (indicated by `answers()` returning `false`), it will return an error with the kind `FailKind::Offline` and a message indicating that no local model server is running.  The `src-tauri/src/ask.rs` file will then catch this error and propagate it to the user.
+
+Based on: src-tauri/src/providers/local.rs, src-tauri/src/lib.rs, src-tauri/src/providers/mod.rs, src/api.ts, package.json
+
+### muse-glimmer-1.5:30b, 17.6 seconds, right
+
+If Ollama isn't running, the **local source is marked unavailable** — unless LM Studio is running instead.
+
+- `src-tauri/src/providers/local.rs`: `Servers::models()` queries Ollama (`/api/tags`, `/api/ps`) and LM Studio (`/api/v0/models`) in parallel. If **both** fail, it returns `FailKind::Offline` with `"No local model server is running."`
+- `src-tauri/src/lib.rs`: the `sources` command sets `local_running` from whether `models()` succeeds.
+- `src/models.ts`: `ready("local", s)` is just `s.localRunning`, so the local card is unusable. Its `local()` helper then offers:
+  - **"Start Ollama"** if `ollama_installed` is true, calling `api.startOllama()`
+  - otherwise a download/install action
+
+Starting Ollama goes through `local::start_ollama()` in `src-tauri/src/providers/local.rs`: it locates the `ollama` binary, spawns `ollama serve`, and polls `/api/version` for up to ~10 seconds (40 × 250 ms). If Ollama isn't installed it errors with `"Ollama isn't installed on this computer."`; if it starts but never answers, it errors with `"Ollama started but isn't answering yet. Try again in a moment."`
+
+So nothing is summarized with a local model until at least one local server answers — you either start Ollama, start LM Studio, or switch to ChatGPT/Claude in `src/models.ts`.
+
+Based on: src-tauri/src/providers/local.rs, src-tauri/src/lib.rs, src/models.ts, README.md
+
+## Why does it read some files before others?
+
+What is true: Dependencies come first, so that a file can be read with summaries of what it imports.
+
+### gemma3:4b, 5.6 seconds, right
+
+The core reason SummarizeFlow reads some files before others is due to a dependency-based scanning process designed for efficiency. Here's a breakdown of the key elements:
+
+1.  **Dependency Order:** The `scan.rs` file uses a `dependency_order` function to determine the correct order in which to process files. This function analyzes the project's file structure to identify dependencies – files that import other files. It prioritizes reading files that are imported by other files *first*. This is crucial because summaries are built upon these dependencies.
+
+2.  **`imports` Vector:** The `FileNode` struct contains an `imports` vector, which lists the file hashes that a particular file depends on. The `dependency_order` function uses this vector to determine the order of files to process.
+
+3.  **Caching:** The `store.rs` file implements a cache to store the results of scanning files. This prevents the application from repeatedly scanning the same files, which would be inefficient.
+
+4.  **Parallel Processing:** The `summarize.rs` file uses a thread pool to process files in parallel. This allows the application to scan multiple files at the same time, which can significantly reduce the overall scanning time.
+
+In essence, SummarizeFlow doesn't just scan files in a random order. It intelligently analyzes the project's dependencies and processes files in a way that ensures that the summaries are accurate and complete.
+
+Based on: README.md, src-tauri/src/scan.rs, src-tauri/src/summarize.rs, src-tauri/src/lib.rs, src/main.ts
+
+### muse-glimmer-1.5:30b, 14.5 seconds, right
+
+It reads **dependencies before the files that import them**.
+
+- `src-tauri/src/scan.rs` builds import links with `link()` / `imports_of()`, then `dependency_order()` does a depth-first traversal so each file appears after what it imports. Cycles are cut where they close.
+- `src-tauri/src/summarize.rs` iterates `project.order` in `summarize()`, so a file is usually summarized after the files it depends on — giving the model context about its imports.
+
+This is an ordering preference, not a hard wait: summarization still runs in parallel for speed.
+
+Based on: src-tauri/src/scan.rs, README.md, src-tauri/src/summarize.rs, src-tauri/src/ask.rs, src/main.ts
+
+## Which file do I have to change to support links between Ruby files?
+
+What is true: src-tauri/src/scan.rs
+
+### gemma3:4b, 4.1 seconds, right. The functions it names for that are the wrong ones.
+
+You need to modify `src-tauri/src/scan.rs`. Specifically, you’ll want to look at the `by_suffix` function and the `dependencies_order` function.
+
+Here’s the reasoning:
+
+*   **`by_suffix`**: This function is responsible for identifying files based on their suffixes (e.g., `.rb`, `.py`, etc.). It’s the core logic that determines if a file is a dependency of another.  You’ll need to update the `BINARY_EXT` and `GENERATED` constants to include `.rb` and any other Ruby-related extensions you want to recognize.
+*   **`dependencies_order`**: This function determines the order in which files are processed based on their dependencies.  The current implementation doesn't handle Ruby dependencies correctly. You'll need to modify this function to ensure that Ruby files are processed after their dependencies.
+
+The `scan.rs` file is the central point for parsing the project structure and identifying dependencies, so it's the correct place to make these changes.
+
+Based on: src-tauri/src/scan.rs, README.md, src-tauri/src/lib.rs, src/panel.ts, src-tauri/src/providers/mod.rs
+
+### muse-glimmer-1.5:30b, 15.9 seconds, right
+
+Change `src-tauri/src/scan.rs` — that's where import linking lives.
+
+Specifically:
+
+1. Add a Ruby regex near the other import patterns (e.g. for `require`, `require_relative`, and `require` with relative paths).
+2. Add a `.rb` branch in `imports_of()` to resolve those imports against the project index / `by_base` map, like the existing Python, JavaScript, Rust, Go, and C branches.
+3. Add a test in the same file's `mod tests` (alongside `python_imports_resolve` / `other_languages_resolve`).
+
+Once `imports`/`used_by` are populated, `dependency_order()` and the summarizer pick Ruby files up automatically — no changes needed in `src-tauri/src/summarize.rs` or the frontend.
+
+Based on: src-tauri/src/scan.rs, README.md, src/panel.ts, src/models.ts
+
+## What stops a small model from writing forever?
+
+What is true: A limit on the tokens it may write, a quarter of the context. A summary that was cut off is refused.
+
+### gemma3:4b, 4.6 seconds, partly. There is a limit, but it isn't the setting it names.
+
+According to the `src-tauri/src/providers/local.rs` file, a small model from Ollama or LM Studio can write forever if it doesn't have a limit set. Specifically, the `context` variable in the `Entry` struct controls this limit.  The code states:
+
+```rust
+context: usize,
+```
+
+And the `preferred` function uses this `context` to limit the amount of text the model can generate.  If this limit isn't set, the model will continue to generate text indefinitely, as seen in the test case `a_summary_that_never_ends_is_cut_off_and_refused`.
+
+Based on: src-tauri/src/providers/local.rs, src-tauri/src/providers/mod.rs, src/models.ts, src/panel.ts
+
+### muse-glimmer-1.5:30b, 15.7 seconds, right
+
+In `src-tauri/src/providers/local.rs`, `Local::ask` caps generation before it starts:
+
+- Ollama: `"num_predict": e.context / 4`
+- LM Studio: `"max_tokens": e.context / 4`
+
+It then watches the stream for truncation — `done_reason == "length"` or `finish_reason == "length"` — and, for `Depth::Quick` prompts (the per-file summaries in `src-tauri/src/summarize.rs`), refuses the partial result:
+
+```rust
+if cut_off && prompt.depth == Depth::Quick {
+    return Err(Fail::other("The model kept writing without finishing. A larger one may do better."));
+}
+```
+
+`Depth::Thorough` answers keep whatever was streamed.
+
+Based on: src-tauri/src/providers/local.rs, src-tauri/src/providers/mod.rs, src-tauri/src/summarize.rs, README.md
+
+## How does it know which Ruby files belong together?
+
+What is true: It doesn't. Ruby isn't among the languages it finds links for.
+
+### gemma3:4b, 6.1 seconds, wrong. Made up. The app doesn't know Ruby.
+
+The code in `src-tauri/src/scan.rs` uses a combination of techniques to determine which Ruby files belong together and how they depend on each other. Here's a breakdown:
+
+1.  **`dependencies_of` Function:** This is the core of the dependency analysis. It's implemented in `src-tauri/src/scan.rs`.
+
+2.  **`by_suffix` Function:** This function is called within `dependencies_of`. It identifies files based on their extensions (e.g., `.rb`, `.gemspec`). It uses regular expressions to match file names and determine if they are part of a gem or a standard Ruby file.
+
+3.  **`imports_of` Function:** This function is also called within `dependencies_of`. It analyzes the content of a Ruby file to identify other files that import it. It uses regular expressions to find `require` or `include` statements.
+
+4.  **Aho-Corasick Algorithm:** The `scan.rs` file uses the `aho-corasick` crate to efficiently search for patterns (like `require` and `include`) within the source code. This is much faster than repeatedly scanning each file for these keywords.
+
+5.  **Building a Dependency Graph:** The `dependencies_of` function essentially builds a dependency graph. It starts with a root file (usually the main application file) and then recursively follows the `require` and `include` statements to identify all the files that depend on it.
+
+6.  **`link` Function:** This function is called after the dependency graph is built. It uses the dependency graph to determine the order in which the files should be processed and summarized.
+
+In essence, the code analyzes the source code, identifies the dependencies between files, and then uses this information to generate a summary of the project.
+
+To find the exact implementation, you can look at the following files:
+
+*   `src-tauri/src/scan.rs`: This is the main file that performs the scanning and dependency analysis.
+*   `src-tauri/src/lib.rs`: This file contains the `dependencies_of` function, which is the core of the dependency analysis.
+*   `src-tauri/src/providers/mod.rs`: This file contains the `Depth` struct, which is used to control the depth of the dependency analysis.
+
+Based on: README.md, src-tauri/src/scan.rs, src-tauri/src/store.rs, src-tauri/src/summarize.rs, src-tauri/src/providers/mod.rs, src-tauri/src/lib.rs, src-tauri/src/ask.rs
+
+### muse-glimmer-1.5:30b, 17.1 seconds, right
+
+It doesn't — Ruby isn't one of the languages `SummarizeFlow` links.
+
+`src-tauri/src/scan.rs`'s `imports_of` resolves imports by file extension for Python, JavaScript/TypeScript, Rust, Go, Java/Kotlin/Scala, C/C++, and HTML (matching the list in `README.md` under “How it works”). There's no Ruby case for `require`, `require_relative`, or `require` with a path, so Ruby files are still scanned and summarized individually, but they get no `imports`/`used_by` links and fall back to plain scan order in `dependency_order`.
+
+If Ruby support were added, it would belong in the `imports_of` match in `src-tauri/src/scan.rs`.
+
+Based on: src-tauri/src/scan.rs, README.md, src-tauri/src/summarize.rs, src-tauri/src/store.rs, src-tauri/src/ask.rs
+
+## Where does it remember what it has already read?
+
+What is true: In a JSON file per folder in the app's own data folder (summaries/…json, store.rs), by the hash of each file.
+
+### gemma3:4b, 4.8 seconds, right
+
+The SummarizeFlow application remembers what it has already read using the `Cache` struct and the `store.rs` file. Here's a breakdown:
+
+1.  **`Cache` Struct:** This struct is defined in `src-tauri/src/store.rs`. It has two main components:
+    *   `files`: A `HashMap<String, HashMap<String, String>>`. This nested HashMap stores summaries for each file. The outer HashMap uses the file's hash (generated from its text content) as the key. The inner HashMap stores the summary generated by the AI model for that file.
+    *   `overviews`: A `HashMap<String, (String, String)>`. This stores the overall project overview generated by the AI model, keyed by the model's ID.
+
+2.  **`store.rs` File:** This file manages the persistence of the cache data.
+    *   The `Store` struct contains a `cache` field, which is a `Cache` instance.
+    *   The `cache()` method retrieves the cached data from the disk.
+    *   The `save_cache()` method saves the updated cache data to disk.
+    *   The `scan.rs` file uses the `store.cache()` method to retrieve the cached summaries of files.
+
+In essence, the application stores the summaries of files and the overall project overview in a JSON file named `summaries/{hash}.json` within the application's data directory. This allows the application to quickly access previously generated summaries, avoiding redundant AI calls and speeding up the summarization process.
+
+Based on: src-tauri/src/store.rs, README.md, src-tauri/src/providers/local.rs, src-tauri/src/lib.rs, src-tauri/src/providers/chatgpt.rs, src/main.ts, src-tauri/src/providers/claude.rs, src-tauri/src/window.rs, src-tauri/src/summarize.rs
+
+### muse-glimmer-1.5:30b, 13.6 seconds, right
+
+It remembers in a per-folder cache file on disk, keyed by model and file content hash.
+
+- `src-tauri/src/store.rs` defines `Cache`:
+  - `files: HashMap<String, HashMap<String, String>>` — model → file-text hash → summary
+  - `overviews: HashMap<String, (String, String)>` — model → project fingerprint → overview
+- `Store::cache()` / `Store::save_cache()` read/write it as `summaries/<first 24 hex chars of blake3(folder path)>.json` under the app data directory (`cache_name()` in `src-tauri/src/store.rs`).
+- `src-tauri/src/summarize.rs` uses it: `progress()` counts files whose `hash` is already in the cache for the current model, and `summarize()` reuses cached summaries instead of re-summarizing unchanged files, then writes finished results back with `store.save_cache()` even if the run fails partway.
+
+Based on: src-tauri/src/store.rs, README.md, src-tauri/src/summarize.rs, src-tauri/src/window.rs, src-tauri/src/lib.rs
+
+## How does the bubble know a folder is being dragged onto it?
+
+What is true: Through the drag-and-drop event of the web view in src/main.ts (onDragDropEvent).
+
+### gemma3:4b, 9.4 seconds, partly. The right event, but the code is in src/main.ts.
+
+The bubble knows a folder is being dragged onto it through the `dragDropEvent` event listener attached to the bubble element (`#bubble`). Here's a breakdown of how it works, based on the code in `src-tauri/src/ask.rs`:
+
+1. **`onDragDropEvent` Listener:** The `bubble` element has an `onDragDropEvent` listener. This listener is triggered whenever a drag-and-drop operation occurs on the bubble.
+
+2. **`startDragging`:** When the user starts dragging a folder (typically by pressing the left mouse button), the `getCurrentWindow().startDragging()` function is called. This function initiates the drag-and-drop operation in the operating system.
+
+3. **`dragDropEvent` Payload:** The `onDragDropEvent` listener receives a `payload` object from the operating system. This `payload` contains information about the drag-and-drop event, including:
+   - `type`:  Indicates the type of drag-and-drop operation (e.g., "enter", "over", "drop").
+   - `paths`: An array of file paths that were dragged.
+
+4. **Event Handling:** The code in `src-tauri/src/ask.rs` checks the `type` of the event.  If the `type` is "drop" and the `paths` array contains a file path, it means the user has dropped the folder onto the bubble.
+
+5. **Opening the Folder:**  The code then calls `panel.openPath(payload.paths[0])` to open the folder in the chat panel.
+
+**In essence, the bubble listens for the operating system's drag-and-drop events and reacts when a folder is dropped onto it.**
+
+You can find the relevant code snippet in `src-tauri/src/ask.rs`:
+
+```rust
+// ...
+bubble.onpointerdown = move |e| {
+    if e.button == 0 {
+        dragged = true;
+        pressed = Some((e.screenX, e.screenY));
+    }
+};
+bubble.onpointermove = move |e| {
+    if dragged && pressed.is_some() {
+        let (x, y) = pressed.unwrap();
+        let dx = e.screenX - x;
+        let dy = e.screenY - y;
+        if dx.hypot(dy) > 4 {
+            dragged = false;
+            // ...
+        }
+    }
+};
+bubble.onpointerup = move |_| {
+    dragged = false;
+    pressed = None;
+};
+bubble.onpointerdown = move |e| {
+    if e.button == 0 {
+        dragged = true;
+        pressed = Some((e.screenX, e.screenY));
+    }
+};
+bubble.onpointermove = move |e| {
+    if dragged && pressed.is_some() {
+        let (x, y) = pressed.unwrap();
+        let dx = e.screenX - x;
+        let dy = e.screenY - y;
+        if dx.hypot(dy) > 4 {
+            dragged = false;
+            // ...
+        }
+    }
+};
+bubble.onpointerup = move |_| {
+    dragged = false;
+    pressed = None;
+};
+bubble.onpointerdown = move |e| {
+    if e.button == 0 {
+        dragged = true;
+        pressed = Some((e.screenX, e.screenY));
+    }
+};
+bubble.onpointermove = move |e| {
+    if dragged && pressed.is_some() {
+        let (x, y) = pressed.unwrap();
+        let dx = e.screenX - x;
+        let dy = e.screenY - y;
+        if dx.hypot(dy) > 4 {
+            dragged = false;
+            // ...
+        }
+    }
+};
+bubble.onpointerup = move |_| {
+    dragged = false;
+    pressed = None;
+};
+
+Based on: src/main.ts, src-tauri/src/window.rs, src-tauri/src/lib.rs, src/api.ts, src/panel.ts, README.md, src-tauri/capabilities/main.json
+
+### muse-glimmer-1.5:30b, 15.8 seconds, right
+
+It doesn't poll for drags — Tauri delivers a native drag-and-drop event to the webview, handled in `src/main.ts`:
+
+```ts
+void getCurrentWebview().onDragDropEvent(async ({ payload }) => {
+  const over = payload.type === "enter" || payload.type === "over";
+  bubble.classList.toggle("drop", over);
+  root.classList.toggle("drop", over);
+  if (payload.type === "drop" && payload.paths[0]) {
+    await setOpen(true);
+    await panel.openPath(payload.paths[0]);
+  }
+});
+```
+
+- `enter`/`over` toggles the `drop` highlight class on both `#bubble` and `#panel`.
+- On `drop`, it takes the first dropped path (`payload.paths[0]`), opens the panel via `setOpen(true)`, and passes the path to `panel.openPath()` in `src/panel.ts`, which presumably calls the backend `open_folder` command in `src-tauri/src/lib.rs`.
+
+So the detection is entirely the `onDragDropEvent` subscription from `@tauri-apps/api/webview` — the OS/Tauri reports hover and drop, and the frontend just reacts.
+
+Based on: src/main.ts, src-tauri/src/window.rs, src-tauri/src/lib.rs, README.md, src-tauri/src/store.rs, index.html, src-tauri/capabilities/main.json
+
+## How do I add support for another programming language?
+
+What is true: In scan.rs: a pattern for its imports and a case for its file extension in imports_of.
+
+### gemma3:4b, 9.4 seconds, partly. The right file, but no parser is needed.
+
+Okay, let's break down how to add support for another programming language to SummarizeFlow. Based on the provided files, here's a roadmap and the key areas you'll need to focus on:
+
+**1. Identify the Language and its Characteristics:**
+
+*   **Choose the Language:**  You'll need to decide which language you want to support (e.g., Go, Java, Python, C/C++).
+*   **Understand its Syntax and Structure:**  You'll need to understand how the language is structured, how to parse its code, and how to generate meaningful summaries.
+
+**2. Extend the `scan.rs` Module:**
+
+*   **New Language Parser:** The core of adding a new language is to create a new parser within `src-tauri/src/scan.rs`. This parser will be responsible for taking the raw code file and converting it into a structured representation that SummarizeFlow can understand. This will likely involve:
+    *   **Lexing/Tokenization:** Breaking the code into individual tokens (keywords, identifiers, operators, etc.).
+    *   **Parsing:**  Building an Abstract Syntax Tree (AST) from the tokens, representing the code's structure.
+*   **Data Structures:** You'll need to define new data structures within `scan.rs` to represent the parsed code for this language.  This will likely involve creating new `Folder` or `File` structs with fields specific to the new language (e.g., file type, imports, etc.).
+
+**3. Integrate with the `providers` Module:**
+
+*   **New Provider Implementation:** You'll need to create a new provider implementation within `src-tauri/src/providers/mod.rs`. This provider will handle the communication with the AI model (ChatGPT, Claude, or local) for the new language.
+    *   **`chatgpt.rs` and `claude.rs`:**  You'll likely need to modify the `chatgpt.rs` and `claude.rs` files to handle the new language's specific prompts and instructions.
+    *   **`local.rs`:**  If you're supporting a local model, you'll need to adapt the `local.rs` file to work with the new language's code.
+*   **`Engine` Struct:**  You'll need to add a new entry to the `Engine` struct in `src-tauri/src/providers/mod.rs` to represent the new language's engine.
+
+**4. Update the `api.ts` Module:**
+
+*   **New Language Support:** You'll need to add new API calls to `src/api.ts` to handle the new language's specific features. This might include:
+    *   Adding new methods to the `api` object to initiate the parsing and summarization process for the new language.
+    *   Adding new parameters to the existing API calls to specify the language.
+
+**5. Update the `main.ts` Module:**
+
+*   **Model Selection:** You'll need to update the `main.ts` file to allow the user to select the new language from the model selection dropdown.
+*   **Refresh:** You'll need to add a refresh button to the panel to trigger the model selection.
+
+**6.  Testing:**
+
+*   **Unit Tests:** Write unit tests for the new parser and provider to ensure they are working correctly.
+*   **Integration Tests:**  Create integration tests to verify that the new language is being correctly summarized by SummarizeFlow.
+
+**Key Files to Modify:**
+
+*   `src-tauri/src/scan.rs`:  Parser implementation.
+*   `src-tauri/src/providers/mod.rs`: Provider implementations (ChatGPT, Claude, Local).
+*   `src-tauri/src/api.ts`: API calls for the new language.
+*   `src/main.ts`: Model selection and UI updates.
+
+**Important Considerations:**
+
+*   **Complexity:** Adding support for a new programming language is a complex undertaking. It requires a deep understanding of both the language and the SummarizeFlow architecture.
+*   **AI Model Prompts:**  The prompts you send to the AI model will need to be tailored to the new language.  You'll need to experiment with different prompts to get the best results.
+*   **Error Handling:**  Implement robust error handling to gracefully handle parsing errors and other issues.
+
+To help me give you more specific guidance, could you tell me:
+
+*   Which programming language are you planning to add support for?
+*   What is the primary goal of supporting this language (e.g., just summarization, or also code analysis)?
+
+Based on: src/api.ts, src/main.ts, src-tauri/src/providers/mod.rs, src/panel.ts, src-tauri/src/providers/chatgpt.rs, src-tauri/src/scan.rs, src-tauri/src/providers/claude.rs, .github/workflows/build.yml, src-tauri/src/summarize.rs, vite.config.ts
+
+### muse-glimmer-1.5:30b, 20.5 seconds, right
+
+Add it in `src-tauri/src/scan.rs` — language support is only import linking there; scanning, summarizing, and asking are language-agnostic.
+
+1. **Define a regex** with the existing `re!` macro, next to `JS`, `PY_FROM`, `RS_MOD`, etc.:
+
+   ```rust
+   re!(MY_LANG, r#"(?m)^\s*import\s+['"]([^'"]+)['"]"#);
+   ```
+
+2. **Add a match arm** in `imports_of()` for the file extension(s), using the helpers already in scope — `first()` to resolve a candidate path against `index`, `by_base`/`by_suffix()` for basename/suffix matches, and `join(dir, …)` for relative paths:
+
+   ```rust
+   "myext" => {
+       for cap in MY_LANG.captures_iter(text) {
+           let path = cap.get(1).unwrap().as_str();
+           first(&mut out, &[
+               join(&dir, path).unwrap_or_default(),
+               // plus extension / index-file variants, as the JS arm does
+           ].into_iter().filter(|s| !s.is_empty()).collect::<Vec<_>>());
+       }
+   }
+   ```
+
+   Handle the language's conventions: relative vs. absolute imports, implicit extensions, index files, and package-directory resolution (see the Python and JS arms for examples).
+
+3. **Add a test** in the `tests` module at the bottom of `src-tauri/src/scan.rs`, using the `project()` helper and asserting with `imports(&p, …)`, like `python_imports_resolve` and `other_languages_resolve`.
+
+Once `imports` is populated, `link()` and `dependency_order()` pick the new language up automatically — no changes needed in `src-tauri/src/summarize.rs` or `src-tauri/src/ask.rs`.
+
+Based on: src-tauri/src/scan.rs, src-tauri/src/summarize.rs, src-tauri/src/providers/claude.rs, src-tauri/src/ask.rs, src-tauri/src/providers/chatgpt.rs, src-tauri/src/providers/chatgpt/tests.rs, src/models.ts
+
+## Is my ChatGPT password ever seen by the app?
+
+What is true: No. The sign-in happens in the browser, and the app only gets tokens.
+
+### gemma3:4b, 5.2 seconds, wrong. It says yes. The sign-in happens in the browser.
+
+Yes, your ChatGPT password is seen by the app, but it’s handled in a specific way designed for security. Here’s a breakdown based on the provided code:
+
+1.  **Sign-in Process:** When you initiate the sign-in process using the app, it prompts you to authorize the app to access your ChatGPT account. This involves a browser window opening, you approving the connection, and the app receiving an authentication token (specifically, an `id_token`).
+
+2.  **Token Storage:** The app stores the `id_token` and `refresh_token` locally.  The `id_token` is used for authentication and is directly tied to your ChatGPT account.
+
+3.  **Verification:** The app uses the `id_token` to verify your identity with OpenAI using the `verify` function. This function uses the JWT (JSON Web Token) to confirm that the token is valid and issued by OpenAI.
+
+4.  **Password Never Directly Stored:** The code *never* directly stores your ChatGPT password. The `Account` struct only holds the `id_token`, `access_token`, and `refresh_token`.
+
+5.  **Keyring Integration:** The app uses the `keyring` crate to securely store your Claude API key, which is a separate key from your ChatGPT account.
+
+**In summary:** The app receives your ChatGPT credentials during the sign-in process and uses them to authenticate with OpenAI. However, it never stores your actual password. The `id_token` is used for authentication and verification, and the app relies on OpenAI's servers to handle the secure storage and management of your account credentials.
+
+**Important Note:** The code uses a "sign-in with ChatGPT" flow, which is a more secure approach than manually entering your credentials. This flow relies on OpenAI's infrastructure for authentication and authorization.
+
+Based on: src-tauri/src/providers/chatgpt.rs, src-tauri/src/providers/chatgpt/tests.rs, src-tauri/src/store.rs, src-tauri/src/providers/mod.rs
+
+### muse-glimmer-1.5:30b, 14.0 seconds, right
+
+No. SummarizeFlow never asks for, receives, or stores your ChatGPT password.
+
+Sign-in uses OpenAI's browser-based “Sign in with ChatGPT” flow in `src-tauri/src/providers/chatgpt.rs`:
+
+- `Chatgpt::sign_in` opens your browser to OpenAI's authorization page and waits for the redirect to a local `127.0.0.1` callback.
+- The app exchanges the returned authorization code for tokens using PKCE (`code_verifier` / `code_challenge`) and verifies the returned identity token.
+- Only OAuth tokens and account metadata are saved, via `Store::save_account` in `src-tauri/src/store.rs` to `chatgpt.json` — no password field exists in `Account`.
+
+The frontend entry point is `connect_chatgpt` in `src-tauri/src/lib.rs`, which just opens the URL in the system browser.
+
+Based on: src-tauri/src/providers/chatgpt.rs, src-tauri/src/providers/chatgpt/tests.rs, src-tauri/src/lib.rs, src-tauri/src/store.rs
+
+## What does the exported file look like?
+
+What is true: JSON with project, overview and the files nested like the folders, or Markdown with a heading per file.
+
+### gemma3:4b, 7.5 seconds, partly. The right keys, but the files don't have entries of their own.
+
+Based on the `src-tauri/src/export.rs` file, the exported JSON and Markdown files have the following structure:
+
+**JSON Output:**
+
+The `to_json` function generates a JSON object with the following keys:
+
+*   `project`: The name of the project.
+*   `overview`: The project overview.
+*   `files`: A nested object representing the project's file structure.  Each key in this object is a file path (relative to the project root), and the value is an object containing:
+    *   `path`: The file path.
+    *   `summary`: The summary of the file.
+    *   `dirs`: A nested object representing the directories leading to the file.  The keys are directory names, and the values are nested objects representing subdirectories.
+
+**Example JSON (from the `to_json` function's test):**
+
+```json
+{
+  "project": "demo",
+  "overview": "O",
+  "files": {
+    "a": {
+      "b": {
+        "c.py": "C"
+      },
+      "d.py": "D"
+    },
+    "main.py": "M",
+    "failed.py": null
+  }
+}
+```
+
+**Markdown Output:**
+
+The `to_markdown` function generates a Markdown file with the following structure:
+
+*   A level 1 heading for the project name.
+*   An introductory overview.
+*   A level 3 heading for each file in the project.
+*   The file name as a heading.
+*   The file summary as the content of the heading.
+
+**Example Markdown (from the `to_markdown` function's test):**
+
+```markdown
+# demo
+
+## Files
+
+### `a/b/c.py`
+
+C
+
+### `a/d.py`
+
+D
+
+### `main.py`
+
+M
+
+### `failed.py`
+
+null
+```
+
+**Key Differences:**
+
+*   **JSON:**  Provides a structured, hierarchical representation of the project's file structure, suitable for parsing and further processing.
+*   **Markdown:**  Generates human-readable text, ideal for sharing summaries and providing an overview of the project.
+
+The `to_json` function is more complex and produces a more detailed representation, while the `to_markdown` function is simpler and generates a more concise summary.
+
+Based on: src-tauri/src/export.rs, src/api.ts, src/models.ts, src/dom.ts, src-tauri/src/lib.rs, vite.config.ts, src/panel.ts, src-tauri/src/scan.rs, src/main.ts, README.md
+
+### muse-glimmer-1.5:30b, 13.1 seconds, right
+
+The export is generated in `src-tauri/src/export.rs`, chosen by file extension in `src-tauri/src/lib.rs` (`save_summary`): `.md` → Markdown, anything else → JSON. The dialog defaults to `<project>-summary.json`.
+
+**JSON** — a nested tree mirroring the folder structure, with each file's summary as a leaf string:
+
+```json
+{
+  "project": "demo",
+  "overview": "O",
+  "files": {
+    "a": { "b": { "c.py": "C" }, "d.py": "D" },
+    "main.py": "M"
+  }
+}
+```
+
+Files without a summary (e.g. failed ones) are omitted.
+
+**Markdown**:
+
+```markdown
+# demo
+
+O
+
+## Files
+
+### `a/b/c.py`
+
+C
+
+### `a/d.py`
+
+D
+```
+
+One `###` section per summarized file, in scan order, using its forward-slash relative path.
+
+Based on: src-tauri/src/export.rs, src/api.ts, src/models.ts, src-tauri/src/lib.rs, src/dom.ts, src/panel.ts, vite.config.ts, src/main.ts, src-tauri/src/scan.rs
+
+## Can two copies of the app run at the same time?
+
+What is true: No. A second start brings back the one that is running.
+
+### gemma3:4b, 4.7 seconds, wrong. It says yes. A second start brings back the first one.
+
+Yes, two copies of the SummarizeFlow app can run simultaneously.
+
+**Reasoning:**
+
+The `src-tauri/src/lib.rs` file and specifically the `run()` function within it are designed to handle concurrent operations. It uses `tokio::select!` to manage multiple tasks (asking the AI models) and a `CancellationToken` to gracefully stop one instance if another is running. The code is structured to allow multiple independent summarization tasks to be initiated and executed concurrently. The `run` function is designed to handle multiple tasks at once.
+
+Based on: LICENSE, src-tauri/src/providers/claude.rs, src-tauri/src/summarize.rs, src-tauri/src/lib.rs, src-tauri/src/providers/mod.rs, README.md
+
+### muse-glimmer-1.5:30b, 12.1 seconds, right
+
+No — only one copy runs at a time.
+
+A second launch is intercepted by `tauri-plugin-single-instance` in `src-tauri/src/lib.rs` (`run()`):
+
+```rust
+.plugin(tauri_plugin_single_instance::init(|handle, _, _| show(handle)))
+```
+
+Instead of starting a new instance, `show()` brings the existing `main` window forward, focuses it, and emits an `open` event.
+
+Based on: src-tauri/src/lib.rs, LICENSE, src-tauri/Cargo.toml, src-tauri/src/providers/claude.rs, src-tauri/tauri.conf.json, src-tauri/src/main.rs, src-tauri/src/providers/mod.rs
+
+## How large may a single file be?
+
+What is true: 2 MB. Larger ones are left out.
+
+### gemma3:4b, 3.0 seconds, wrong. It says 2 GB. It is 2 MB.
+
+According to the `src-tauri/src/scan.rs` file, a single file may be up to 2 GB (2 * 1024 * 1024 bytes). This is defined by the `MAX_FILE_BYTES` constant.
+
+Based on: src-tauri/src/scan.rs, src-tauri/Cargo.toml, src-tauri/src/ask.rs, src-tauri/src/summarize.rs, src-tauri/src/providers/chatgpt.rs, src-tauri/src/store.rs, src-tauri/src/providers/claude.rs
+
+### muse-glimmer-1.5:30b, 13.1 seconds, right
+
+**2 MiB** (`2 * 1024 * 1024` bytes).
+
+In `src-tauri/src/scan.rs`, `MAX_FILE_BYTES` is the cutoff: any file larger than that is counted in `skipped.too_large` and never read into a prompt.
+
+Based on: src-tauri/src/scan.rs, src-tauri/Cargo.toml, src-tauri/src/summarize.rs, src-tauri/src/store.rs, src-tauri/src/window.rs, src-tauri/src/lib.rs, src-tauri/src/providers/local.rs
+
+## Why are my links in the chat not clickable?
+
+What is true: The chat only knows a few parts of Markdown (headings, lists, bold, code), and text is only ever set as text, never as HTML.
+
+### gemma3:4b, 9.4 seconds, wrong. Guesses. The chat doesn't turn links into links at all.
+
+Okay, let's troubleshoot why your links aren't clickable within the SummarizeFlow chat interface. Here's a breakdown of the likely causes and how to address them, based on the project's code:
+
+**1. Tauri's `tauri::generated_handler!` Macro:**
+
+*   **The Problem:** The core issue is likely within the `ask.rs` file, specifically the `#[tauri::generated_handler!]` macro. This macro defines the functions that handle user interactions (like clicking a link) within the Tauri application. If the `open_link` function isn't correctly defined or configured, the browser's ability to handle the link click will be blocked.
+*   **Solution:**  You need to ensure the `open_link` function is correctly defined in `src-tauri/src/lib.rs` and that the `tauri::command!` macro is used to register it.  The code in `src/api.ts` is calling this function, but the Rust code needs to actually *do* something with it.
+
+**2. `handle.opener().open_url()`:**
+
+*   **The Problem:** The `open_link` function uses `handle.opener().open_url(url, None::<&str>)`. This is the Tauri API for opening a URL in the system's default browser.  If this isn't working, it could be due to permissions issues, browser settings, or a problem with the `handle` object itself.
+*   **Solution:**
+    *   **Permissions:**  Make sure the SummarizeFlow application has the necessary permissions to open URLs in your operating system's browser.  This is usually handled automatically, but it's worth checking.
+    *   **Browser Settings:** Verify that your browser isn't blocking pop-up windows or external links.
+    *   **`handle` Object:**  Ensure that the `handle` object is correctly initialized and available within the `open_link` function.  This is usually handled by the Tauri framework.
+
+**3. TypeScript Event Handling:**
+
+*   **The Problem:** The `src/panel.ts` file handles the event that triggers the `ask` function. If the event handler isn't correctly set up, the `ask` function won't be called when you click the link.
+*   **Solution:** Double-check the `input.onkeydown` event handler in `src/panel.ts`.  It's designed to trigger the `ask` function when you press the "Enter" key.
+
+**4.  Model Selection:**
+
+*   **The Problem:** The `modelsPage` component allows you to select a model. If the wrong model is selected, the responses might be inaccurate or incomplete.
+*   **Solution:** Ensure that the correct model is selected before asking questions.
+
+**Debugging Steps:**
+
+1.  **Console Logging:** Add `console.log()` statements in `src/api.ts` and `src-tauri/src/lib.rs` to trace the execution flow of the `open_link` function.  This will help you see if the function is being called and if any errors are occurring.
+2.  **Tauri Debugging:**  Enable Tauri's debugging mode to get more detailed information about the application's behavior.
+3.  **Network Inspection:** Use your browser's developer tools to inspect the network requests that are being made when you click the link.  This can help you identify any problems with the URL or the server response.
+
+To help me narrow down the problem further, could you tell me:
+
+*   What operating system are you using (Windows, macOS, Linux)?
+*   Which AI model are you using (ChatGPT, Claude, local)?
+*   Can you provide any error messages you're seeing in the console or in the Tauri debugger?
+
+Based on: README.md, src/api.ts, src/panel.ts, src/models.ts, src-tauri/src/lib.rs, src-tauri/src/scan.rs
+
+### muse-glimmer-1.5:30b, 16.9 seconds, right
+
+Because chat answers are rendered as plain text, not HTML links.
+
+In `src/dom.ts`, `markdown()` handles headings, lists, code blocks, inline `` `code` ``, and `**bold**` — but `inline()` has no case for `[text](url)` or bare URLs. Everything else is inserted as a text node via `el()`, which deliberately never parses HTML.
+
+So a model reply like `See [docs](https://example.com)` or a raw `https://example.com` appears as literal text in `src/panel.ts`'s `startReply()` → `markdown(all)`, with no `<a>` element and no click handler.
+
+The clickable `.link` elements you see elsewhere (e.g. file sources in `src/panel.ts`, model-page links in `src/models.ts`) are `<button>`s wired to `api.openLink()` / `api.reveal()`, not anchors generated from answer text.
+
+To fix it, you'd need to add link parsing to `inline()` in `src/dom.ts` (and decide whether to open via `api.openLink()` or a plain anchor).
+
+Based on: src/dom.ts, README.md, src/panel.ts, src/models.ts, src/styles.css, src/api.ts
+
+## How is the installer for Windows made?
+
+What is true: With npm run package (tauri build), or by the Build workflow on GitHub, which makes an .exe and an .msi.
+
+### gemma3:4b, 6.5 seconds, right. The command it names has a word too many.
+
+The Windows installer is built using the `tauri` build tool and the `tauri` command `tauri build windows-latest`. Here's a breakdown of the process, based on the `.github/workflows/build.yml` file:
+
+1.  **Setup:** The workflow starts by setting up the Rust toolchain for Windows, including the necessary targets (e.g., `aarch64-apple-darwin` for Apple Silicon, `x86_64-apple-darwin` for Intel Macs, and `windows-latest` for Windows). It also installs dependencies using `npm ci`.
+
+2.  **Linux Libraries:** If running on Linux, it installs some system libraries that Tauri needs, like `libwebkit2gtk-4.1-dev`, `libayatana-appindicator3-dev`, `librsvg2-dev`, `libxdo-dev`, and `patchelf`.
+
+3.  **Build:** The core build step is `npm run build`. This compiles the TypeScript code into JavaScript, and then the Rust code is compiled into a binary.
+
+4.  **Cargo Test:** It runs `cargo test --lib` to ensure the Rust code is working correctly.
+
+5.  **Tauri Build:** The most important step is `npx tauri build windows-latest`. This command does the following:
+    *   It copies the compiled Rust binary and JavaScript files into a `target/release/bundle` directory.
+    *   It creates a Windows installer (typically an `.exe` file) within the `bundle/nsis` directory.  The exact installer format (NSIS, MSI, etc.) is determined by the `--target` flag used in the `tauri build` command.
+
+6.  **Artifact Upload:** Finally, the workflow uploads the generated installer files to GitHub Actions' artifact storage.
+
+**In essence, the build process combines Rust and JavaScript compilation with Tauri's packaging tools to create a self-contained Windows application.**
+
+You can find more details about the build process in the `tauri.conf.json` file, which specifies the build configuration for Tauri.
+
+Based on: .github/workflows/build.yml, README.md, src-tauri/src/store.rs, src-tauri/src/providers/claude.rs, src-tauri/src/lib.rs, src-tauri/src/ask.rs, src-tauri/src/window.rs
+
+### muse-glimmer-1.5:30b, 13.9 seconds, right
+
+On Windows, the installer is built with **Tauri** via the GitHub Actions `Build` workflow in `.github/workflows/build.yml`:
+
+1. The `windows` matrix job runs on `windows-latest` with Node 22 and a stable Rust toolchain.
+2. It installs dependencies and builds the frontend:
+   ```bash
+   npm ci
+   npm run build
+   ```
+3. It runs the Rust tests:
+   ```bash
+   cargo test --lib
+   ```
+   from `src-tauri/`.
+4. It builds the Windows installers:
+   ```bash
+   npx tauri build
+   ```
+   The empty `args` value for Windows means no special target flags are used.
+
+`src-tauri/tauri.conf.json` sets `"bundle": { "active": true, "targets": "all" }`, so Tauri produces both NSIS and MSI installers. The workflow uploads them as the `SummarizeFlow-windows` artifact:
+
+- `src-tauri/target/**/release/bundle/nsis/*.exe`
+- `src-tauri/target/**/release/bundle/msi/*.msi`
+
+Locally, the same build is done with:
+
+```bash
+npm run package
+```
+
+which is defined in `package.json` as `tauri build`. The installers are unsigned, as noted in `README.md`.
+
+Based on: .github/workflows/build.yml, src-tauri/tauri.conf.json, README.md, package.json, src-tauri/src/main.rs, src-tauri/src/lib.rs, src-tauri/src/providers/claude.rs, src-tauri/src/ask.rs, src-tauri/src/store.rs, src-tauri/src/window.rs
+
+## What makes the ring around the bubble move?
+
+What is true: main.ts sets the share that is done as --done, and styles.css draws the ring from it (stroke-dashoffset, with a transition).
+
+### gemma3:4b, 3.7 seconds, wrong. It explains how the bubble is dragged. The ring shows the progress.
+
+The ring around the bubble moves due to a drag-and-drop interaction. Here's the breakdown:
+
+1.  **Mouse Down:** When you press the left mouse button (pointer down) while hovering over the bubble, it initiates a drag operation.
+2.  **Movement:** As you move the mouse, the `dragged` variable is set to `true`.
+3.  **Distance Check:** The code checks if the distance between the mouse cursor and the initial drag point is greater than a threshold (4). If it is, it means you're actually dragging, not just clicking.
+4.  **Start Dragging:** If the distance is large enough, the `startDragging()` function is called, which is a standard browser function to initiate a drag-and-drop operation.
+
+In essence, the ring visually represents the ongoing drag operation, providing feedback that the bubble is being moved.
+
+Based on: src/main.ts, src-tauri/src/window.rs, src/panel.ts, src-tauri/src/store.rs, src/api.ts, src-tauri/src/summarize.rs
+
+### muse-glimmer-1.5:30b, 15.5 seconds, right
+
+The ring moves when `src/panel.ts` reports summarization progress, which updates a CSS variable consumed by the ring in `src/styles.css`.
+
+- `src/panel.ts` calls `hooks.progress(0)` when summarizing starts, then `hooks.progress(part * 0.95)` for each `files` progress event, where `part = p.done / Math.max(p.total, 1)`.
+- `src/main.ts` receives that callback and sets `bubble.style.setProperty("--done", String(done ?? 1))`.
+- In `src/styles.css`, `.ring circle` uses `stroke-dashoffset: calc(100 - var(--done, 0) * 100)` with a `0.3s` transition, so changing `--done` animates the ring.
+- When progress becomes `null` after work finishes, `src/main.ts` sets `--done` to `1` and adds the `ready` class, leaving the ring full until the panel is opened.
+
+Based on: src/main.ts, src-tauri/src/window.rs, src/styles.css, src-tauri/src/store.rs, src/panel.ts, src/dom.ts, README.md
