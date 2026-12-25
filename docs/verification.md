@@ -195,3 +195,30 @@ Later the same day:
 ### Remaining verification
 
 - Safari, Firefox and real phones were not tested.
+
+## Other browsers, and the pages of two packages
+
+24 and 25 December 2026
+
+Everything before this section was tested in Chrome only. This is what ran in other browsers on Windows. "WebKit" is Safari's engine as it comes with Playwright.
+
+| What | WebKit | Firefox 118 | Firefox 162 |
+| --- | --- | --- | --- |
+| All 34 pages of the portfolio, opened and scrolled to the end, on 25 December | 1440x900, 390x844 | 1440x900, 390x844 | 1440x900, 390x844 |
+| The same with the nine pages of the quantization guide, on 24 December | 320x640, 360x740, 390x844, 768x1024, 1024x768 | 320x640, 360x740, 390x844, 2039x1343 | 1440x900 |
+| All 19 walkthroughs, played to the end, with every step and entry opened | 1440x900, 390x844 | 1440x900, 390x844 | 1440x900 |
+| Every slider, menu, and button in the seven playgrounds and in the guide | 1440x900, 390x844 | 1440x900 | not tested |
+| All seven playgrounds, started from their page on the live site | 390x844 | 1440x900 | 1440x900 |
+| Phone menu, color themes, project filters, and search | yes | yes | yes |
+| The training report in its frame | 1440x900, 390x844 | 1440x900 | 1440x900 |
+
+- What didn't work there is fixed in `assets/lab-kit.js`, `assets/walk.css`, `assets/styles.css`, and the manifold playground.
+- Links and code in the texts of the steps are shown as links and code. On six project pages, visitors saw the raw tags instead. `scripts/check.py` now refuses pages with visible tags.
+- The pages of hushed and Universal Report Generator, in Chrome at 2039x1343 (ember), 1440x900 (aurora), and in phone emulation at 390x844 (acid): every step was looked at.
+- The embedded training report was used like a visitor would, in Chrome and in the three browsers above: open a warning, search, fold, switch to dark mode, read values from the chart, zoom, show the chart as a table, and copy. The two reports about stopped programs were opened, and their marks were clicked. The frames only allow scripts and, after a click, copying.
+- Lines of code were cut off at the side in some windows. All 19 walkthroughs were measured in Chrome at eight sizes from 390 to 2039 pixels: now every line of code fits or continues on the next one. Windows with a lot of text still scroll up and down.
+
+### Remaining verification
+
+- Safari itself and real phones were not tested.
+- In Firefox 162, the controls of the playgrounds and the walkthroughs at phone width were not tested.

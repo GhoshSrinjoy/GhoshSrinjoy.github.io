@@ -70,10 +70,15 @@ Updated on 24 December 2026. All 19 cards were compared with the current README,
 
 - Kala: rewritten, because the project is a new desktop app since 24 December 2026. The name is the one its README uses.
 - StructLens, Chatroom, vegg, YouTube Downloader, Universal Report Generator, Sat-Seg, Dev on Demand, DeepSeek OCR Docker, Web Search MCP, SummarizeFlow, News Bot, SENSATION, Tadpole: new descriptions or features.
-- vegg and hushed: the READMEs say `pip install vegg` and `pip install hushed`. Neither package is on PyPI, so the site doesn't repeat that.
+- vegg and hushed: the READMEs say `pip install vegg` and `pip install hushed`. Neither package was on PyPI on that day, so the site didn't repeat that.
 - Dev on Demand: prebuilt images are planned, but none is published (`has_prebuilt=False` in `src/dod/profiles.py`), so the card no longer mentions them.
 - News Bot: the README names Hindi as a language. The app offers English, Spanish, French, German, and Italian (`main.py`).
 - SENSATION: the README calls it fully offline and warns that it shuts the computer down without asking. In the code, the location comes from ipapi.co, and the shutdown waits for a "yes" (`Sensation1.py`, `navigation.py`).
+
+Updated on 25 December 2026:
+
+- hushed 0.3.0 and Universal Report Generator 2.1.0 are on PyPI, the second one as `universal-html-report`. Both packages were installed from there into new environments with Python 3.13.1, and every output on their pages was recorded again. Their pages and cards are rewritten, link to PyPI, and stand first, because these two projects changed last.
+- The READMEs of vegg, SummarizeFlow, SENSATION, and DeepSeek OCR Docker got correct instructions, and those of Kala, vegg, StructLens, and Dev on Demand link to this site. The steps for SummarizeFlow were run from start to finish in a new environment, with another model in Ollama instead of Llama 3.1. DeepSeek OCR Docker and SENSATION weren't started; their instructions follow from the code.
 
 ## Project pages
 
@@ -90,7 +95,7 @@ Everything in the steps is real. Outputs, code, and files are in `research/proje
 | YouTube Downloader | Screenshots from its repository, cropped. The path of a private folder was painted over. |
 | imgedit | The project's sample photo (CC0, from Wikimedia Commons), edited with the program itself, and a screenshot of its web app. |
 | Tadpole | Three of the project's test pictures. The answers and boxes come from a run of the published model. |
-| Universal Report Generator | Two reports that the project's own examples wrote. |
+| Universal Report Generator | Three reports that the project's own examples wrote with version 2.1.0 from PyPI. For the unfinished one, the example was stopped by force. The names of the folder and the computer in them were replaced. |
 | News Bot, SummarizeFlow | Screenshots of the window, taken for this site before anything was typed in. |
 | Sat-Seg | Aerial photos of spring 2025 from Geoportal Berlin (Datenlizenz Deutschland Zero 2.0). The route, the squares, and the colored outlines come from the project's own code and SAM 3, run once for this page (`research/projects/sat-seg/`). Only the names in the outlines were added by hand. Route: © OpenStreetMap contributors. |
 
@@ -98,7 +103,7 @@ The usual times in the chart for Ghost Job Radar were worked out with the projec
 
 Not started for this site: SENSATION (it uses the camera and can shut the computer down), DeepSeek OCR Docker, Web Search MCP, and the containers of Dev on Demand. Their pages show code, files, and commands from the repositories. For SENSATION, only its speech model was tested, with sound files from the voices of Windows; `research/projects/sensation/heard.txt` says how.
 
-Where a page differs from the repository's own instructions, because those didn't work on 24 December 2026:
+Instructions in the repositories that didn't work on 24 December 2026, and what the pages say instead. The first four READMEs were corrected on 25 December 2026:
 
 - vegg: neither the package from `pip install vegg` nor the one from `cargo install vegg` exists. The page builds it from the code. Installed with pip, it has no fast engine and needs pyarrow for Parquet.
 - SummarizeFlow: doesn't start with the current versions of LangChain, so the page names older ones.
