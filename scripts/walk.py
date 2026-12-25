@@ -4,11 +4,12 @@ A page describes it as data (see scripts/pages/): walk=dict(title, steps=[dict(n
 one of the screens below, and the other keys belong to that screen. Everything is in the HTML: without assets/walk.js
 the steps simply stand below each other.
 
-    picture   file, width, height, alt, spots=[(x, y, name, text), (left, top, right, bottom, name, text)], clear, wide, note
+    picture   file, width, height, alt, spots=[(x, y, name, text), (left, top, right, bottom, name, text)], clear, bare, wide, note
               A picture from assets/projects/ with points or areas that explain themselves, in percent of its size. On
               phones the picture is enlarged and moves to the spot being explained; zoom says how much, and focus=(x, y)
-              where it starts. clear puts a checkered pattern behind a transparent picture. wide is for a flat picture: on
-              phones it gets only as high as zoom asks for instead of filling the screen.
+              where it starts. clear puts a checkered pattern behind a transparent picture, and bare leaves out the frame, for
+              windows that float. wide is for a flat picture: on phones it gets only as high as zoom asks for instead of
+              filling the screen.
     window    title, body or file, lines=(first, last), marks=[...], cells=(...), code, pace, note
               A terminal, or a file if code is True. file is a recorded output in research/projects/, of which lines picks a
               part. marks highlights pieces of text, and cells the columns of a CSV file, counted from 0. Lines that
@@ -17,7 +18,8 @@ the steps simply stand below each other.
     pick      items=[dict(name, about, screen=dict(show, ...))], ask, top
               A list to choose from, and what belongs to the choice. top puts the list above it, for wide code.
     flow      nodes=[dict(id, at=(column, row), icon, name, about, text)], links=[(from, to)], note
-              Boxes with lines between them. An item of `pick` may have its own list of links.
+              Boxes with lines between them. With enough room, each box holds its text. Otherwise, the text shows up when
+              someone points at the box. An item of `pick` may have its own list of links.
     table     columns, rows, note
     chart     html from charts.py, title, note
     frame     src, title, note
@@ -58,7 +60,7 @@ def picture(s, key, icon):
         tips += f'<li class="walk-tip" id="{key}-{i}"><b>{E(name)}</b> {E(text)}</li>'
     fx, fy = s.get('focus', (50, 50))
     size = f'--w:{s["width"]};--h:{s["height"]};--zoom:{s.get("zoom", 2.2)};--fx:{fx};--fy:{fy}'
-    return (f'<div class="walk-shot{" is-clear" if s.get("clear") else ""}{" is-wide" if s.get("wide") else ""}" style="{size}"><div class="walk-inner"><img src="../../assets/projects/{s["file"]}" width="{s["width"]}" height="{s["height"]}" alt="{E(s["alt"])}" loading="lazy" decoding="async">{spots}</div></div>'
+    return (f'<div class="walk-shot{"".join(f" is-{kind}" for kind in ("clear", "bare", "wide") if s.get(kind))}" style="{size}"><div class="walk-inner"><img src="../../assets/projects/{s["file"]}" width="{s["width"]}" height="{s["height"]}" alt="{E(s["alt"])}" loading="lazy" decoding="async">{spots}</div></div>'
             + (f'<ul class="walk-tips">{tips}</ul>' if tips else '') + note(s))
 
 

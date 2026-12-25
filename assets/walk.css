@@ -12,11 +12,11 @@
 .walk-play svg{fill:currentColor;stroke:none}
 
 /* The steps ----------------------------------------------------------------- */
-.walk-name{font-size:18px;letter-spacing:-.02em}
-.walk-name button{display:flex;align-items:center;gap:14px;width:100%;padding:9px 10px;border:0;border-radius:14px;font:inherit;letter-spacing:inherit;text-align:left;color:var(--ink);background:none}
+.walk-name{font-size:clamp(18px,min(1.08vw,1.65vh),22px);letter-spacing:-.02em}
+.walk-name button{display:flex;align-items:center;gap:14px;width:100%;padding:clamp(9px,min(.75vw,1.12vh),15px) 10px;border:0;border-radius:14px;font:inherit;letter-spacing:inherit;text-align:left;color:var(--ink);background:none}
 .walk-no{display:grid;place-items:center;flex:none;width:32px;height:32px;border-radius:50%;font:500 13px/1 var(--mono);background:radial-gradient(closest-side,#14161f calc(100% - 2.5px),transparent calc(100% - 2px)),conic-gradient(var(--a3) calc(var(--p)*360deg),var(--line-strong) 0)}
 .walk-text{padding:2px 10px 18px 56px}
-.walk-text p{font-size:16px;line-height:1.6}
+.walk-text p{font-size:clamp(16px,min(.9vw,1.38vh),18.5px);line-height:1.6}
 .walk-text a,.walk-note a{color:var(--ink);text-decoration:underline;text-decoration-color:var(--a3);text-decoration-thickness:1px;text-underline-offset:4px}
 .walk-text a:hover,.walk-note a:hover{color:var(--a3)}
 .walk-text code{padding:2px 6px;border-radius:6px;font:.88em var(--mono);color:var(--ink);background:rgba(255,255,255,.08)}
@@ -64,6 +64,7 @@ html:not(.js) .walk-spot:not(.is-box){display:none}
 .walk-spot.is-box::after{display:none}
 .walk-shot{--mark:color-mix(in srgb,var(--a2) 72%,#14002a)}
 .walk-shot.is-clear{background:repeating-conic-gradient(#1b1d27 0 25%,#12141c 0 50%) 0 0/26px 26px}
+.walk-shot.is-bare{border-radius:0;box-shadow:none;overflow:visible}
 .walk-tips{display:grid;gap:8px;margin:0;padding:0 0 0 18px;font-size:15px;line-height:1.5;color:var(--muted)}
 .walk-tip b{font-weight:550;color:var(--ink)}
 .js .walk-tips{display:contents}
@@ -119,10 +120,10 @@ html:not(.js) .walk-spot:not(.is-box){display:none}
 .walk-options{display:flex;flex-direction:column;min-height:0;min-width:0}
 .walk-options>p{flex:none;margin:2px 0 12px 12px;font-size:14.5px;line-height:1.4}
 .walk-options>div{display:grid;align-content:start;gap:4px;min-height:0;padding-right:4px;overflow:auto;scrollbar-width:thin}
-.walk-options button{padding:10px 13px;border:0;border-radius:12px;font-size:15px;line-height:1.35;text-align:left;color:var(--muted);background:none;transition:background .25s,color .25s}
+.walk-options button{padding:10px 13px;border:0;border-radius:12px;font-size:clamp(15px,min(.86vw,1.3vh),17.5px);line-height:1.35;text-align:left;color:var(--muted);background:none;transition:background .25s,color .25s}
 .walk-options button:hover{color:var(--ink);background:rgba(255,255,255,.06)}
 .walk-options button[aria-selected=true]{color:#05060b;background:var(--ink)}
-.walk-options small{display:block;margin-top:2px;font-size:13px;color:var(--faint)}
+.walk-options small{display:block;margin-top:2px;font-size:clamp(13px,min(.73vw,1.1vh),15px);color:var(--faint)}
 .walk-options [aria-selected=true] small{color:rgba(5,6,11,.66)}
 .walk-choices{display:grid;min-width:0;min-height:0}
 .walk-choice{grid-area:1/1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;min-width:0;min-height:0}
@@ -142,7 +143,7 @@ html:not(.js) .walk-options,.js .walk-chosen{display:none}
 
 /* Parts and the lines between them ------------------------------------------ */
 .walk-flow{position:relative;width:100%;flex:1 1 auto;min-height:0;display:flex}
-.walk-flow ol{display:grid;grid-template-columns:repeat(var(--cols),minmax(0,1fr));grid-template-rows:repeat(var(--rows),minmax(0,1fr));gap:clamp(12px,1.6vw,26px) clamp(24px,5vw,96px);align-items:center;width:100%;margin:0;padding:0;list-style:none}
+.walk-flow ol{display:grid;grid-template-columns:repeat(var(--cols),minmax(0,1fr));grid-template-rows:repeat(var(--rows),minmax(0,190px));align-content:center;gap:clamp(12px,1.6vw,26px) clamp(24px,5vw,96px);align-items:center;width:100%;margin:0;padding:0;list-style:none}
 .walk-node{position:relative;z-index:1;grid-column:var(--c);grid-row:var(--r)}
 .walk-node button{display:flex;align-items:center;gap:clamp(11px,1.1vw,18px);width:100%;padding:clamp(11px,1.05vw,20px) clamp(12px,1.1vw,22px);border:0;border-radius:18px;text-align:left;color:var(--ink);background:#12141f;box-shadow:inset 0 0 0 1px var(--line-strong),0 18px 40px -22px #000;transition:background .3s,box-shadow .3s,translate .4s var(--ease)}
 .walk-node button:is(:hover,.is-open){background:#1a1d2b;box-shadow:inset 0 0 0 1.5px var(--a3),0 0 44px -10px color-mix(in srgb,var(--a3) 60%,transparent);translate:0 -2px}
@@ -153,6 +154,23 @@ html:not(.js) .walk-options,.js .walk-chosen{display:none}
 .walk-node.is-quiet{opacity:.34}
 .walk-choice .walk-flow ol{column-gap:clamp(20px,3.4vw,72px)}
 .walk-choice .walk-node button{gap:clamp(9px,.85vw,16px);padding-inline:clamp(10px,.85vw,18px)}
+/* With enough room, every part holds its explanation. walk.js finds the largest text (--t) at which all of them fit. */
+.walk-more{display:none}
+.is-roomy>ol{align-self:center;align-items:stretch;grid-template-rows:repeat(var(--rows),1fr);row-gap:min(var(--row)*.26,112px)}
+.is-roomy .walk-node button{display:grid;grid-template-columns:auto minmax(0,1fr);align-content:start;gap:calc(var(--t)*.85) calc(var(--t)*.9);height:100%;min-height:min(var(--row)*.6,var(--t)*11.4);padding:calc(var(--t)*1.25) calc(var(--t)*1.3)}
+.is-roomy .walk-icon{width:calc(var(--t)*2.9)}
+.is-roomy .walk-node b{font-size:calc(var(--t)*1.26)}
+.is-roomy .walk-node small{font-size:calc(var(--t)*.92)}
+.is-roomy .walk-more{display:block;grid-column:1/-1;font-size:var(--t);line-height:1.5;color:#b9b8c4}
+.is-roomy~.walk-tips{display:none}
+.walk-flow.is-stacked ol{column-gap:clamp(14px,2vw,30px)}
+.is-stacked .walk-node button{flex-direction:column;gap:8px;padding:12px 6px 11px;text-align:center}
+.is-stacked .walk-node b{font-size:13.5px;line-height:1.2}
+.is-stacked .walk-icon{width:38px}
+.is-short .walk-node small{display:none}
+.is-beside .walk-node button{row-gap:calc(var(--t)*.3);align-content:center}
+.is-beside .walk-icon{grid-row:1/3}
+.is-beside .walk-more{grid-column:2;line-height:1.42}
 .walk-flow>svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible;pointer-events:none}
 .walk-flow>svg path{fill:none;stroke:color-mix(in srgb,var(--a2) 62%,transparent);stroke-width:2}
 .walk-flow>svg path.is-light{stroke:var(--a3);stroke-width:5;stroke-linecap:round;stroke-dasharray:9 var(--gap);filter:drop-shadow(0 0 6px var(--a3))}
@@ -197,6 +215,7 @@ html:not(.js) .walk-options,.js .walk-chosen{display:none}
   .js .walk-shot.is-wide{height:calc(var(--zoom)*(100cqw - 2*var(--pad))*var(--h)/var(--w))}
   .walk-screen:has(.walk-note){--under:54px}
   .js .walk-choice .walk-shot{width:100%;height:calc(100cqh - var(--under,0px))}
+  .walk-choice .walk-shot.is-bare{border-radius:12px;box-shadow:0 0 0 1px rgba(255,255,255,.16);overflow:hidden}
   .walk-note{font-size:12.5px}
   .js .walk-tip{left:20px;right:20px;top:auto;bottom:20px;width:auto;max-width:none}
   .js .walk-tip.is-top{top:20px;bottom:auto}

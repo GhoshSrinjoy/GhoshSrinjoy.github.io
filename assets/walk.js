@@ -113,7 +113,22 @@
       setInterval(() => { if (!playing || held || !seen || still() || !step.classList.contains('is-on')) return; const share = parseFloat(getComputedStyle(number).getPropertyValue('--p')) || 0; slider.value = 50 + 42 * Math.sin(share * Math.PI * 2); set(slider.value); }, 33);
     }
 
-    /* Lines between parts --------------------------------------------------- */
+    /* Parts and the lines between them -------------------------------------- */
+    // With enough room, every part holds its explanation. Otherwise, the explanation shows up next to the part. If there is
+    // not even room for the names, they go below the icons.
+    for (const button of walk.querySelectorAll('.walk-node button')) {
+      const more = document.createElement('span'); more.className = 'walk-more'; more.setAttribute('aria-hidden', 'true');
+      more.textContent = document.getElementById(button.getAttribute('aria-describedby')).lastChild.textContent.trim(); button.append(more);
+    }
+    // Takes the largest text that fits into all diagrams of a step, so that they look the same.
+    function fit(flows) {
+      const value = (flow, name) => Number(flow.style.getPropertyValue(name)), wide = Math.min(...flows.map(flow => flow.clientWidth / value(flow, '--cols'))), small = 14;
+      const inside = flow => flow.querySelector('ol').offsetHeight <= flow.clientHeight && [...flow.querySelectorAll('button,b,small')].every(item => item.scrollWidth <= item.clientWidth);
+      const works = (look, size) => { for (const flow of flows) { flow.className = `walk-flow ${look}`; flow.style.setProperty('--t', `${size}px`); flow.style.setProperty('--row', `${flow.clientHeight / value(flow, '--rows')}px`); } return flows.every(inside); };
+      if (phone.matches) return works('', small);
+      if (wide >= 230) for (const look of ['is-roomy', 'is-roomy is-beside']) if (works(look, small)) { for (let size = Math.min(20, Math.floor(wide / 18)); size > small; size--) if (works(look, size)) return; return works(look, small); }
+      ['', 'is-stacked', 'is-stacked is-short'].some(look => works(look, small));
+    }
     function draw(flow) {
       const svg = flow.firstElementChild; if (!flow.offsetWidth) return;
       const at = {}; for (const node of flow.querySelectorAll('.walk-node')) { const l = node.offsetLeft, t = node.offsetTop, w = node.offsetWidth, h = node.offsetHeight; at[node.dataset.node] = { l, r: l + w, t, b: t + h, x: l + w / 2, y: t + h / 2 }; }
@@ -126,7 +141,8 @@
       });
       svg.innerHTML = paths; for (const path of svg.querySelectorAll('.is-light')) path.style.setProperty('--gap', path.getTotalLength().toFixed(1));
     }
-    const flows = [...walk.querySelectorAll('.walk-flow')]; if (flows.length) new ResizeObserver(() => flows.forEach(draw)).observe(box);
+    const diagrams = steps.map(step => [...step.querySelectorAll('.walk-flow')]).filter(flows => flows.length), lay = () => { diagrams.forEach(fit); diagrams.flat().forEach(draw); };
+    if (diagrams.length) { new ResizeObserver(lay).observe(box); document.fonts.ready.then(lay); }
     phone.addEventListener('change', () => { explain(null); });
     update();
   }
