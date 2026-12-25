@@ -27,8 +27,11 @@ class Document(HTMLParser):
         self.meta={}
         self.canonical=''
         self.has_lang=False
+        self.raw=0
+        self.shown_tags=[]
     def handle_starttag(self,tag,attrs):
         attrs=dict(attrs)
+        if tag in ('pre','script','style'): self.raw+=1
         if tag=='html': self.has_lang=bool(attrs.get('lang'))
         if tag=='title' and not self.has_title: self.has_title=self.in_title=True
         if tag=='h1': self.h1+=1
@@ -43,7 +46,9 @@ class Document(HTMLParser):
     def handle_data(self,data):
         if self.inline:self.content.append(data)
         if self.in_title:self.title+=data
+        if not self.raw:self.shown_tags+=re.findall(r'</?(?:a|b|br|code|em|i|kbd|p|span|strong)\b[^>]*>',data)
     def handle_endtag(self,tag):
+        if tag in ('pre','script','style'): self.raw-=1
         if tag=='title':self.in_title=False
         if tag=='script' and self.inline:
             self.scripts.append(''.join(self.content));self.inline=False
@@ -73,6 +78,8 @@ for file in ROOT.rglob('*.html'):
     duplicates={x for x in doc.ids if doc.ids.count(x)>1}
     if duplicates:errors.append(str(file.relative_to(ROOT))+': duplicate IDs '+str(duplicates))
     for i,code in enumerate(doc.scripts):check_js(code,str(file.relative_to(ROOT))+f' inline script {i}')
+    # A text that was escaped although it has tags of its own shows them to the reader.
+    if doc.shown_tags:errors.append(f'{file.relative_to(ROOT)}: readers see the tag {doc.shown_tags[0]}')
 
 # Recorded output must not tell anything about the computer it was made on: no paths of its folders, and not its name.
 private=re.compile(r'\b[A-Za-z]:[\\/]+(?:Users|src|data|article)|\bAppData\b|/(?:home|Users)/\w|\b'+re.escape(platform.node())+r'\b',re.I)

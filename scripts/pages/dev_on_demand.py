@@ -27,7 +27,7 @@ PAGE = dict(
                     profile('CUDA 12.1', 'PyTorch 2.4', 'cuda121-torch24', 'With flash-attn 2.6 and triton 3.0.'),
                     profile('CUDA 11.8', 'PyTorch 2.4', 'cuda118-torch24', 'For older graphics cards. It uses Python 3.10.'),
                     profile('Only PyTorch', 'CUDA 12.4, no extras', 'cuda124-minimal', 'Also available for CUDA 11.8.')]),
-        dict(name='Read what it wrote', show='pick', ask='Choose a file', time=14,
+        dict(name='Read what it wrote', show='pick', top=True, ask='Choose a file', time=14,
              text='These are ordinary files in your project, and they also work without dod. <code>dod init</code> writes them again, so your own changes would be lost then.',
              items=[written('compose.yml', 'Starts the container', (10, 25), 'Your project, saved downloads, and the graphics card.', ['..:/workspace:cached', 'driver: nvidia', 'capabilities: [gpu]']),
                     written('devcontainer.json', 'For VS Code', (1, 22), 'VS Code opens the project inside the container and brings its extensions.', ['compose.yml']),

@@ -24,7 +24,7 @@ PAGE = dict(
                     (30, 32.6, 'Sort by', 'Closest match, best-known sources, or newest first.'),
                     (30, 44, 'Language', 'English, Spanish, French, German, or Italian.'),
                     (60, 50.7, 'Fetch News', 'Sends one request to NewsAPI.')]),
-        dict(name='It becomes a request', show='pick', ask='Choose a field', time=14,
+        dict(name='It becomes a request', show='pick', top=True, ask='Choose a field', time=14,
              text='Every field of the window turns into one parameter of the request. This is the code that does it.',
              items=[part('Topic', 'becomes q', 92, 99, ["'q': topic,"], 'NewsAPI looks for the topic in titles, descriptions, and texts.'),
                     part('Time frame', 'becomes from', 83, 90, ["elif time_frame == 'Weekly':", 'timedelta(days=7)'], 'The window counts back from today. Weekly means 7 days, Yearly 365.'),

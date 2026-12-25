@@ -83,6 +83,7 @@ html:not(.js) .walk-spot:not(.is-box){display:none}
 .js .walk-window{width:auto;min-width:min(100%,620px);max-width:100%}
 .walk-window .ln,.walk-window code{display:block;font:inherit}
 .walk-window:not(.is-code) .ln{padding-left:2ch;text-indent:-2ch;white-space:pre-wrap;overflow-wrap:anywhere}
+@media (max-width:1279px){.walk-window .ln{padding-left:2ch;text-indent:-2ch;white-space:pre-wrap;overflow-wrap:anywhere}}
 .walk-window .is-command{color:var(--ink);font-weight:550}
 .walk-window .is-quiet{color:var(--faint)}
 .walk-window mark{color:var(--ink);background:color-mix(in srgb,var(--a3) 24%,transparent);box-shadow:0 0 0 2px color-mix(in srgb,var(--a3) 24%,transparent);border-radius:3px}
@@ -201,7 +202,6 @@ html:not(.js) .walk-options,.js .walk-chosen{display:none}
   .js .walk-tip.is-top{top:20px;bottom:auto}
   .js .walk-window pre{font-size:clamp(12px,(100cqw - 2*var(--pad) - 30px)/(var(--cols)*.602),15px);padding:12px}
   .js .walk-window{min-width:0}
-  .walk-window .ln{padding-left:2ch;text-indent:-2ch;white-space:pre-wrap;overflow-wrap:anywhere}
   .walk-pick{display:flex;flex-direction:column}
   .walk-options{flex:none}
   .walk-options>p{margin:2px 4px 8px}

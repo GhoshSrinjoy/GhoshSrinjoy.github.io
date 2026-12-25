@@ -415,12 +415,13 @@ def figure(image, eager=False):
     return f'''<figure class="shot"><div class="shot-frame surface"><img src="../../assets/projects/{image['file']}" width="{image['width']}" height="{image['height']}" alt="{E(image['alt'])}" {loading} decoding="async"></div><figcaption>{E(image['caption'])}</figcaption></figure>'''
 
 def project_section(section):
+    """text, after, the bodies of steps, answers, and paragraphs may hold links and code. Everything else is plain text."""
     kind=section['kind']
     text=f'<p>{section["text"]}</p>' if section.get('text') else ''
     if kind=='cards': body='<div class="feature-grid">'+''.join(f'<div class="surface" data-spotlight data-reveal><h3>{E(t)}</h3><p>{E(d)}</p></div>' for t,d in section['items'])+'</div>'
-    elif kind=='steps': body=step_list([(t,E(d)) for t,d in section['items']])
+    elif kind=='steps': body=step_list(section['items'])
     elif kind=='table': body=data_table(section['columns'],section['rows'],section['heading'])
-    elif kind=='code': body=f'''<pre class="code-block surface" tabindex="0"><code>{E(section['code'])}</code></pre><p class="after-code">{E(section['after'])}</p>'''
+    elif kind=='code': body=f'''<pre class="code-block surface" tabindex="0"><code>{E(section['code'])}</code></pre><p class="after-code">{section['after']}</p>'''
     elif kind=='image': body=figure(section['image'])
     elif kind=='questions': body='<div class="feature-grid is-questions">'+''.join(f'<div class="surface" data-spotlight data-reveal><h3>{E(q)}</h3><p>{a}</p></div>' for q,a in section['items'])+'</div>'
     else: body='<div class="explainer-notes">'+''.join(f'<p>{p}</p>' for p in section['paragraphs'])+'</div>'
