@@ -32,7 +32,7 @@ const CARDS = {
   'web-search-mcp': { step: 3 },
   'summarizeflow': { html: '<div style="position:absolute;inset:0;background:radial-gradient(70% 90% at 100% 0,#2a2259,transparent 70%),radial-gradient(70% 90% at 0 100%,#0d3a52,transparent 70%),#07080e"></div><i style="position:absolute;left:96px;top:6px;width:380px;height:577px;background:url(/assets/projects/summarizeflow.webp) right top/auto 100% no-repeat"></i><i style="position:absolute;left:2px;top:164px;width:114px;height:114px;background:url(/assets/projects/summarizeflow-folder.webp) -276px -445px/1005px auto no-repeat"></i>' },
   'news-bot': { file: 'news-bot.webp', from: [0, 0, 1200] },
-  'sensation': { step: 1 },
+  'sensation': { html: '<style>.credit{top:8px;bottom:auto}</style><img style="position:absolute;left:-72px;bottom:0;width:624px;max-width:none" src="/assets/projects/sensation-warning.webp">', credit: 'Video: James East, CC BY 3.0' },
 };
 
 function cardPage(slug, theme, { file, from, html, step, lines, type = 13.5, line = 1.62, credit }) {

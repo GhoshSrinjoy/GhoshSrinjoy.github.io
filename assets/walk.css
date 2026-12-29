@@ -215,7 +215,8 @@ html:not(.js) .walk-options,.js .walk-chosen{display:none}
   .js .walk-shot.is-wide{height:calc(var(--zoom)*(100cqw - 2*var(--pad))*var(--h)/var(--w))}
   .walk-screen:has(.walk-note){--under:54px}
   .js .walk-choice .walk-shot{width:100%;height:calc(100cqh - var(--under,0px))}
-  .walk-choice .walk-shot.is-bare{border-radius:12px;box-shadow:0 0 0 1px rgba(255,255,255,.16);overflow:hidden}
+  .js .walk-choice .walk-shot.is-wide{height:calc(var(--zoom)*100cqw*var(--h)/var(--w))}
+  :is(.walk-choice,.walk-screen:has(.walk-note)) .walk-shot.is-bare{border-radius:12px;box-shadow:0 0 0 1px rgba(255,255,255,.16);overflow:hidden}
   .walk-note{font-size:12.5px}
   .js .walk-tip{left:20px;right:20px;top:auto;bottom:20px;width:auto;max-width:none}
   .js .walk-tip.is-top{top:20px;bottom:auto}

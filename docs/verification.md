@@ -252,3 +252,20 @@ Everything before this section was tested in Chrome only. This is what ran in ot
 - All 19 walkthroughs with every step, entry, and box opened: in Chrome (1440x900 and 390x844, also with the keyboard, without motion, and without scripts), WebKit (2039x1343, 1024x768, 390x844), Firefox 118 (2039x1343), and Firefox 162 (1440x900).
 - Fitting the text costs a few milliseconds when the window changes, measured on the pages of ChatRoom and Kala, also with the processor four times slower.
 - The link previews of SENSATION and Web Search MCP were taken again, because they show a diagram.
+
+## SENSATION 2.2
+
+29 December 2026
+
+- The page of SENSATION, its card, and its link preview are new, because the project is a new program. Links can now stand in the cells of a table (`data_table` in `scripts/build.py`), and a page can name the picture that search results may show (`picture`).
+- Looked at every step in Chrome at 2039x1343 (ember), 1366x768 (aurora), and in phone emulation at 390x844 (ember, aurora), and at the whole page at 2039x1343 and 390x844.
+- Opened all seven steps, four choices, and 29 points in Chrome (2039x1343, 1366x768, 1024x768, 390x844, 360x740), WebKit (2039x1343, 390x844), Firefox 118 (1440x900), and Firefox 162 (1440x900), in all three color themes: every explanation shows up inside its picture, no point is hidden, no text is cut off, no script errors. The same test on a page that was broken on purpose found the mistakes. At 360x740, the text window has to be scrolled by 96 pixels.
+- Every step played by itself in Chrome at 1440x900 and 390x844 and went on to the next one on time.
+- In WebKit, the pictures on all project cards were 16% too low, so their lower edge was cut off. They now have a given width (`.card-shot` in `assets/styles.css`) and the same shape in Chrome, WebKit, and Firefox 118.
+- On phones, a picture without a frame covered the note below it. Only pages with such a note changed.
+- All links that lead out of the page answered, among them the download of the app and the four models.
+
+### Remaining verification
+
+- Safari itself and real phones were not tested.
+- The app has not run on a real phone in this version. The page says so.

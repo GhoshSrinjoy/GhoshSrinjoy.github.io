@@ -1,0 +1,58 @@
+#: What the guide says between the market square in Bremen and the main station, with a simulated position every second at walking speed
+#: SENSATION 2.2.0, commit 45b10dc, on Windows, December 29, 2026. Map of Bremen from OpenStreetMap data of December 28, 2026
+#: First column: meters since the start. The page shows eight of these sentences.
+> Take me to Hauptbahnhof
+The way to station Bremen Hauptbahnhof: 1100 meters, about 18 minutes. First 90 meters along Am Markt, then turn right into Sögestraße.
+
+    0  The way goes to your left.
+    9  Right ahead: tram tracks.
+   69  In 20 meters turn right into Sögestraße.
+   80  Now turn right into Sögestraße.
+   93  Follow Sögestraße for 300 meters.
+  324  In 20 meters: Schüsselkorb on the right.
+  327  In 20 meters: crossing with traffic light, with sound signal, tactile paving.
+  338  In 15 meters: on the right a crossing with traffic light, with sound signal, tactile paving.
+  339  In 20 meters: Knochenhauerstraße on the left.
+  346  In 20 meters: Herdentorswallstraße on the right.
+  379  In 20 meters turn right, then after 15 meters turn left into Herdentor.
+  390  Now turn right, then after 15 meters turn left into Herdentor.
+  404  Right ahead: tram tracks.
+  405  Now turn left into Herdentor.
+  417  Follow Herdentor for 190 meters.
+  420  In 10 meters: on the left a crossing with traffic light, with sound signal, tactile paving.
+  510  In 20 meters: tram stop Herdentor on the right.
+  513  In 15 meters: tram stop Herdentor on the left.
+  543  In 20 meters: bus stop Herdentor on the left.
+  556  In 15 meters: on the left a crossing over a driveway with traffic light, with sound signal, tactile paving. On the left a crossing with traffic light, with sound signal, tactile paving.
+  559  In 10 meters: on the right a crossing with traffic light, with sound signal, tactile paving.
+  583  In 20 meters turn left, then after 15 meters turn right into Herdentorsteinweg.
+  589  In 15 meters: on the right a crossing with traffic light, with sound signal.
+  590  In 15 meters: on the left a crossing with traffic light, with sound signal.
+  594  Now turn left, then after 15 meters turn right into Herdentorsteinweg.
+  608  Right ahead: crossing over Herdentorsteinweg with traffic light, with sound signal.
+  612  Now turn right into Herdentorsteinweg.
+  628  Follow Herdentorsteinweg for 220 meters.
+  737  In 20 meters: Breitenweg left and right.
+  738  In 20 meters: crossing over Breitenweg with traffic light, with sound signal.
+  775  In 15 meters: bollard.
+  832  In 20 meters turn slightly left, then after 20 meters turn right onto a path.
+  844  Now turn slightly left, then after 20 meters turn right onto a path.
+  844  In 20 meters: bus stop Hauptbahnhof on the left. Tram stop Hauptbahnhof on the left.
+  852  In 20 meters: bus stop Hauptbahnhof on the right.
+  853  In 10 meters: tram stop Hauptbahnhof on the right. Tram tracks.
+  861  Now turn right onto a path.
+  878  Now on Bahnhofsplatz.
+  884  In 20 meters turn left onto a path.
+  895  Now turn left onto a path.
+  919  In 20 meters turn right onto a path.
+  930  Now turn right onto a path.
+  945  Follow the path for 130 meters.
+  999  Right ahead: side road straight ahead.
+ 1014  In 20 meters: 35 steps, with handrail. Lift.
+ 1029  In 20 meters: steps, with handrail.
+ 1054  In 20 meters turn right, then after 5 meters turn left onto a path.
+ 1056  In 20 meters: steps, with handrail. Lift.
+ 1058  In 20 meters: station Bremen Hauptbahnhof on the right.
+ 1065  Now turn right, then after 5 meters turn left onto a path.
+ 1075  You are near station Bremen Hauptbahnhof. It should be about 5 meters to your right.
+ 1077  Right ahead: station Bremen Hauptbahnhof on the left.

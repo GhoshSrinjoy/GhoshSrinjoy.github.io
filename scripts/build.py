@@ -31,7 +31,7 @@ THEMES = [('aurora', 'Aurora'), ('ember', 'Ember'), ('acid', 'Acid')]
 FEATURED = ['Pdf_chat', 'Overleaf-mcp', 'linkedin-job-mcp']
 # Section page intros, reused as each page's meta description. Search results cut them off after about 160 characters.
 INTRO_TEXT = {
-    'Projects': 'AI projects with public code: chat with PDFs offline, connect AI to Overleaf and LinkedIn, turn diagrams into JSON, edit images in the browser, and more.',
+    'Projects': 'AI projects with public code: a walking guide for blind people, offline chat with PDFs, AI for Overleaf and LinkedIn, diagrams to JSON, and more.',
     'Spaces': 'Machine learning you can play with, in your browser: gradient descent, neural networks, K-Means, PCA, decision trees, t-SNE and UMAP, and attention.',
     'Articles': 'Which GGUF file to download, why chatbots always pick 7, how to spot a ghost job, and how clustering works. Answers with real measurements behind them.',
     'Contact': 'Reach Srinjoy Ghosh, AI/ML engineer and researcher in Nuremberg, Germany, by email, phone, LinkedIn, or GitHub.',
@@ -381,9 +381,10 @@ def contact():
 
 def data_table(columns, rows, caption=''):
     """A plain table: the first cell of each row is its heading. On phones the cells of a row stack, each with its
-    column's name. The roles keep it a table for screen readers even then."""
+    column's name. The roles keep it a table for screen readers even then. A cell is a text, or (text, address) for a link."""
+    cell=lambda c: f'<a href="{E(c[1])}" target="_blank" rel="noopener noreferrer">{E(c[0])}</a>' if isinstance(c,tuple) else E(c)
     head=''.join(f'<th scope="col" role="columnheader">{E(c)}</th>' for c in columns)
-    body=''.join('<tr role="row">'+f'<th scope="row" role="rowheader">{E(r[0])}</th>'+''.join(f'<td role="cell" data-label="{E(name)}">{E(c)}</td>' for name,c in zip(columns[1:],r[1:]))+'</tr>' for r in rows)
+    body=''.join('<tr role="row">'+f'<th scope="row" role="rowheader">{cell(r[0])}</th>'+''.join(f'<td role="cell" data-label="{E(name)}">{cell(c)}</td>' for name,c in zip(columns[1:],r[1:]))+'</tr>' for r in rows)
     label=f' role="region" aria-label="{E(caption)}" tabindex="0"' if caption else ''
     return f'<div class="table-scroll surface"{label}><table class="data-table" role="table"><thead role="rowgroup"><tr role="row">{head}</tr></thead><tbody role="rowgroup">{body}</tbody></table></div>'
 
@@ -443,7 +444,8 @@ def project_page(p, details):
 WALK_FILES='<link rel="stylesheet" href="../../assets/walk.css"><script src="../../assets/walk.js" defer></script>'
 
 def main_picture(details):
-    """The picture of a project page that search results may show: its screenshot, or the first one of its walkthrough."""
+    """The picture of a project page that search results may show: the one it names, its screenshot, or the first one of its walkthrough."""
+    if details.get('picture'): return f"projects/{details['picture']}"
     shots=[details['image']] if details.get('image') else [s for s in details['walk']['steps'] if s['show']=='picture']
     return f"projects/{shots[0]['file']}" if shots else None
 

@@ -1,0 +1,33 @@
+#: sensation walk --quiet --camera <a recorded video> --view 72 --gps <a recorded track> --map bremen, with four typed questions
+#: SENSATION 2.2.0, commit 45b10dc, on Windows, December 29, 2026. No webcam, no microphone, no sound. The video and the track are from different places, so the camera sees other things than the map.
+Ready. Type a question, or help. Type quit to end.
+Traffic light ahead, about 15 meters.
+Person slightly left, about 2 meters.
+Now on Bahnhofsplatz.
+4 traffic lights slightly right, about 4 meters.
+> Wo bin ich?
+Bahnhofsplatz, near number 15, in Bahnhofsvorstadt, Mitte, Bremen. The position can be wrong by 10 meters.
+> Where is the nearest bus stop?
+Bus stop Hauptbahnhof K, 65 meters to the southeast. Then bus stop Hauptbahnhof, 70 meters to the south. Then bus stop Hauptbahnhof J, 70 meters to the southeast. To go to the first one, say: take me there.
+Careful, person ahead!
+> Take me there
+The way to bus stop Hauptbahnhof K: 85 meters, about 1 minute. First 40 meters along a path, then the way bends to the left.
+Careful, person slightly left!
+Careful, person ahead!
+Careful, person ahead!
+I have no position. The map is silent until I have one.
+Careful, person ahead!
+I have a position again.
+Careful, person slightly left!
+> What is in front of me?
+Person on the left, about 1.5 meters. Cabinet on the right, about 2.5 meters. 3 people slightly left, about 2.5 meters. 3 people ahead, about 6 meters. Bus on the left, about 6 meters. Street light on the left, about 15 meters.
+In 30 meters: on the right 27 steps up, with handrail.
+Careful, something ahead!
+In 25 meters: Beim Handelsmuseum straight ahead.
+Careful, something on the right!
+Turn around. The way goes in the other direction.
+You have left the way. The new one: first 5 meters along a path, then turn left.
+Careful, something slightly left!
+Turn around. The way goes in the other direction.
+Now turn left, then after 10 meters turn right.
+> quit

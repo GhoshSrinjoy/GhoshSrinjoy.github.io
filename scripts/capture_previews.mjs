@@ -41,7 +41,7 @@ const PREVIEWS = {
   'projects/web-search-mcp': { title: 'left', heading: 76, step: 3 },
   'projects/dev-on-demand': { title: 'left', heading: 76, step: 4 },
   'projects/summarizeflow': { title: 'left', heading: 66, html: '<div class="bubble"><i></i><i></i></div>' },
-  'projects/sensation': { title: 'left', heading: 76, step: 1 },
+  'projects/sensation': { title: 'left', heading: 76, html: '<style>.credit{top:16px;bottom:auto}</style><img style="position:absolute;top:0;left:224px;width:1202px;max-width:none;height:auto" src="/assets/projects/sensation-warning.webp"><i style="position:absolute;inset:0 auto 0 0;width:490px;background:linear-gradient(90deg,#07080e 72%,transparent)"></i>', credit: 'Video: James East, CC BY 3.0' },
   'projects/deepseek-ocr-docker': { title: 'left', heading: 76, step: 1 },
   // credit: whose map or picture it is, if that has to be said.
   'projects/sat-seg': { title: 'left', html: '<img class="window" style="top:0;left:420px;width:780px;border:0;border-radius:0;margin-top:-120px" src="/assets/projects/sat-seg-found.webp">', credit: 'Photo: Geoportal Berlin' },

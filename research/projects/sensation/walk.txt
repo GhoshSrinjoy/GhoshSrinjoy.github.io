@@ -1,0 +1,18 @@
+#: Four moments of the video Walking in Bramwell, West Virginia by James East (CC BY 3.0), https://commons.wikimedia.org/wiki/File:Walking_in_Bramwell,_West_Virginia-CGdK9mVUfQw.webm
+#: The engine of SENSATION 2.2.0, commit 45b10dc, on Windows, with the option standard (small detector, 512 points) and its own model for distances, December 29, 2026
+#: First number: the time in the video. Then what the program says at that moment, and what it sees.
+1056.1 s  says: nothing
+  nearest thing in the way: 8.53 m
+  bench 6.3 m, bench 7.7 m, potted plant 8.5 m, bench 13.4 m, bench 14.2 m, person 19.4 m
+
+1057.6 s  says: Bench slightly right, about 5 meters.
+  nearest thing in the way: 5.28 m
+  air conditioner 4.6 m, bench 5.3 m, bench 5.7 m, vase 6.3 m, vase 10.3 m, bench 11.1 m, car 17.0 m
+
+1058.725 s  says: Careful, bench slightly right!
+  nearest thing in the way: 3.57 m
+  bench 3.5 m, bench 3.6 m, potted plant 4.1 m, bench 7.7 m
+
+1059.475 s  says: Careful, bench ahead!
+  nearest thing in the way: 2.91 m
+  bench 2.9 m, potted plant 3.2 m, bench 6.9 m, bench 7.4 m

@@ -1,0 +1,10 @@
+#: The distances in the photo Empty apartment in Berlin with fitted kitchen, chair and plant by SmashingIt99 (CC0), https://commons.wikimedia.org/wiki/File:Empty_apartment_in_Berlin_with_fitted_kitchen,_chair_and_plant.jpg
+#: distance.onnx from https://huggingface.co/Srinjoy99/sensation-distance, December 29, 2026. The model never saw this photo in training.
+#: The lens sees 61.7 degrees along the longer side, from the notes of the camera in the photo. Place in percent from the left and from the top.
+14 74  1.5 m
+50 50  3.6 m
+66 38  8.3 m
+20 22  5.6 m
+8 40  7.4 m
+83 74  3.4 m
+87 25  6.6 m

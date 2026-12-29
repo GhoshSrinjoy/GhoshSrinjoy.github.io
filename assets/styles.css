@@ -245,7 +245,7 @@ h1 em .w,h2 em .w{background:var(--grad);-webkit-background-clip:text;background
 .project-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px}
 @media(min-width:1700px){.project-grid.is-all{grid-template-columns:repeat(4,minmax(0,1fr))}}
 .project-card{display:flex;flex-direction:column;min-width:0;padding:0 28px 14px}
-.card-shot{display:block;margin:0 -28px 26px;aspect-ratio:16/10;overflow:hidden;border-bottom:1px solid var(--line);border-radius:var(--radius,26px) var(--radius,26px) 0 0;background:#07080e}
+.card-shot{display:block;width:calc(100% + 56px);margin:0 -28px 26px;aspect-ratio:16/10;overflow:hidden;border-bottom:1px solid var(--line);border-radius:var(--radius,26px) var(--radius,26px) 0 0;background:#07080e}
 .card-shot img{display:block;width:100%;height:100%;object-fit:cover;transition:scale .9s var(--ease)}
 .project-card:hover .card-shot img{scale:1.035}
 .project-card :is(h2,h3){margin:12px 0 14px;font-size:25px;line-height:1.15;letter-spacing:-.035em}
@@ -482,8 +482,8 @@ html[data-theme=ember] .for-ember,html[data-theme=acid] .for-acid{display:block!
 .is-questions>div{padding:clamp(24px,2.4vw,34px)}
 .is-questions h3{font-size:clamp(20px,1.6vw,23px);line-height:1.2}
 .is-questions p{font-size:16px;line-height:1.7}
-.is-questions a,.after-code a,.article-body :is(p,li,figcaption) a,.article-short a,.explainer-head p:not(.byline) a{color:var(--ink);text-decoration:underline;text-decoration-color:var(--a3);text-decoration-thickness:1px;text-underline-offset:4px}
-.is-questions a:hover,.after-code a:hover,.article-body :is(p,li,figcaption) a:hover,.explainer-head p:not(.byline) a:hover{color:var(--a3)}
+.is-questions a,.after-code a,.data-table a,.article-body :is(p,li,figcaption) a,.article-short a,.explainer-head p:not(.byline) a{color:var(--ink);text-decoration:underline;text-decoration-color:var(--a3);text-decoration-thickness:1px;text-underline-offset:4px}
+.is-questions a:hover,.after-code a:hover,.data-table a:hover,.article-body :is(p,li,figcaption) a:hover,.explainer-head p:not(.byline) a:hover{color:var(--a3)}
 
 .more-labs{display:flex;flex-wrap:wrap;align-items:center;gap:14px 28px;margin-top:34px;font-size:15px}
 
