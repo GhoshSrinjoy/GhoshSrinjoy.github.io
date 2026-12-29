@@ -76,7 +76,7 @@ PAGE = dict(
              nodes=[dict(id='photos', at=(1, 1), icon='image', name='Photos', about='204,286 pictures', text='Rooms, streets, and everyday things. Blind people took 23,816 of them.'),
                     dict(id='large', at=(2, 1), icon='layers', name='Large model', about='Depth Anything 3', text='It says how far away everything in every photo is.'),
                     dict(id='small', at=(3, 1), icon='chip', name='Small model', about='8.6 million parameters', text='It learns to give the same answers. That took three and a half hours on one graphics card.'),
-                    dict(id='test', at=(3, 2), icon='check', name='Test', about='107 flats, measured by a laser', text='It is usually 14 centimeters off. The ready-made model used before was off by 153.'),
+                    dict(id='test', at=(3, 2), icon='check', name='Test', about='107 flats, measured by a laser', text='For the nearest thing in the way, it is usually 14 centimeters off. The model used before was off by 153.'),
                     dict(id='app', at=(2, 2), icon='camera', name='In the app', about='17 MB', text='It measures what the camera sees, right on the phone.'),
                     dict(id='public', at=(1, 2), icon='download', name='For everyone', about='Apache 2.0', text='The model, its data sheet, and the training program are public.')],
              links=[('photos', 'large'), ('large', 'small'), ('small', 'test'), ('test', 'app'), ('app', 'public')]),
