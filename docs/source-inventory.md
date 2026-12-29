@@ -84,7 +84,7 @@ Updated on 25 December 2026:
 Updated on 29 December 2026:
 
 - SENSATION 2.2.0 is a new program: an app for Android, a Python package, and one engine for both, instead of a voice assistant in Python. Its page and card are rewritten and stand first. They show the version at commit 45b10dc (`v2.2.0`). The numbers come from `docs/measurements.md` in its repository and from the data sheets of its four models on Hugging Face (`Srinjoy99/sensation-distance`, `sensation-commands`, `sensation-detector-small`, `sensation-detector-nano`), the limits and what leaves the phone from its README and `docs/phone.md`.
-- The page doesn't call SENSATION open source, because the repository has no license. The four models have one (Apache 2.0).
+- The code of SENSATION is under the MIT License since 29 December 2026, and its four models are under Apache 2.0.
 
 ## Project pages
 
